@@ -14,7 +14,7 @@ var _sector: int = 0
 var _corrupted: bool = false
 var _exit_cell: Vector2i = Vector2i(13, 4)
 var _exit_marker: Node2D = null
-var _shards: Array[AetherShard] = []
+var _coins: Array[EgyptianPound] = []
 var _wardens: Array[Dictionary] = []
 var _streaks: Array[Dictionary] = []
 var _streak_drawer: _StreakDrawer = null
@@ -115,14 +115,14 @@ func _process(delta: float) -> void:
 				"life": 0.22,
 			})
 
-	for i: int in range(_shards.size() - 1, -1, -1):
-		var sh: AetherShard = _shards[i]
+	for i: int in range(_coins.size() - 1, -1, -1):
+		var sh: EgyptianPound = _coins[i]
 		if vanguard.position.distance_to(sh.position) <= 28.0:
-			var gained: int = award_shards(25)
-			spawn_popup(ant_grid.to_global(sh.position), "+%d" % gained, Palette.SHARD_AMBER)
-			SfxSynth.play("shard_pickup")
+			var gained: int = award_egp(25)
+			spawn_popup(ant_grid.to_global(sh.position), "+%d EGP" % gained, Palette.EGP_GOLD)
+			SfxSynth.play("coin_pickup")
 			sh.queue_free()
-			_shards.remove_at(i)
+			_coins.remove_at(i)
 
 	for w: Dictionary in _wardens:
 		var wn: WardenDrone = w["node"]
@@ -135,12 +135,12 @@ func _process(delta: float) -> void:
 			wn.flash_hit()
 			trigger_shake(7.5)
 			SfxSynth.play("pod_alarm")
-			award_shards(-15)
-			spawn_popup(ant_grid.to_global(vanguard.position), "-15 HIT!", Palette.WARDEN_CRIMSON)
+			award_egp(-15)
+			spawn_popup(ant_grid.to_global(vanguard.position), "-15 EGP HIT!", Palette.WARDEN_CRIMSON)
 
 	if vanguard.position.distance_to(_exit_marker.position) <= 30.0:
-		var bonus: int = award_shards(55)
-		spawn_popup(ant_grid.to_global(_exit_marker.position), "SECTOR +%d" % bonus, Color("34d399"))
+		var bonus: int = award_egp(55)
+		spawn_popup(ant_grid.to_global(_exit_marker.position), "SECTOR +%d EGP" % bonus, Color("34d399"))
 		SfxSynth.play("shield_break")
 		if _sector + 1 < 3:
 			_load_sector(_sector + 1)
@@ -160,9 +160,9 @@ func _load_sector(idx: int) -> void:
 		mat.set_shader_parameter("scan_jitter", 0.008)
 		mat.set_shader_parameter("rgb_split", 0.004)
 
-	for sh: AetherShard in _shards:
+	for sh: EgyptianPound in _coins:
 		sh.queue_free()
-	_shards.clear()
+	_coins.clear()
 	for w: Dictionary in _wardens:
 		var wn: WardenDrone = w["node"]
 		wn.queue_free()
@@ -201,14 +201,14 @@ func _load_sector(idx: int) -> void:
 				ant_grid.set_zone(Vector2i(x, 4), AntGrid.ZoneType.PUSH, Vector2i.RIGHT)
 			ant_grid.set_zone(Vector2i(6, 2), AntGrid.ZoneType.MIRROR)
 
-	var shard_cells: Array[Vector2i] = [
+	var coin_cells: Array[Vector2i] = [
 		Vector2i(3, 4), Vector2i(5, 2), Vector2i(7, 5), Vector2i(10, 4), Vector2i(11, 3)
 	]
-	for sc: Vector2i in shard_cells:
-		var sh := AetherShard.new()
+	for sc: Vector2i in coin_cells:
+		var sh := EgyptianPound.new()
 		sh.position = ant_grid.grid_to_local(sc)
 		ant_grid.add_child(sh)
-		_shards.append(sh)
+		_coins.append(sh)
 
 	var warden_specs: Array[Dictionary] = [
 		{"cell": Vector2i(4, 2), "amp": Vector2(0, 75), "freq": 2.1, "phase": 0.0},

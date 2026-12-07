@@ -5,7 +5,7 @@ This diagram maps the top-level modules and dependency boundaries of **Cyber Pro
 ```mermaid
 graph TD
   subgraph "Autoload Singletons"
-    GS["GameState (Run State, Shards, EGP, Alignment, Catalog)"]
+    GS["GameState (Run State, EGP Earned, Wallet, Alignment, Catalog)"]
     SR["SceneRouter (Scene Transitions)"]
     SFX["SfxSynth (Procedural WAV Audio Pool & Delay)"]
   end
@@ -24,13 +24,13 @@ graph TD
   end
 
   subgraph "Shared Core & UI"
-    HUD["SharedHUD (Deadline, Timer, Shards, EGP, Zone)"]
+    HUD["SharedHUD (Deadline, Timer, Earned EGP, Wallet, Zone)"]
     PAUSE["PauseMenu (Esc Overlay)"]
     CONFIRM["ConfirmDialog"]
     MG_BASE["MinigameBase (Timer, Shake, Vignette, Results)"]
     GRID["AntGrid (2.5D Langton Rule + Zone Tiles + Ghost Route)"]
     PAL["Palette (Unified Visual Colors)"]
-    ENT["Shared Entities (Vanguard, WardenDrone, AetherShard, CivilianPod)"]
+    ENT["Shared Entities (Vanguard, WardenDrone, EgyptianPound, CivilianPod)"]
     SIL["SilhouetteIcon (Shop Vector Silhouettes)"]
   end
 

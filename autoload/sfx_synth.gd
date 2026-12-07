@@ -54,7 +54,7 @@ func _build_all_streams() -> void:
 	_streams["hit"] = _make_hit_punch(190.0, 65.0, 0.14)
 	_streams["shield_break"] = _make_arpeggio([523.25, 659.25, 987.77], 0.045, "triangle", 0.4)
 	_streams["cell_flip"] = _make_sweep(340.0, 560.0, 0.055, "sine", 0.32)
-	_streams["shard_pickup"] = _make_arpeggio([659.25, 880.0, 1174.66], 0.05, "sine", 0.36)
+	_streams["coin_pickup"] = _make_arpeggio([880.0, 1174.66, 1567.98], 0.048, "sine", 0.36)
 	_streams["pod_alarm"] = _make_alarm(440.0, 310.0, 0.28)
 	_streams["rewind_zip"] = _make_sweep(260.0, 960.0, 0.16, "saw", 0.3)
 	_streams["glitch_buzz"] = _make_noise_burst(0.18, 0.35)

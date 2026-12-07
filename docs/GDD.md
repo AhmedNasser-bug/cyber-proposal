@@ -11,7 +11,7 @@
 
 - **Story:** The hero decides to propose today. His girlfriend calls and asks *"When are you getting here?"* — his answer sets the difficulty. He earns money doing paid gigs at an Egyptian cyber café, buys what he can at an outfit shop, and arrives at her family's house.
 - **6 SCAMPER Minigames + 1 Shop Lens:** 6 paid gigs map 1-to-1 onto the 6 HCI rubric principles while blending shooter and ant-puzzle mechanics. The 7th SCAMPER lens (*Put to other use*) becomes the **Outfit Hunt** shop, reusing Sherlock-style hidden-object mechanics.
-- **3×3 Alignment Endings:** The family reacts to his outfit. Outfit style sets **Lawful / Neutral / Chaotic**, and total Aether Shards (% of max at chosen difficulty) set **Good / Neutral / Evil**, selecting 1 of 9 reactions.
+- **3×3 Alignment Endings:** The family reacts to his outfit. Outfit style sets **Lawful / Neutral / Chaotic**, and total Egyptian Pounds earned (% of max at chosen difficulty) set **Good / Neutral / Evil**, selecting 1 of 9 reactions.
 
 > **Puzzle Context Assumption:** "The puzzle game context" refers to the Langton's-ant rule grid (dark/empty cell: turn right; teal/charged cell: turn left; the cell flips) combined with tile zones (`lane`, `rush`, `push`, `mirror`).
 
@@ -23,19 +23,19 @@ Every minigame uses the same clock rules, currency, and visual language so the p
 
 ### 2.1 Difficulty & Timer
 
-The arrival time chosen during the opening phone call sets every minigame's countdown and Shard multiplier (starting values to tune during playtesting):
+The arrival time chosen during the opening phone call sets every minigame's countdown and EGP pay multiplier (starting values to tune during playtesting):
 
-| Arrival Time | Mode | Seconds per Minigame | Shard Multiplier |
+| Arrival Time | Mode | Seconds per Minigame | EGP Multiplier |
 | --- | --- | --- | --- |
 | 9 PM | Relaxed | 90 | ×1.0 |
 | 7 PM | Normal | 60 | ×1.5 |
 | 5 PM | Rush | 40 | ×2.0 |
 
-### 2.2 Aether Shards & EGP
+### 2.2 Egyptian Pounds (EGP — Score & Currency)
 
-- Each minigame awards **Aether Shards**. The cumulative total across all minigames is the high score.
-- Shards convert to **EGP** at the end of each gig at a single fixed conversion rate *(exact rate TBD in playtesting)*.
-- For alignment, total Shards are evaluated as a **percentage of the maximum possible at the selected difficulty**, ensuring Relaxed and Rush players are judged fairly.
+- Each minigame pays **Egyptian Pounds (`EGP`)** directly as bi-metallic 1 EGP coins and gig payouts. The cumulative total earned across all minigames (`total_egp_earned`) is the high score.
+- Earned EGP goes straight into the player's spendable wallet (`egp_balance`) for the **Outfit Hunt** shop.
+- For alignment, total EGP earned is evaluated as a **percentage of the maximum possible at the selected difficulty**, ensuring Relaxed and Rush players are judged fairly.
 
 ### 2.3 Unified Visual Language
 
@@ -45,7 +45,7 @@ Each color and silhouette has one invariant meaning across all minigames:
 | --- | --- | --- |
 | **The Vanguard** | Cobalt-blue starfighter | Player |
 | **Void Warden & Drones** | Jagged, crimson eyes | Danger, obstruction, penalty |
-| **Aether Shards** | Glowing amber crystals | Score and money |
+| **Egyptian Pounds (`EGP`)** | Bi-metallic gold-and-silver 1 EGP coins | Score and spendable money |
 | **Civilian Pods** | Rounded, white | Protect — never shoot |
 | **Rule Cells** | Dark cell, teal charged cell | Ant rule: dark turns right, teal turns left, cell flips |
 | **Ghost Route** | Dotted cobalt line | Predicted next path |
@@ -54,7 +54,7 @@ Each color and silhouette has one invariant meaning across all minigames:
 
 ### 2.4 Shared HUD & Controls
 
-- **Shared HUD:** Global clock, Minigame timer, Shard count (and EGP), Current zone, Pause hint (`Esc`).
+- **Shared HUD:** Global clock, Minigame timer, Total EGP earned, Spendable Wallet EGP, Current zone, Pause hint (`Esc`).
 - **Pause & Confirmation Dialogs:** `Esc` pauses gameplay (`Resume`, `Restart`, `Main Menu`, `Exit`). Confirmation dialogs guard destructive or irreversible actions (`Restart`, `Exit`, leaving a gig early, and shop checkout).
 
 ---
@@ -78,38 +78,38 @@ Each color and silhouette has one invariant meaning across all minigames:
 Each minigame teaches its HCI principle experientially: **give the player good design first, then take it away**, letting them feel the difference without lecture text.
 
 ### 4.1 Autopilot Route (*Substitute — Visibility of system status*)
-- **Play:** The Vanguard flies itself on the ant-rule grid. Before launch and during flight on a cooldown, charge cells to steer through Shard clusters and around Wardens.
-- **Shards:** Every crystal collected on the route + exit gate completion bonus.
+- **Play:** The Vanguard flies itself on the ant-rule grid. Before launch and during flight on a cooldown, charge cells to steer through Egyptian Pound clusters and around Wardens.
+- **Payout (EGP):** Every EGP coin collected on the route + exit gate completion bonus.
 - **Escalation:** Ghost route preview shrinks from 20 steps ahead down to 5.
 - **HCI Takeaway:** Full state visibility keeps planning calm; hiding future state causes mistakes.
 
 ### 4.2 Ripple Fire (*Combine — Feedback*)
 - **Play:** Classic space shooter where missed shots flip the grid cell they hit, redirecting ant-rule Warden drones.
-- **Shards:** Drone kills + combo bonus for 3 consecutive hits without a miss.
+- **Payout (EGP):** Drone kills + combo bonus for 3 consecutive hits without a miss.
 - **Escalation:** Later waves delay hit flash/audio by `0.5s`, then mute feedback for one wave, before restoring instant feedback on the final wave.
 - **HCI Takeaway:** Aim degrades immediately when feedback lags or disappears, then snaps back upon restoration.
 
 ### 4.3 Color Code (*Adapt — Consistency*)
-- **Play:** Race through sectors built from zone tiles (`lane`, `rush`, `push`, `mirror`), grabbing Shards and dodging Wardens.
-- **Shards:** Crystals collected + time bonus at exit.
+- **Play:** Race through sectors built from zone tiles (`lane`, `rush`, `push`, `mirror`), grabbing EGP coins and dodging Wardens.
+- **Payout (EGP):** Coins collected + time bonus at exit.
 - **Escalation:** The final sector is *corrupted*: green (`rush`) pushes and purple (`push`) accelerates.
 - **HCI Takeaway:** Learned mental models fail painfully when visual consistency is violated.
 
 ### 4.4 Frequency Overload (*Modify — Simplicity / Hick's law*)
 - **Play:** Wardens arrive with color-coded shields; fire the matching weapon frequency key to break them.
-- **Shards:** One per shield broken + speed bonus for fast matches.
+- **Payout (EGP):** Reward per shield broken + speed bonus for fast matches.
 - **Escalation:** Active frequency keys expand `2 → 4 → 8`, then a final **Simplify** upgrade collapses them back into 2 context-smart keys.
 - **HCI Takeaway:** Choice reaction time climbs logarithmically with options and drops immediately when simplified.
 
 ### 4.5 Deadman's Lane (*Eliminate — Error prevention*)
 - **Play:** No manual fire button. The Vanguard auto-fires down its lane while civilian pods drift among Wardens. Safe `lane` tiles constrain movement for stretches.
-- **Shards:** Wardens destroyed; hitting a civilian pod destroys Shards.
+- **Payout (EGP):** Wardens destroyed; hitting a civilian pod deducts EGP.
 - **Escalation:** Fewer safe lane tiles, denser civilian pods, and one stretch with zero protective lanes.
 - **HCI Takeaway:** Structural constraints prevent costly mistakes far better than warnings alone.
 
 ### 4.6 Rewind Run (*Reverse — User control and freedom*)
 - **Play:** The Vanguard flies by the reversible ant rule through a hazard field; rewind step by step to undo bad paths and re-charge cells.
-- **Shards:** Crystals collected + bonus per unused rewind.
+- **Payout (EGP):** Coins collected + bonus per unused rewind.
 - **Escalation:** Available rewinds drop `Unlimited → 3 → 1 → 0`.
 - **HCI Takeaway:** Undo encourages bold exploration; removing it causes paralysis.
 
@@ -139,7 +139,7 @@ Mixed outfits take the alignment of whichever style holds the majority of equipp
 ## 6. Endings: 3×3 Family Reaction Grid
 
 - **Order Axis:** Outfit style (`Lawful`, `Neutral`, `Chaotic`)
-- **Moral Axis:** Total Shards as % of difficulty maximum:
+- **Moral Axis:** Total EGP earned as % of difficulty maximum:
   - `≥ 75%` → **Good**
   - `40% – 74%` → **Neutral**
   - `< 40%` → **Evil** *(story: failed gigs mean keeping patrons' money without delivering)*

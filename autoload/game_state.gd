@@ -1,9 +1,9 @@
 extends Node
 ## Global run state singleton for Cyber Proposal.
-## Tracks difficulty parameters, global clock, Aether Shards, EGP balance,
+## Tracks difficulty parameters, global clock, Egyptian Pounds (EGP earned & wallet),
 ## completed minigames, purchased outfit pieces, and 3x3 alignment axes.
 
-signal shards_changed(new_total: int)
+signal egp_earned_changed(new_total: int)
 signal egp_changed(new_balance: int)
 signal difficulty_changed(new_difficulty: Difficulty)
 signal clock_updated(seconds_remaining: float)
@@ -38,32 +38,31 @@ const DIFFICULTY_CONFIG: Dictionary = {
 		"label": "9 PM — Relaxed",
 		"arrival_time": "9 PM",
 		"minigame_seconds": 90.0,
-		"shard_multiplier": 1.0,
+		"egp_multiplier": 1.0,
 		"hint_cooldown": 8.0,
 		"global_seconds": 540.0,
-		"max_possible_shards": 600,
+		"max_possible_egp": 600,
 	},
 	Difficulty.NORMAL: {
 		"label": "7 PM — Normal",
 		"arrival_time": "7 PM",
 		"minigame_seconds": 60.0,
-		"shard_multiplier": 1.5,
+		"egp_multiplier": 1.5,
 		"hint_cooldown": 12.0,
 		"global_seconds": 360.0,
-		"max_possible_shards": 900,
+		"max_possible_egp": 900,
 	},
 	Difficulty.RUSH: {
 		"label": "5 PM — Rush",
 		"arrival_time": "5 PM",
 		"minigame_seconds": 40.0,
-		"shard_multiplier": 2.0,
+		"egp_multiplier": 2.0,
 		"hint_cooldown": 18.0,
 		"global_seconds": 240.0,
-		"max_possible_shards": 1200,
+		"max_possible_egp": 1200,
 	},
 }
 
-const SHARDS_TO_EGP_RATE: float = 1.0
 const SWEETS_BOX_PRICE: int = 60
 
 const OUTFIT_CATALOG: Array[Dictionary] = [
@@ -143,9 +142,9 @@ const OUTFIT_CATALOG: Array[Dictionary] = [
 
 var difficulty: Difficulty = Difficulty.NORMAL
 var global_time_remaining: float = 360.0
-var total_shards: int = 0
+var total_egp_earned: int = 0
 var egp_balance: int = 0
-var max_possible_shards: int = 900
+var max_possible_egp: int = 900
 var completed_minigames: Array[String] = []
 var minigame_scores: Dictionary[String, int] = {}
 var owned_outfit_pieces: Array[Dictionary] = []
@@ -164,8 +163,8 @@ func reset_run(chosen_difficulty: Difficulty = Difficulty.NORMAL) -> void:
 	difficulty = chosen_difficulty
 	var config: Dictionary = DIFFICULTY_CONFIG.get(difficulty, DIFFICULTY_CONFIG[Difficulty.NORMAL])
 	global_time_remaining = float(config.get("global_seconds", 360.0))
-	max_possible_shards = int(config.get("max_possible_shards", 900))
-	total_shards = 0
+	max_possible_egp = int(config.get("max_possible_egp", 900))
+	total_egp_earned = 0
 	egp_balance = 0
 	completed_minigames.clear()
 	minigame_scores.clear()
@@ -177,7 +176,7 @@ func reset_run(chosen_difficulty: Difficulty = Difficulty.NORMAL) -> void:
 
 	difficulty_changed.emit(difficulty)
 	clock_updated.emit(global_time_remaining)
-	shards_changed.emit(total_shards)
+	egp_earned_changed.emit(total_egp_earned)
 	egp_changed.emit(egp_balance)
 	outfit_changed.emit()
 
@@ -195,9 +194,9 @@ func get_minigame_duration() -> float:
 	return float(config.get("minigame_seconds", 60.0))
 
 
-func get_shard_multiplier() -> float:
+func get_egp_multiplier() -> float:
 	var config: Dictionary = DIFFICULTY_CONFIG.get(difficulty, DIFFICULTY_CONFIG[Difficulty.NORMAL])
-	return float(config.get("shard_multiplier", 1.5))
+	return float(config.get("egp_multiplier", 1.5))
 
 
 func get_hint_cooldown() -> float:
@@ -205,19 +204,17 @@ func get_hint_cooldown() -> float:
 	return float(config.get("hint_cooldown", 12.0))
 
 
-## Adds (or subtracts) Aether Shards and converts positive gains to EGP.
-func add_shards(amount: int) -> void:
-	total_shards = maxi(0, total_shards + amount)
-	shards_changed.emit(total_shards)
-	if amount > 0:
-		var earned_egp: int = int(round(float(amount) * SHARDS_TO_EGP_RATE))
-		egp_balance += earned_egp
-		egp_changed.emit(egp_balance)
+## Adds (or subtracts) Egyptian Pounds to both lifetime score and spendable wallet.
+func add_egp(amount: int) -> void:
+	total_egp_earned = maxi(0, total_egp_earned + amount)
+	egp_balance = maxi(0, egp_balance + amount)
+	egp_earned_changed.emit(total_egp_earned)
+	egp_changed.emit(egp_balance)
 
 
-func record_minigame_score(minigame_id: String, gig_shards: int) -> void:
+func record_minigame_score(minigame_id: String, gig_egp: int) -> void:
 	var prev: int = minigame_scores.get(minigame_id, 0)
-	minigame_scores[minigame_id] = maxi(prev, gig_shards)
+	minigame_scores[minigame_id] = maxi(prev, gig_egp)
 
 
 func mark_minigame_completed(minigame_id: String) -> void:
@@ -271,14 +268,14 @@ func buy_sweets_box() -> bool:
 	return true
 
 
-func get_shard_percentage() -> float:
-	if max_possible_shards <= 0:
+func get_egp_percentage() -> float:
+	if max_possible_egp <= 0:
 		return 0.0
-	return (float(total_shards) / float(max_possible_shards)) * 100.0
+	return (float(total_egp_earned) / float(max_possible_egp)) * 100.0
 
 
 func get_moral_axis() -> MoralAxis:
-	var pct: float = get_shard_percentage()
+	var pct: float = get_egp_percentage()
 	if pct >= 75.0:
 		return MoralAxis.GOOD
 	if pct >= 40.0:

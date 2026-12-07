@@ -1,6 +1,6 @@
 # Data & Alignment Flow (Graphify Dimension 2)
 
-Traces player choices, timer budgets, Shard scoring, EGP conversion, and 3×3 alignment calculation.
+Traces player choices, timer budgets, Egyptian Pound (EGP) scoring & wallet spend, and 3×3 alignment calculation.
 
 ```mermaid
 flowchart LR
@@ -13,12 +13,12 @@ flowchart LR
   DIFF -->|"Rush: 40s, x2.0"| RUN_STATE
 
   RUN_STATE --> GIGS["6 SCAMPER Minigames"]
-  GIGS -->|"Collect Shards x Multiplier"| SHARDS[("total_shards")]:::store
-  GIGS -->|"Pod Hit / Abort Penalty"| PENALTY(["Reduced Score"]):::error
-  PENALTY --> SHARDS
+  GIGS -->|"Collect EGP Coins x Multiplier"| EARNED[("total_egp_earned")]:::store
+  GIGS -->|"Pod Hit / Breach Penalty"| PENALTY(["EGP Penalty"]):::error
+  PENALTY --> EARNED
 
-  SHARDS -->|"Fixed Rate Conversion"| EGP[("egp_balance")]:::store
-  SHARDS -->|"total / max_for_difficulty"| PCT{"Score Share %"}
+  EARNED -->|"Spendable Balance"| EGP[("egp_balance")]:::store
+  EARNED -->|"total / max_for_difficulty"| PCT{"Score Share %"}
 
   PCT -->|"75% or more"| MORAL_G["MoralAxis: GOOD"]
   PCT -->|"40% to 74%"| MORAL_N["MoralAxis: NEUTRAL"]

@@ -12,7 +12,7 @@ const STAGES: Array[Dictionary] = [
 		"dir": Vector2i.RIGHT,
 		"exit": Vector2i(8, 4),
 		"charged": [Vector2i(2, 5), Vector2i(4, 5), Vector2i(5, 5), Vector2i(6, 5)],
-		"shards": [Vector2i(4, 4), Vector2i(6, 4), Vector2i(7, 5)],
+		"coins": [Vector2i(4, 4), Vector2i(6, 4), Vector2i(7, 5)],
 		"wardens": [Vector2i(3, 6), Vector2i(7, 6), Vector2i(5, 2)],
 	},
 	{
@@ -22,7 +22,7 @@ const STAGES: Array[Dictionary] = [
 		"dir": Vector2i.RIGHT,
 		"exit": Vector2i(9, 3),
 		"charged": [Vector2i(2, 6), Vector2i(4, 6), Vector2i(5, 6), Vector2i(7, 5), Vector2i(8, 5), Vector2i(9, 4)],
-		"shards": [Vector2i(4, 5), Vector2i(7, 4), Vector2i(9, 4)],
+		"coins": [Vector2i(4, 5), Vector2i(7, 4), Vector2i(9, 4)],
 		"wardens": [Vector2i(3, 7), Vector2i(6, 6), Vector2i(5, 3)],
 	},
 	{
@@ -32,7 +32,7 @@ const STAGES: Array[Dictionary] = [
 		"dir": Vector2i.RIGHT,
 		"exit": Vector2i(9, 5),
 		"charged": [Vector2i(3, 4), Vector2i(5, 6), Vector2i(6, 6), Vector2i(7, 6), Vector2i(8, 6)],
-		"shards": [Vector2i(3, 3), Vector2i(5, 5), Vector2i(7, 5)],
+		"coins": [Vector2i(3, 3), Vector2i(5, 5), Vector2i(7, 5)],
 		"wardens": [Vector2i(1, 3), Vector2i(3, 5), Vector2i(8, 7)],
 	},
 	{
@@ -42,7 +42,7 @@ const STAGES: Array[Dictionary] = [
 		"dir": Vector2i.RIGHT,
 		"exit": Vector2i(10, 4),
 		"charged": [Vector2i(2, 5), Vector2i(4, 5), Vector2i(5, 5), Vector2i(6, 5), Vector2i(8, 5), Vector2i(9, 5)],
-		"shards": [Vector2i(4, 4), Vector2i(6, 4), Vector2i(8, 4)],
+		"coins": [Vector2i(4, 4), Vector2i(6, 4), Vector2i(8, 4)],
 		"wardens": [Vector2i(3, 6), Vector2i(7, 6), Vector2i(5, 2), Vector2i(9, 2)],
 	},
 ]
@@ -64,7 +64,7 @@ var _history_count: int = 0
 var _auto_fly: bool = false
 var _auto_timer: float = 0.0
 var _glitch_flash: float = 0.0
-var _shard_nodes: Dictionary[Vector2i, AetherShard] = {}
+var _coin_nodes: Dictionary[Vector2i, EgyptianPound] = {}
 var _warden_nodes: Dictionary[Vector2i, WardenDrone] = {}
 var _exit_marker: _RewindGoal = null
 
@@ -143,9 +143,9 @@ func _load_stage(idx: int) -> void:
 	_auto_timer = 0.0
 	ant_grid.clear_grid()
 
-	for s: AetherShard in _shard_nodes.values():
+	for s: EgyptianPound in _coin_nodes.values():
 		s.queue_free()
-	_shard_nodes.clear()
+	_coin_nodes.clear()
 	for w: WardenDrone in _warden_nodes.values():
 		w.queue_free()
 	_warden_nodes.clear()
@@ -158,11 +158,11 @@ func _load_stage(idx: int) -> void:
 
 	for c: Vector2i in st["charged"]:
 		ant_grid.set_charged(c, true)
-	for sc: Vector2i in st["shards"]:
-		var sh := AetherShard.new()
-		sh.position = ant_grid.grid_to_local(sc)
-		ant_grid.add_child(sh)
-		_shard_nodes[sc] = sh
+	for sc: Vector2i in st["coins"]:
+		var coin := EgyptianPound.new()
+		coin.position = ant_grid.grid_to_local(sc)
+		ant_grid.add_child(coin)
+		_coin_nodes[sc] = coin
 	for wc: Vector2i in st["wardens"]:
 		var wn := WardenDrone.new()
 		wn.position = ant_grid.grid_to_local(wc)
@@ -196,7 +196,7 @@ func _step_forward() -> void:
 		trigger_shake(7.0)
 		SfxSynth.play("pod_alarm", 0.95, -7.0)
 		if _rewinds_left == 0:
-			award_shards(-10)
+			award_egp(-10)
 			spawn_popup(ant_grid.to_global(vanguard.position), "TRAPPED! RESET", Palette.WARDEN_CRIMSON)
 			_load_stage(_stage_idx)
 			return
@@ -205,18 +205,18 @@ func _step_forward() -> void:
 		_update_status()
 		return
 
-	if _shard_nodes.has(_ship_cell):
-		var sh: AetherShard = _shard_nodes[_ship_cell]
-		var gained: int = award_shards(25)
-		spawn_popup(ant_grid.to_global(sh.position), "+%d" % gained, Palette.SHARD_AMBER)
-		SfxSynth.play("shard_pickup")
-		sh.queue_free()
-		_shard_nodes.erase(_ship_cell)
+	if _coin_nodes.has(_ship_cell):
+		var coin: EgyptianPound = _coin_nodes[_ship_cell]
+		var gained: int = award_egp(25)
+		spawn_popup(ant_grid.to_global(coin.position), "+%d EGP" % gained, Palette.EGP_GOLD)
+		SfxSynth.play("coin_pickup")
+		coin.queue_free()
+		_coin_nodes.erase(_ship_cell)
 
 	if _ship_cell == _exit_cell:
 		var unused_bonus: int = 25 if _rewinds_left < 0 else _rewinds_left * 15
-		var total_gained: int = award_shards(45 + unused_bonus)
-		spawn_popup(ant_grid.to_global(_exit_marker.position), "CLEAR +%d" % total_gained, Color("34d399"))
+		var total_gained: int = award_egp(45 + unused_bonus)
+		spawn_popup(ant_grid.to_global(_exit_marker.position), "CLEAR +%d EGP" % total_gained, Color("34d399"))
 		SfxSynth.play("shield_break")
 		if _stage_idx + 1 < STAGES.size():
 			_load_stage(_stage_idx + 1)

@@ -48,14 +48,14 @@ Our solution is **semantic freedom**: lock *what* 8 visual anchors mean (from [G
 | --- | --- | --- | --- |
 | **The Vanguard** | Cobalt-blue starfighter | You | Sprite silhouette, thruster personality, squash/tilt/trail style, ship character |
 | **Void Warden & Drones** | Jagged, crimson eyes | Danger, obstruction, penalty | Boss/drone anatomy, flicker/glitch motion, shield visual language |
-| **Aether Shards** | Glowing amber crystals | Score & EGP earnings | Facet shine, float bobbing, shatter/magnet juice, pickup sparkle |
+| **Egyptian Pounds (EGP)** | Bi-metallic gold-and-silver 1 EGP coins | Score & spendable money | Metallic gleam, float bobbing, pickup sparkle & coin chime |
 | **Civilian Pods** | Rounded, white | Protect — never shoot | Friendly silhouettes, gentle thrusters, distressed blink when endangered |
 | **Rule Cells** | Dark cell vs. Teal charged cell | Langton's ant rule (dark=right, teal=left, flips) | Grid line subtlety, flip ripple/pulse, charge glow texture |
 | **Ghost Route** | Dotted cobalt line | Predicted future path | Dash rhythm, fade tail, subtle anticipation shimmer |
 | **Zone Tiles** | Grey stripes (`lane`), Green chevrons (`rush`), Purple arrows (`push`), Magenta frame (`mirror`) | Movement rule shifts inside | Pattern animation, edge glow, kinetic motion inside the tile |
 | **Arena** | Dark deep-space grid | Play space | Parallax stars, scanlines, subtle CRT curvature, vignette mood |
 
-**Bottom line:** As long as a tired player looking at a screenshot for half a second instantly knows *"that blue ship is me, those crimson jagged shapes hurt, that amber crystal pays me, and that rounded white pod is innocent,"* you can push the visual personality as far as you want.
+**Bottom line:** As long as a tired player looking at a screenshot for half a second instantly knows *"that blue ship is me, those crimson jagged shapes hurt, that gold-and-silver coin pays me EGP, and that rounded white pod is innocent,"* you can push the visual personality as far as you want.
 
 ---
 
@@ -135,7 +135,7 @@ Every single minigame tells the exact same dramatic mini-story **without text ex
     - *Neutral (Smart casual):* Passable, casual charm, slightly underdressed or relaxed.  
     - *Chaotic (Wild):* Pure shock, *"Did he just walk in wearing a jersey and shibshib?"*
   - **Moral Axis (Did you actually deliver on your gigs?):**  
-    - *Good (≥75% Shards):* You worked honestly, earned properly, and carry real confidence.  
+    - *Good (≥75% EGP):* You worked honestly, earned properly, and carry real confidence.  
     - *Neutral (40–74%):* You scraped by — visibly tired, cutting corners, making it work.  
     - *Evil (<40%):* In the story, failed gigs mean you pocketed patrons' money without delivering — shady, sweaty energy even if you bought nice clothes (or catastrophic energy if you showed up in flip-flops *and* broke).
 - **Open sparks:** Even two crisp lines of dialogue + one expressive portrait pose per cell can feel iconic if Baba's eyebrow, Mama's expression, and your girlfriend's reaction tell the whole story at a glance. And if he brought the sweets box, let that single extra line land like comedy gold.
@@ -146,7 +146,7 @@ Every single minigame tells the exact same dramatic mini-story **without text ex
 
 - **Two Soundscapes, One Contrast:**  
   - *Outside the monitor:* ambient hum, mouse clicks, street/shop warmth, gentle phone ring, living-room murmurs.  
-  - *Inside the monitor:* clean, tactile synth/arcade feedback — crisp clicks on cell flips, crystalline chimes on Amber Shards, sharp warning ticks when time runs low.
+  - *Inside the monitor:* clean, tactile synth/arcade feedback — crisp clicks on cell flips, metallic coin chimes on Egyptian Pounds, sharp warning ticks when time runs low.
 - **Feedback Is Gameplay:** Never bury an important action in silence *except* when a minigame (like *Ripple Fire*) deliberately weaponizes silence or lag to teach why feedback matters.
 - **Juice Serves Clarity:** Screen shake, hit flashes, and particle bursts should celebrate success or signal danger without obscuring the grid or hiding a civilian pod.
 
@@ -155,7 +155,7 @@ Every single minigame tells the exact same dramatic mini-story **without text ex
 ## 7. The Only 3 Guardrails & Explicit Autonomy Charter
 
 ### The Only 3 Guardrails
-1. **Protect the 8 Semantic Meanings:** Keep player cobalt, danger crimson, shard amber, civilian white, dark/teal ant cells, dotted cobalt ghost lines, and the 4 zone tile families visually unambiguous across scenes.
+1. **Protect the 8 Semantic Meanings:** Keep player cobalt, danger crimson, gold-and-silver EGP coins, civilian white, dark/teal ant cells, dotted cobalt ghost lines, and the 4 zone tile families visually unambiguous across scenes.
 2. **Keep Rubric Chrome Intact:** Every playable scene respects `Esc` pause, clean `ConfirmDialog` prompts for destructive/early-exit actions, and visible status on `SharedHUD`.
 3. **Zero Text Walls:** Aim for frame-1 clarity. Show rules visually and experientially; let players learn by playing for 5 seconds rather than reading instructions.
 

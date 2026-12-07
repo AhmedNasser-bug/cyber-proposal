@@ -1,13 +1,13 @@
 class_name SharedHUD
 extends CanvasLayer
 ## Persistent status HUD shared across minigames, hub, and shop:
-## Global Clock, Minigame Timer, Aether Shards, EGP, Current Zone, and Pause hint.
+## Global Clock, Minigame Timer, Earned EGP Score, Spendable Wallet EGP, Zone, and Pause hint.
 
 @onready var bar_panel: PanelContainer = %BarPanel
 @onready var global_clock_label: Label = %GlobalClockLabel
 @onready var minigame_timer_label: Label = %MinigameTimerLabel
-@onready var shards_label: Label = %ShardsLabel
-@onready var egp_label: Label = %EgpLabel
+@onready var earned_label: Label = %EarnedLabel
+@onready var wallet_label: Label = %WalletLabel
 @onready var zone_label: Label = %ZoneLabel
 @onready var pause_hint_label: Label = %PauseHintLabel
 
@@ -16,18 +16,18 @@ func _ready() -> void:
 	bar_panel.theme = CyberTheme.get_theme()
 	var mono: Font = CyberTheme.get_mono_font()
 	if mono != null:
-		for lbl: Label in [global_clock_label, minigame_timer_label, shards_label, egp_label]:
+		for lbl: Label in [global_clock_label, minigame_timer_label, earned_label, wallet_label]:
 			lbl.add_theme_font_override("font", mono)
-	GameState.shards_changed.connect(_on_shards_changed)
-	GameState.egp_changed.connect(_on_egp_changed)
+	GameState.egp_earned_changed.connect(_on_egp_earned_changed)
+	GameState.egp_changed.connect(_on_wallet_changed)
 	GameState.clock_updated.connect(_on_clock_updated)
 	refresh_all()
 
 
 func refresh_all() -> void:
 	_on_clock_updated(GameState.global_time_remaining)
-	_on_shards_changed(GameState.total_shards)
-	_on_egp_changed(GameState.egp_balance)
+	_on_egp_earned_changed(GameState.total_egp_earned)
+	_on_wallet_changed(GameState.egp_balance)
 	set_zone_text(GameState.current_zone_label)
 	set_minigame_timer(GameState.get_minigame_duration())
 
@@ -55,9 +55,9 @@ func _on_clock_updated(seconds_remaining: float) -> void:
 	global_clock_label.text = "Deadline: %02d:%02d" % [mins, secs]
 
 
-func _on_shards_changed(new_total: int) -> void:
-	shards_label.text = "Shards: %d" % new_total
+func _on_egp_earned_changed(new_total: int) -> void:
+	earned_label.text = "Earned: %d EGP" % new_total
 
 
-func _on_egp_changed(new_balance: int) -> void:
-	egp_label.text = "EGP: %d" % new_balance
+func _on_wallet_changed(new_balance: int) -> void:
+	wallet_label.text = "Wallet: %d EGP" % new_balance

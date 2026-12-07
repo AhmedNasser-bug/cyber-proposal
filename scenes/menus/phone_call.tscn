@@ -89,26 +89,26 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.796078, 0.835294, 0.882353, 1)
 theme_override_font_sizes/font_size = 14
-text = "Your promise sets every minigame countdown & Shard multiplier."
+text = "Your promise sets every minigame countdown & EGP pay multiplier."
 horizontal_alignment = 1
 
 [node name="RelaxedButton" type="Button" parent="CenterContainer/ChoiceCard/Margin/VBoxContainer"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-text = "9 PM — Relaxed (90s per gig · x1.0 Shards)"
+text = "9 PM — Relaxed (90s per gig · x1.0 EGP)"
 
 [node name="NormalButton" type="Button" parent="CenterContainer/ChoiceCard/Margin/VBoxContainer"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-text = "7 PM — Normal (60s per gig · x1.5 Shards)"
+text = "7 PM — Normal (60s per gig · x1.5 EGP)"
 
 [node name="RushButton" type="Button" parent="CenterContainer/ChoiceCard/Margin/VBoxContainer"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-text = "5 PM — Rush (40s per gig · x2.0 Shards)"
+text = "5 PM — Rush (40s per gig · x2.0 EGP)"
 
 [node name="BackButton" type="Button" parent="CenterContainer/ChoiceCard/Margin/VBoxContainer"]
 unique_name_in_owner = true

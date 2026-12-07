@@ -185,8 +185,8 @@ func _handle_drone_hit(idx: int) -> void:
 	var hit_global: Vector2 = ant_grid.to_global(hit_local)
 	_combo += 1
 	var bonus: int = 20 if _combo >= 3 and _combo % 3 == 0 else 0
-	var gained: int = award_shards(25 + bonus)
-	var text_msg: String = "+%d COMBO!" % gained if bonus > 0 else "+%d" % gained
+	var gained: int = award_egp(25 + bonus)
+	var text_msg: String = "+%d EGP COMBO!" % gained if bonus > 0 else "+%d EGP" % gained
 
 	node.queue_free()
 	_drones.remove_at(idx)
@@ -196,8 +196,8 @@ func _handle_drone_hit(idx: int) -> void:
 		FeedbackMode.INSTANT, FeedbackMode.RESTORED:
 			trigger_shake(4.5)
 			SfxSynth.play("hit", randf_range(0.95, 1.1), -6.0)
-			_spawn_burst(hit_local, Palette.SHARD_AMBER if bonus > 0 else Palette.WARDEN_CRIMSON)
-			spawn_popup(hit_global, text_msg, Palette.SHARD_AMBER)
+			_spawn_burst(hit_local, Palette.EGP_GOLD if bonus > 0 else Palette.WARDEN_CRIMSON)
+			spawn_popup(hit_global, text_msg, Palette.EGP_GOLD)
 		FeedbackMode.DELAYED:
 			SfxSynth.play("hit", 0.9, -6.0, 0.5)
 			_delayed_visual_hit(hit_local, hit_global, text_msg)
@@ -220,7 +220,7 @@ func _delayed_visual_hit(hit_local: Vector2, hit_global: Vector2, msg: String) -
 		return
 	trigger_shake(4.0)
 	_spawn_burst(hit_local, Palette.WARDEN_CRIMSON)
-	spawn_popup(hit_global, msg, Palette.SHARD_AMBER)
+	spawn_popup(hit_global, msg, Palette.EGP_GOLD)
 
 
 func _spawn_drone() -> void:

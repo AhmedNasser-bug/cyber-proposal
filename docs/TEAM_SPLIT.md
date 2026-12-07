@@ -9,8 +9,8 @@ This plan keeps merge conflicts low and aligns every teammate's deliverable dire
 Before splitting into individual minigames, the team aligns in Figma and lands the shared core:
 
 1. **Menus & Dialogs:** `MainMenu`, `PhoneCall` (difficulty selection), `PauseMenu` (`Esc`), and `ConfirmDialog`.
-2. **HUD & State:** `SharedHUD`, `GameState` autoload (clock, Shards, EGP, difficulty multipliers), and `SceneRouter`.
-3. **Unified Visual Kit:** `Palette` constants plus base placeholder/art scenes for `Vanguard`, `WardenDrone`, `AetherShard`, and `CivilianPod`.
+2. **HUD & State:** `SharedHUD`, `GameState` autoload (clock, Earned EGP, Wallet EGP, difficulty multipliers), and `SceneRouter`.
+3. **Unified Visual Kit:** `Palette` constants plus base entity scenes for `Vanguard`, `WardenDrone`, `EgyptianPound`, and `CivilianPod`.
 4. **Shared Puzzle Grid:** `AntGrid` (`core/ant_grid/`) supporting rule cells (`dark`/`teal`), step forward/reverse, and zone tiles (`lane`, `rush`, `push`, `mirror`).
 
 ---
@@ -37,8 +37,8 @@ Each minigame lives in its own isolated folder under `scenes/minigames/` and inh
 
 - Playtest the full loop with **5 external testers**.
 - Log per-minigame metrics:
-  - Shards earned (mean / max / min per difficulty)
+  - EGP earned (mean / max / min per difficulty)
   - Deaths / civilian pod hits / rewinds used
   - Completion rate within `90s` / `60s` / `40s`
-- Tune `MAX_POSSIBLE_SHARDS` per difficulty, EGP shop prices, and hint cooldowns so **Good (≥75%)**, **Neutral (40–74%)**, and **Evil (<40%)** thresholds feel fair.
+- Tune `max_possible_egp` per difficulty, EGP shop prices, and hint cooldowns so **Good (≥75%)**, **Neutral (40–74%)**, and **Evil (<40%)** thresholds feel fair.
 - Record the final presentation demo video highlighting each minigame's 1-to-1 HCI principle.

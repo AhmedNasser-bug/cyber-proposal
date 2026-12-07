@@ -29,7 +29,7 @@ theme_override_constants/margin_bottom = 8
 
 [node name="TopBar" type="HBoxContainer" parent="MarginContainer/BarPanel/InnerMargin"]
 layout_mode = 2
-theme_override_constants/separation = 22
+theme_override_constants/separation = 20
 
 [node name="GlobalClockLabel" type="Label" parent="MarginContainer/BarPanel/InnerMargin/TopBar"]
 unique_name_in_owner = true
@@ -42,17 +42,17 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Gig: 60s"
 
-[node name="ShardsLabel" type="Label" parent="MarginContainer/BarPanel/InnerMargin/TopBar"]
+[node name="EarnedLabel" type="Label" parent="MarginContainer/BarPanel/InnerMargin/TopBar"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.960784, 0.619608, 0.0431373, 1)
-text = "Shards: 0"
+text = "Earned: 0 EGP"
 
-[node name="EgpLabel" type="Label" parent="MarginContainer/BarPanel/InnerMargin/TopBar"]
+[node name="WalletLabel" type="Label" parent="MarginContainer/BarPanel/InnerMargin/TopBar"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.203922, 0.827451, 0.6, 1)
-text = "EGP: 0"
+text = "Wallet: 0 EGP"
 
 [node name="ZoneLabel" type="Label" parent="MarginContainer/BarPanel/InnerMargin/TopBar"]
 unique_name_in_owner = true

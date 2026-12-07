@@ -1,6 +1,6 @@
 extends Control
 ## Opening Phone Call & Cutscene: Farah calls Youssef to ask when he is arriving.
-## His answer sets difficulty, minigame countdown, and Shard multiplier.
+## His answer sets difficulty, minigame countdown, and EGP pay multiplier.
 
 enum Stage {
 	RINGING,
@@ -119,7 +119,7 @@ func _pick_difficulty(chosen: GameState.Difficulty) -> void:
 			"side": "left",
 			"char": PortraitRig.Character.YOUSSEF,
 			"emotion": PortraitRig.Emotion.EXCITED,
-			"text": "Time to clock in at the cyber café, rack up Aether Shards, and earn a proposal outfit worthy of the family salon.",
+			"text": "Time to clock in at the cyber café, stack up Egyptian Pounds, and earn a proposal outfit worthy of the family salon.",
 		},
 	]
 	cutscene_box.play_beats(beats)

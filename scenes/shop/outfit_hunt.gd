@@ -208,7 +208,7 @@ func _on_scene_item_clicked(item_id: String) -> void:
 		if GameState.has_sweets_box:
 			return
 		if GameState.buy_sweets_box():
-			SfxSynth.play("shard_pickup", 1.15)
+			SfxSynth.play("coin_pickup", 1.15)
 			_popup_label.text = "Bought %s! Her family will love this." % item_name
 			_hint_ring_timer = 0.0
 			_refresh_ui()
@@ -220,7 +220,7 @@ func _on_scene_item_clicked(item_id: String) -> void:
 	if GameState.has_outfit_piece(item_id):
 		return
 	if GameState.buy_outfit_piece(item_id):
-		SfxSynth.play("shard_pickup")
+		SfxSynth.play("coin_pickup")
 		_popup_label.text = "Picked up %s! Preview updated." % item_name
 		_hint_ring_timer = 0.0
 		_refresh_ui()

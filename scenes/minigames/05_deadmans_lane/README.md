@@ -8,7 +8,7 @@
 - No fire button: the Vanguard auto-fires continuously at whatever enters its lane.
 - Rounded white `CivilianPod` vessels drift between Void Wardens; protective grey-striped `lane` tiles keep the ship locked into safe lanes for stretches.
 
-## Escalation Curve & Shards
+## Escalation Curve & EGP Payout
 - **Gets Harder:** Fewer `lane` tiles, denser `CivilianPod` traffic, and finally a stretch with **no lane constraints at all** (only warning cues).
-- **Shards:** Wardens destroyed; shooting a `CivilianPod` destroys Shards.
+- **Payout (EGP):** Wardens destroyed; shooting a `CivilianPod` deducts EGP.
 - **HCI Takeaway:** Structural error prevention stops accidents before they happen; warnings alone are insufficient.

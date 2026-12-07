@@ -1,7 +1,7 @@
 extends Node2D
 ## 2.5D Egyptian Cyber Café Hub ("Cyber El-Sa3ada").
 ## Features Ammo Sayed's intro cutscene, 6 spatially placed PC patron stations,
-## live EGP/Shard readiness status, and navigation to Outfit Hunt Shop.
+## live EGP readiness status, and navigation to Outfit Hunt Shop.
 
 const STATIONS: Array[Dictionary] = [
 	{
@@ -104,7 +104,7 @@ func _build_pc_stations() -> void:
 		var mg_id: String = str(st["id"])
 		var done: bool = GameState.completed_minigames.has(mg_id)
 		var best: int = GameState.minigame_scores.get(mg_id, 0)
-		var status_line: String = "DONE · Best %d Shards" % best if done else "OPEN GIG · Ready to Play"
+		var status_line: String = "DONE · Best %d EGP" % best if done else "OPEN GIG · Ready to Play"
 		btn.text = "%s — %s\n[%s]\n%s" % [
 			str(st["num"]),
 			str(st["title"]),
@@ -131,8 +131,8 @@ func _build_pc_stations() -> void:
 
 func _refresh_status() -> void:
 	var done_count: int = GameState.completed_minigames.size()
-	var pct: float = GameState.get_shard_percentage()
-	progress_label.text = "Gigs Cleared: %d / 6  ·  Alignment Pace: %.0f%%  ·  Wallet: %d EGP" % [
+	var pct: float = GameState.get_egp_percentage()
+	progress_label.text = "Gigs Cleared: %d / 6  ·  Pace: %.0f%%  ·  Wallet: %d EGP" % [
 		done_count, pct, GameState.egp_balance
 	]
 	shop_button.text = "Leave Café → El-Anaqa Outfit Shop (%d EGP)" % GameState.egp_balance
@@ -184,7 +184,7 @@ func _play_ammo_sayed_intro() -> void:
 			"side": "left",
 			"char": PortraitRig.Character.YOUSSEF,
 			"emotion": PortraitRig.Emotion.EXCITED,
-			"text": "Put me on every station, Ammo Sayed! Today's the proposal, and every Aether Shard converts straight to EGP for my outfit.",
+			"text": "Put me on every station, Ammo Sayed! Today's the proposal, and every Egyptian Pound I earn goes straight toward my outfit.",
 		},
 		{
 			"speaker": "Ammo Sayed",

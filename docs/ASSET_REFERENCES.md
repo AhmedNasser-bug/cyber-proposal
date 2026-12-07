@@ -16,7 +16,7 @@ Used across all 6 paid-gig minigames (`01_autopilot_route` through `06_rewind_ru
 | **The Vanguard** | Cobalt-blue starfighter (+ thruster / tilt frames) | `Vanguard`, all 6 minigames |
 | **Void Warden & Drones** | Jagged silhouettes with crimson eyes | `WardenDrone`, all 6 minigames |
 | **Colored Shield Overlays** | 2 → 4 → 8 distinct shield rings/auras | `04_frequency_overload` |
-| **Aether Shards** | Glowing amber crystal sprites + pickup burst | `AetherShard`, minigames `01`, `03`, `06` |
+| **Egyptian Pounds (EGP)** | Bi-metallic gold-and-silver 1 EGP coin sprites + pickup burst | `EgyptianPound`, minigames `01`, `03`, `06` |
 | **Civilian Pods** | Rounded white rescue/avoidance pods | `CivilianPod`, `05_deadmans_lane` |
 | **Rule Cells** | Dark uncharged cell vs. teal charged cell states | `AntGrid` (`01`, `02`, `03`, `06`) |
 | **Ghost Route Indicator** | Dotted cobalt line / waypoint chevrons | `01_autopilot_route` |
@@ -27,7 +27,7 @@ Used across all 6 paid-gig minigames (`01_autopilot_route` through `06_rewind_ru
 - **Kenney — Space Shooter Redux** (`CC0`): Ships, enemy fighters, lasers, meteors, UI & space backgrounds — https://kenney.nl/assets/space-shooter-redux
 - **Kenney — Space Shooter Extension** (`CC0`): Additional hull shapes, turrets, projectiles, and cosmic props — https://kenney.nl/assets/space-shooter-extension
 - **Kenney — Simple Space** (`CC0`): Minimalist vector-style space ships and geometric silhouettes (great for crisp high-contrast readability) — https://kenney.nl/assets/simple-space
-- **Kenney — Particle Pack** (`CC0`): Glow flares, smoke puffs, sparks, and ring bursts for Shard pickups, shield shatters, and cell-flip ripples — https://kenney.nl/assets/particle-pack
+- **Kenney — Particle Pack** (`CC0`): Glow flares, smoke puffs, sparks, and ring bursts for EGP coin pickups, shield shatters, and cell-flip ripples — https://kenney.nl/assets/particle-pack
 - **Kenney — Abstract Platformer** (`CC0`): Clean geometric tiles and chevrons easily adaptable for `lane` / `rush` / `push` / `mirror` zone tiles — https://kenney.nl/assets/abstract-platformer
 - **Kenney — Pixel Line Platformer** (`CC0`): Minimalist line-art tile option if the team prefers crisp linework on dark grids — https://kenney.nl/assets/pixel-line-platformer
 
@@ -73,7 +73,7 @@ Used across `ui/shared_hud.tscn`, `ui/pause_menu.tscn`, `ui/confirm_dialog.tscn`
 | Asset Item | Purpose | Consumers |
 | --- | --- | --- |
 | **Godot `Theme` Pack** | Sci-fi panel frames, buttons, hover/focus states, progress bars | `SharedHUD`, `PauseMenu`, `ConfirmDialog`, Menus |
-| **HUD & Mechanic Icons** | Clock, Shard crystal, EGP coin, zone badge, hint magnifying glass, rewind arrow | `SharedHUD`, `OutfitHunt`, `06_rewind_run` |
+| **HUD & Mechanic Icons** | Clock, gold/silver EGP coins, wallet icon, zone badge, hint magnifying glass, rewind arrow | `SharedHUD`, `OutfitHunt`, `06_rewind_run` |
 | **Keyboard / Input Glyphs** | `Esc`, `W/A/S/D`, Arrows, `Space`, `E`, `Z`, `1`–`8`, mouse click | `SharedHUD`, `04_frequency_overload`, `06_rewind_run` |
 | **Fonts** | Multilingual Arabic/Latin UI font, sci-fi display font, monospace tabular numerals | All UI labels & counters |
 
@@ -84,14 +84,14 @@ Used across `ui/shared_hud.tscn`, `ui/pause_menu.tscn`, `ui/confirm_dialog.tscn`
 - **Kenney — Game Icons** (`CC0`): Clean HUD icons (pause, rewind, timer, hint/search, coins/gems) — https://kenney.nl/assets/game-icons
 - **Google Fonts — Cairo** (`SIL OFL`): Contemporary Arabic + Latin typeface great for Cairo cyber-café menus, phone call, and dialogue — https://fonts.google.com/specimen/Cairo
 - **Google Fonts — Chakra Petch** (`SIL OFL`): Sharp geometric sci-fi display font for inside-the-monitor HUD headers — https://fonts.google.com/specimen/Chakra+Petch
-- **Google Fonts — JetBrains Mono** (`SIL OFL`): Crisp monospace numerals (`Clock`, `Gig Timer`, `Shards`, `EGP`) so timers never jitter — https://fonts.google.com/specimen/JetBrains+Mono
+- **Google Fonts — JetBrains Mono** (`SIL OFL`): Crisp monospace numerals (`Deadline`, `Gig Timer`, `Earned EGP`, `Wallet EGP`) so timers never jitter — https://fonts.google.com/specimen/JetBrains+Mono
 
 ---
 
 ### D. Audio: SFX & Music (`assets/audio/sfx/`, `assets/audio/music/`)
 
 #### Sound Effects Checklist (`assets/audio/sfx/`)
-- **Shooter & Puzzle:** Laser fire, crisp hit punch + delayed/muted states (`02_ripple_fire`), shield shatter (`04_frequency_overload`), cell flip click (`AntGrid`), Shard crystal chime, civilian pod alarm & penalty thud (`05_deadmans_lane`), tape rewind zip (`06_rewind_run`), corrupted zone glitch buzz (`03_color_code`).
+- **Shooter & Puzzle:** Laser fire, crisp hit punch + delayed/muted states (`02_ripple_fire`), shield shatter (`04_frequency_overload`), cell flip click (`AntGrid`), EGP coin chime, civilian pod alarm & penalty thud (`05_deadmans_lane`), tape rewind zip (`06_rewind_run`), corrupted zone glitch buzz (`03_color_code`).
 - **UI & Analog World:** Button hover/click, confirm/cancel, pause open/close, phone ring & hang-up, cyber café ambient hum / keyboard clatter, Outfit Hunt hint chime & checkout register ding, 9 ending reaction stingers.
 
 **Verified Audio References:**
@@ -99,7 +99,7 @@ Used across `ui/shared_hud.tscn`, `ui/pause_menu.tscn`, `ui/confirm_dialog.tscn`
 - **Kenney — Interface Sounds** (`CC0`): Menu clicks, confirm chimes, error buzzers, popups — https://kenney.nl/assets/interface-sounds
 - **Kenney — Digital Audio** (`CC0`): Synth blips, pickups, retro power-ups, countdown ticks — https://kenney.nl/assets/digital-audio
 - **Kenney — Impact Sounds** (`CC0`): Shield breaks, hits, collisions — https://kenney.nl/assets/impact-sounds
-- **jsfxr** (`Public Domain` output): Instant browser sound-effect generator for custom Shard chimes, cell flips, and rewind zips — https://sfxr.me/
+- **jsfxr** (`Public Domain` output): Instant browser sound-effect generator for custom EGP coin chimes, cell flips, and rewind zips — https://sfxr.me/
 - **Freesound.org** *(filter search by `Creative Commons 0`)*: Real-world phone ring, café background murmur, teacup clinks, and street ambience — https://freesound.org/
 - **FreePD** (`CC0 / Public Domain`): Royalty-free background music loops (lo-fi café chill, upbeat synthwave minigames, sneaky Sherlock shop loop) — https://freepd.com/
 - **Incompetech Royalty-Free Music** (`CC BY 4.0` — credit Kevin MacLeod): Quirky mystery/shop tracks, comedy stingers, and upbeat arcade loops — https://incompetech.com/music/royalty-free/music.html

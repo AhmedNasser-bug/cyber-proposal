@@ -107,11 +107,11 @@ func _test_mg01_autopilot_solvability() -> void:
 		else:
 			_assert_true(not mg.is_running, "MG01 final stage failed to complete minigame")
 
-	var final_shards: int = mg.earned_shards
-	_assert_true(final_shards > 0, "MG01 earned zero shards")
+	var final_egp: int = mg.earned_egp
+	_assert_true(final_egp > 0, "MG01 earned zero EGP")
 	mg.queue_free()
 	await process_frame
-	print("[PASS] MG01 Autopilot Route (3/3 stages solved, %d shards)" % final_shards)
+	print("[PASS] MG01 Autopilot Route (3/3 stages solved, %d EGP)" % final_egp)
 
 
 func _test_mg06_rewind_run_solvability() -> void:
@@ -149,11 +149,11 @@ func _test_mg06_rewind_run_solvability() -> void:
 		else:
 			_assert_true(not mg.is_running, "MG06 final stage failed to complete")
 
-	var final_shards: int = mg.earned_shards
-	_assert_true(final_shards > 0, "MG06 earned zero shards")
+	var final_egp: int = mg.earned_egp
+	_assert_true(final_egp > 0, "MG06 earned zero EGP")
 	mg.queue_free()
 	await process_frame
-	print("[PASS] MG06 Rewind Run (undo + 4/4 stages solved, %d shards)" % final_shards)
+	print("[PASS] MG06 Rewind Run (undo + 4/4 stages solved, %d EGP)" % final_egp)
 
 
 func _test_mg02_ripple_fire() -> void:
@@ -178,11 +178,11 @@ func _test_mg02_ripple_fire() -> void:
 	mg._update_feedback_wave()
 	_assert_true(mg._feedback_mode == mg.FeedbackMode.RESTORED, "MG02 Wave 4 not RESTORED")
 
-	# Test hitting a drone increases shards
-	var before_shards: int = mg.earned_shards
+	# Test hitting a drone increases EGP
+	var before_egp: int = mg.earned_egp
 	if mg._drones.size() > 0:
 		mg._handle_drone_hit(0)
-	_assert_true(mg.earned_shards > before_shards, "MG02 drone hit did not award shards")
+	_assert_true(mg.earned_egp > before_egp, "MG02 drone hit did not award EGP")
 
 	mg.queue_free()
 	await process_frame
@@ -262,23 +262,23 @@ func _test_economy_and_all_9_endings() -> void:
 	ending_inst.set_script(ending_script)
 
 	var combos: Array[Dictionary] = [
-		{"shards": 800, "pieces": ["formal_suit", "formal_tie", "formal_shoes"], "expected": "lawful_good"},
-		{"shards": 500, "pieces": ["formal_suit", "formal_tie"], "expected": "lawful_neutral"},
-		{"shards": 100, "pieces": ["formal_suit"], "expected": "lawful_evil"},
-		{"shards": 800, "pieces": ["casual_blazer", "casual_jeans"], "expected": "neutral_good"},
-		{"shards": 500, "pieces": ["casual_blazer"], "expected": "neutral_neutral"},
-		{"shards": 100, "pieces": ["casual_jeans"], "expected": "neutral_evil"},
-		{"shards": 800, "pieces": ["wild_jersey", "wild_shorts", "wild_shibshib"], "expected": "chaotic_good"},
-		{"shards": 500, "pieces": ["wild_jersey", "wild_shorts"], "expected": "chaotic_neutral"},
-		{"shards": 100, "pieces": ["wild_shibshib"], "expected": "chaotic_evil"},
+		{"egp": 800, "pieces": ["formal_suit", "formal_tie", "formal_shoes"], "expected": "lawful_good"},
+		{"egp": 500, "pieces": ["formal_suit", "formal_tie"], "expected": "lawful_neutral"},
+		{"egp": 100, "pieces": ["formal_suit"], "expected": "lawful_evil"},
+		{"egp": 800, "pieces": ["casual_blazer", "casual_jeans"], "expected": "neutral_good"},
+		{"egp": 500, "pieces": ["casual_blazer"], "expected": "neutral_neutral"},
+		{"egp": 100, "pieces": ["casual_jeans"], "expected": "neutral_evil"},
+		{"egp": 800, "pieces": ["wild_jersey", "wild_shorts", "wild_shibshib"], "expected": "chaotic_good"},
+		{"egp": 500, "pieces": ["wild_jersey", "wild_shorts"], "expected": "chaotic_neutral"},
+		{"egp": 100, "pieces": ["wild_shibshib"], "expected": "chaotic_evil"},
 	]
 
 	for c: Dictionary in combos:
 		gs.reset_run(gs.Difficulty.NORMAL)
-		gs.add_shards(int(c["shards"]))
+		gs.add_egp(int(c["egp"]))
 		for pid: String in c["pieces"]:
 			var bought: bool = gs.buy_outfit_piece(pid)
-			if int(c["shards"]) >= 100 and pid == "formal_suit" and int(c["shards"]) < 210:
+			if int(c["egp"]) >= 100 and pid == "formal_suit" and int(c["egp"]) < 210:
 				# Give minimal shop EGP fallback when testing Low moral + Formal piece
 				gs.egp_balance += 210
 				bought = gs.buy_outfit_piece(pid)

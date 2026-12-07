@@ -47,8 +47,8 @@ Teammates using MCP-enabled coding assistants can configure [`Coding-Solo/godot-
 | `autoload/` | Global state (`GameState`) & scene routing (`SceneRouter`) | Shared Kit Team |
 | `core/constants/` | Unified visual palette (`Palette`) | Shared Kit Team |
 | `core/ant_grid/` | Shared Langton's-ant + zone tile grid (`AntGrid`) | Shared Kit Team |
-| `core/entities/` | Shared placeholders (`Vanguard`, `WardenDrone`, `AetherShard`, `CivilianPod`) | Shared Kit Team |
-| `core/minigame_base.gd` | Base `MinigameBase` lifecycle & timer/shard interface | Shared Kit Team |
+| `core/entities/` | Shared entities (`Vanguard`, `WardenDrone`, `EgyptianPound`, `CivilianPod`) | Shared Kit Team |
+| `core/minigame_base.gd` | Base `MinigameBase` lifecycle & timer/EGP interface | Shared Kit Team |
 | `ui/` | `SharedHUD`, `PauseMenu` (Esc), and `ConfirmDialog` | Shared Kit Team |
 | `scenes/menus/` | `MainMenu` & `PhoneCall` (difficulty selection) | Hub Owner |
 | `scenes/hub/` | `CyberCafeHub` (flat top-down café / gig selector) | Hub Owner |

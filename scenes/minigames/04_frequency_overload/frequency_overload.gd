@@ -81,8 +81,8 @@ func _process(delta: float) -> void:
 			vanguard.flash_hit()
 			trigger_shake(5.5)
 			SfxSynth.play("pod_alarm", 1.0, -9.0)
-			award_shards(-10)
-			spawn_popup(node.position, "BREACH -10", Palette.WARDEN_CRIMSON)
+			award_egp(-10)
+			spawn_popup(node.position, "BREACH -10 EGP", Palette.WARDEN_CRIMSON)
 			node.queue_free()
 			_wardens.remove_at(i)
 
@@ -215,8 +215,8 @@ func _fire_frequency(pressed_key: int) -> void:
 
 	if best_idx < 0:
 		SfxSynth.play("ui_click", 0.55, -10.0)
-		award_shards(-5)
-		spawn_popup(vanguard.position + Vector2(0, -35), "MISS -5", Color("fb7185"))
+		award_egp(-5)
+		spawn_popup(vanguard.position + Vector2(0, -35), "MISS -5 EGP", Color("fb7185"))
 		return
 
 	var target: Dictionary = _wardens[best_idx]
@@ -234,9 +234,9 @@ func _fire_frequency(pressed_key: int) -> void:
 	})
 
 	var fast_bonus: int = 12 if age_sec <= 2.2 else 0
-	var gained: int = award_shards(22 + fast_bonus)
-	var label_txt: String = "+%d FAST!" % gained if fast_bonus > 0 else "+%d" % gained
-	spawn_popup(tnode.position, label_txt, Palette.SHARD_AMBER)
+	var gained: int = award_egp(22 + fast_bonus)
+	var label_txt: String = "+%d EGP FAST!" % gained if fast_bonus > 0 else "+%d EGP" % gained
+	spawn_popup(tnode.position, label_txt, Palette.EGP_GOLD)
 	SfxSynth.play("shield_break", randf_range(0.95, 1.15), -6.0)
 	trigger_shake(3.5)
 

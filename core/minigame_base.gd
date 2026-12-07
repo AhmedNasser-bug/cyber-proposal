@@ -4,7 +4,7 @@ extends Node2D
 ## Provides live countdown, global clock sync, CRT vignette, screen shake,
 ## floating world popups, Leave Gig confirmation, and end-of-gig HCI summary card.
 
-signal minigame_completed(shards: int)
+signal minigame_completed(egp: int)
 signal minigame_aborted
 
 @export var minigame_id: String = ""
@@ -14,7 +14,7 @@ signal minigame_aborted
 @export var hci_takeaway: String = ""
 
 var time_remaining: float = 0.0
-var earned_shards: int = 0
+var earned_egp: int = 0
 var is_running: bool = false
 
 var _shake_strength: float = 0.0
@@ -57,7 +57,7 @@ func _process(delta: float) -> void:
 
 func start_minigame() -> void:
 	time_remaining = GameState.get_minigame_duration()
-	earned_shards = 0
+	earned_egp = 0
 	is_running = true
 	if not scamper_lens.is_empty():
 		GameState.current_zone_label = "%s — %s" % [scamper_lens, hci_principle]
@@ -66,14 +66,14 @@ func start_minigame() -> void:
 		_hud.set_minigame_timer(time_remaining)
 
 
-func award_shards(base_amount: int) -> int:
-	var scaled: int = int(round(float(base_amount) * GameState.get_shard_multiplier()))
+func award_egp(base_amount: int) -> int:
+	var scaled: int = int(round(float(base_amount) * GameState.get_egp_multiplier()))
 	if scaled >= 0:
-		earned_shards += scaled
-		GameState.add_shards(scaled)
+		earned_egp += scaled
+		GameState.add_egp(scaled)
 	else:
-		earned_shards = maxi(0, earned_shards + scaled)
-		GameState.add_shards(scaled)
+		earned_egp = maxi(0, earned_egp + scaled)
+		GameState.add_egp(scaled)
 	return scaled
 
 
@@ -96,9 +96,9 @@ func complete_minigame() -> void:
 		return
 	is_running = false
 	GameState.mark_minigame_completed(minigame_id)
-	GameState.record_minigame_score(minigame_id, earned_shards)
+	GameState.record_minigame_score(minigame_id, earned_egp)
 	SfxSynth.play("victory", 1.0, -6.0)
-	minigame_completed.emit(earned_shards)
+	minigame_completed.emit(earned_egp)
 	_show_results_overlay()
 
 
@@ -213,10 +213,9 @@ func _show_results_overlay() -> void:
 	title.add_theme_color_override("font_color", Color("fcd34d"))
 	box.add_child(title)
 
-	var earned_egp: int = int(round(float(earned_shards) * GameState.SHARDS_TO_EGP_RATE))
 	var score_lbl := Label.new()
-	score_lbl.text = "Shards Earned: %d  (x%.1f Difficulty)   |   Converted: +%d EGP" % [
-		earned_shards, GameState.get_shard_multiplier(), earned_egp
+	score_lbl.text = "Earned: +%d EGP  (x%.1f Difficulty)   |   Wallet: %d EGP" % [
+		earned_egp, GameState.get_egp_multiplier(), GameState.egp_balance
 	]
 	score_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	score_lbl.add_theme_color_override("font_color", Color("34d399"))
@@ -231,7 +230,7 @@ func _show_results_overlay() -> void:
 		box.add_child(hci_lbl)
 
 	var return_btn := Button.new()
-	return_btn.text = "Collect EGP & Return to Cyber Café"
+	return_btn.text = "Pocket EGP & Return to Cyber Café"
 	return_btn.custom_minimum_size = Vector2(0, 44)
 	return_btn.pressed.connect(func() -> void:
 		SfxSynth.play("ui_confirm")

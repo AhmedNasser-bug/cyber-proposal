@@ -111,12 +111,12 @@ func _process(delta: float) -> void:
 			if bool(hit_ent["is_pod"]):
 				trigger_shake(9.0)
 				SfxSynth.play("pod_alarm", 0.95, -5.0)
-				award_shards(-25)
-				spawn_popup(enode.position, "CIVILIAN HIT! -25", Color("fb7185"))
+				award_egp(-25)
+				spawn_popup(enode.position, "CIVILIAN HIT! -25 EGP", Color("fb7185"))
 			else:
-				var gained: int = award_shards(20)
+				var gained: int = award_egp(20)
 				SfxSynth.play("hit", 1.05, -8.0)
-				spawn_popup(enode.position, "+%d" % gained, Palette.SHARD_AMBER)
+				spawn_popup(enode.position, "+%d EGP" % gained, Palette.EGP_GOLD)
 			enode.queue_free()
 			_entities.remove_at(hit_idx)
 			_bolts.remove_at(bi)

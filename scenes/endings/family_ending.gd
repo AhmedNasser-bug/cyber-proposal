@@ -1,6 +1,6 @@
 extends Control
 ## Family Ending: 3x3 Alignment Cutscene & Verdict Card inside Farah's Family Salon.
-## Combines Outfit Style (Lawful / Neutral / Chaotic) x Shards % (Good / Neutral / Evil)
+## Combines Outfit Style (Lawful / Neutral / Chaotic) x EGP % (Good / Neutral / Evil)
 ## plus an optional Box of Sweets reaction beat.
 
 const ENDINGS: Dictionary[String, Dictionary] = {
@@ -187,13 +187,13 @@ func _on_ending_cutscene_finished() -> void:
 	youssef_rig.is_talking = false
 	var key: String = GameState.get_ending_key()
 	var data: Dictionary = ENDINGS.get(key, ENDINGS["neutral_neutral"])
-	var pct: float = GameState.get_shard_percentage()
+	var pct: float = GameState.get_egp_percentage()
 
 	ending_label.text = str(data["title"])
-	stats_label.text = "Alignment: %s\nTotal Shards: %d / %d (%.1f%%) · Remaining EGP: %d · Gigs Cleared: %d/6 · Sweets Box: %s" % [
+	stats_label.text = "Alignment: %s\nTotal Earned: %d / %d EGP (%.1f%%) · Remaining Wallet: %d EGP · Gigs Cleared: %d/6 · Sweets Box: %s" % [
 		key.replace("_", " / ").to_upper(),
-		GameState.total_shards,
-		GameState.max_possible_shards,
+		GameState.total_egp_earned,
+		GameState.max_possible_egp,
 		pct,
 		GameState.egp_balance,
 		GameState.completed_minigames.size(),

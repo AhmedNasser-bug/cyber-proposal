@@ -8,7 +8,7 @@
 - Wardens arrive with colored cell shields.
 - Fire the matching weapon frequency key (`freq_1`..`freq_8`) to shatter each shield.
 
-## Escalation Curve & Shards
+## Escalation Curve & EGP Payout
 - **Gets Harder:** Weapon choices grow across waves: **2 → 4 → 8 keys**, then a final **"Simplify"** upgrade collapses them back into **2 smart keys**.
-- **Shards:** 1 per shield broken + speed bonus for rapid matches.
+- **Payout (EGP):** Reward per shield broken + speed bonus for rapid matches.
 - **HCI Takeaway:** Reaction time slows dramatically as options multiply, then accelerates immediately once simplified.

@@ -5,7 +5,8 @@ extends RefCounted
 
 const VANGUARD_COBALT := Color("2563eb")
 const WARDEN_CRIMSON := Color("dc2626")
-const SHARD_AMBER := Color("f59e0b")
+const EGP_GOLD := Color("f59e0b")
+const EGP_SILVER := Color("e2e8f0")
 const CIVILIAN_WHITE := Color("f8fafc")
 
 const CELL_DARK := Color("0f172a")

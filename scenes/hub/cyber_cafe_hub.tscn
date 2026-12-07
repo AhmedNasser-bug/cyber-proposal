@@ -1,0 +1,84 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scenes/hub/cyber_cafe_hub.gd" id="1_hub"]
+[ext_resource type="PackedScene" path="res://ui/shared_hud.tscn" id="2_hud"]
+[ext_resource type="PackedScene" path="res://ui/pause_menu.tscn" id="3_pause"]
+
+[node name="CyberCafeHub" type="Node2D"]
+script = ExtResource("1_hub")
+
+[node name="SharedHUD" parent="." instance=ExtResource("2_hud")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("3_pause")]
+
+[node name="HubUI" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 1280.0
+offset_bottom = 720.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Background" type="ColorRect" parent="HubUI"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0235, 0.0392, 0.0784, 1)
+
+[node name="CenterContainer" type="CenterContainer" parent="HubUI"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="HubUI/CenterContainer"]
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="HubUI/CenterContainer/VBoxContainer"]
+layout_mode = 2
+text = "Egyptian Cyber Café — Paid Gigs (Stub)"
+horizontal_alignment = 1
+
+[node name="Mg01Button" type="Button" parent="HubUI/CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "1. Autopilot Route (Substitute — Visibility)"
+
+[node name="Mg02Button" type="Button" parent="HubUI/CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "2. Ripple Fire (Combine — Feedback)"
+
+[node name="Mg03Button" type="Button" parent="HubUI/CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "3. Color Code (Adapt — Consistency)"
+
+[node name="Mg04Button" type="Button" parent="HubUI/CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "4. Frequency Overload (Modify — Simplicity)"
+
+[node name="Mg05Button" type="Button" parent="HubUI/CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "5. Deadman's Lane (Eliminate — Error Prevention)"
+
+[node name="Mg06Button" type="Button" parent="HubUI/CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "6. Rewind Run (Reverse — User Control & Freedom)"
+
+[node name="ShopButton" type="Button" parent="HubUI/CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Go to Outfit Hunt Shop (Put to other use)"

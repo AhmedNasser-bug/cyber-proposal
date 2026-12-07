@@ -1,0 +1,37 @@
+class_name ConfirmDialog
+extends Control
+## Reusable confirmation modal dialog for destructive/irreversible actions:
+## Restart, Exit, leaving a gig early, and Outfit Hunt checkout.
+
+signal confirmed
+signal cancelled
+
+@onready var title_label: Label = %TitleLabel
+@onready var body_label: Label = %BodyLabel
+@onready var confirm_button: Button = %ConfirmButton
+@onready var cancel_button: Button = %CancelButton
+
+
+func _ready() -> void:
+	visible = false
+	confirm_button.pressed.connect(_on_confirm_pressed)
+	cancel_button.pressed.connect(_on_cancel_pressed)
+
+
+## Opens the confirmation modal with custom copy and button label.
+func open(title_text: String, body_text: String, confirm_label: String = "Confirm") -> void:
+	title_label.text = title_text
+	body_label.text = body_text
+	confirm_button.text = confirm_label
+	visible = true
+	cancel_button.grab_focus()
+
+
+func _on_confirm_pressed() -> void:
+	visible = false
+	confirmed.emit()
+
+
+func _on_cancel_pressed() -> void:
+	visible = false
+	cancelled.emit()

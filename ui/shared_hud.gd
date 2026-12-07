@@ -1,0 +1,49 @@
+class_name SharedHUD
+extends CanvasLayer
+## Persistent status HUD shared across minigames, hub, and shop:
+## Global Clock, Minigame Timer, Aether Shards, EGP, Current Zone, and Pause hint.
+
+@onready var global_clock_label: Label = %GlobalClockLabel
+@onready var minigame_timer_label: Label = %MinigameTimerLabel
+@onready var shards_label: Label = %ShardsLabel
+@onready var egp_label: Label = %EgpLabel
+@onready var zone_label: Label = %ZoneLabel
+@onready var pause_hint_label: Label = %PauseHintLabel
+
+
+func _ready() -> void:
+	GameState.shards_changed.connect(_on_shards_changed)
+	GameState.egp_changed.connect(_on_egp_changed)
+	GameState.clock_updated.connect(_on_clock_updated)
+	refresh_all()
+
+
+func refresh_all() -> void:
+	_on_clock_updated(GameState.global_time_remaining)
+	_on_shards_changed(GameState.total_shards)
+	_on_egp_changed(GameState.egp_balance)
+	set_zone_text(GameState.current_zone_label)
+	set_minigame_timer(GameState.get_minigame_duration())
+
+
+func set_minigame_timer(seconds: float) -> void:
+	minigame_timer_label.text = "Gig: %ds" % int(ceil(maxf(0.0, seconds)))
+
+
+func set_zone_text(zone_name: String) -> void:
+	zone_label.text = "Zone: %s" % zone_name
+
+
+func _on_clock_updated(seconds_remaining: float) -> void:
+	var total_sec: int = int(ceil(maxf(0.0, seconds_remaining)))
+	var mins: int = total_sec / 60
+	var secs: int = total_sec % 60
+	global_clock_label.text = "Clock: %02d:%02d" % [mins, secs]
+
+
+func _on_shards_changed(new_total: int) -> void:
+	shards_label.text = "Shards: %d" % new_total
+
+
+func _on_egp_changed(new_balance: int) -> void:
+	egp_label.text = "EGP: %d" % new_balance

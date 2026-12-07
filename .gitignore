@@ -1,0 +1,18 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+export_presets.cfg
+*.translation
+.import/
+
+# Build & export outputs
+builds/
+
+# Local MCP / editor / OS files
+.mcp.json
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.tmp
+*.log

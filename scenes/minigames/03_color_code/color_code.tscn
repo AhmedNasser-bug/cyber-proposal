@@ -1,60 +1,82 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scenes/minigames/03_color_code/color_code.gd" id="1_mg03"]
 [ext_resource type="PackedScene" path="res://core/ant_grid/ant_grid.tscn" id="2_grid"]
 [ext_resource type="PackedScene" path="res://ui/shared_hud.tscn" id="3_hud"]
 [ext_resource type="PackedScene" path="res://ui/pause_menu.tscn" id="4_pause"]
 [ext_resource type="PackedScene" path="res://ui/confirm_dialog.tscn" id="5_confirm"]
+[ext_resource type="Script" path="res://core/entities/vanguard.gd" id="6_ship"]
 
 [node name="ColorCode" type="Node2D"]
 script = ExtResource("1_mg03")
 
 [node name="AntGrid" parent="." instance=ExtResource("2_grid")]
-position = Vector2(256, 120)
+position = Vector2(262, 134)
+grid_size = Vector2i(14, 9)
+cell_size = 54
+
+[node name="Vanguard" type="Area2D" parent="AntGrid"]
+unique_name_in_owner = true
+z_index = 10
+script = ExtResource("6_ship")
 
 [node name="SharedHUD" parent="." instance=ExtResource("3_hud")]
 
 [node name="PauseMenu" parent="." instance=ExtResource("4_pause")]
 
-[node name="StubUI" type="Control" parent="."]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_right = 1280.0
-offset_bottom = 720.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="TopStrip" type="PanelContainer" parent="."]
+offset_left = 262.0
+offset_top = 72.0
+offset_right = 1018.0
+offset_bottom = 122.0
 
-[node name="CenterContainer" type="CenterContainer" parent="StubUI"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="VBoxContainer" type="VBoxContainer" parent="StubUI/CenterContainer"]
-custom_minimum_size = Vector2(440, 0)
+[node name="Margin" type="MarginContainer" parent="TopStrip"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 6
 
-[node name="StubTitleLabel" type="Label" parent="StubUI/CenterContainer/VBoxContainer"]
+[node name="StatusLabel" type="Label" parent="TopStrip/Margin"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Color Code (Stub)"
+theme_override_colors/font_color = Color(0.576471, 0.772549, 0.992157, 1)
+theme_override_font_sizes/font_size = 15
+text = "Sector 1/3 · Consistency Check"
 horizontal_alignment = 1
-autowrap_mode = 3
 
-[node name="CompleteStubButton" type="Button" parent="StubUI/CenterContainer/VBoxContainer"]
+[node name="BottomLegend" type="PanelContainer" parent="."]
+offset_left = 262.0
+offset_top = 632.0
+offset_right = 1018.0
+offset_bottom = 674.0
+
+[node name="Margin" type="MarginContainer" parent="BottomLegend"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 4
+
+[node name="LegendLabel" type="Label" parent="BottomLegend/Margin"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Complete Gig (+50 Base Shards)"
+theme_override_font_sizes/font_size = 13
+text = "[GREEN: RUSH SPEED]  ·  [PURPLE: PUSH]  ·  [MAGENTA: MIRROR]  ·  [GREY: LANE]"
+horizontal_alignment = 1
 
-[node name="LeaveStubButton" type="Button" parent="StubUI/CenterContainer/VBoxContainer"]
+[node name="GlitchLayer" type="CanvasLayer" parent="."]
+layer = 2
+
+[node name="GlitchOverlay" type="ColorRect" parent="GlitchLayer"]
 unique_name_in_owner = true
-layout_mode = 2
-text = "Leave Gig Early"
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 0)
 
 [node name="ConfirmDialog" parent="." instance=ExtResource("5_confirm")]
 unique_name_in_owner = true

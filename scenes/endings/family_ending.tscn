@@ -1,6 +1,9 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scenes/endings/family_ending.gd" id="1_ending"]
+[ext_resource type="Script" path="res://core/visuals/scene_backdrop_25d.gd" id="2_bg"]
+[ext_resource type="PackedScene" path="res://ui/cutscene_box.tscn" id="3_cutscene"]
+[ext_resource type="Script" path="res://core/visuals/portrait_rig.gd" id="4_portrait"]
 
 [node name="FamilyEnding" type="Control"]
 layout_mode = 3
@@ -11,46 +14,116 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_ending")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Backdrop25D" type="Node2D" parent="."]
+script = ExtResource("2_bg")
+mode = 3
+
+[node name="SalonStage" type="Control" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.0235, 0.0392, 0.0784, 1)
+
+[node name="YoussefRig" type="Control" parent="SalonStage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 120.0
+offset_top = 190.0
+offset_right = 320.0
+offset_bottom = 420.0
+script = ExtResource("4_portrait")
+
+[node name="BabaRig" type="Control" parent="SalonStage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 440.0
+offset_top = 155.0
+offset_right = 640.0
+offset_bottom = 385.0
+script = ExtResource("4_portrait")
+character = 4
+mirror_x = true
+
+[node name="MamaRig" type="Control" parent="SalonStage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 655.0
+offset_top = 160.0
+offset_right = 855.0
+offset_bottom = 390.0
+script = ExtResource("4_portrait")
+character = 5
+mirror_x = true
+
+[node name="FarahRig" type="Control" parent="SalonStage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 930.0
+offset_top = 185.0
+offset_right = 1130.0
+offset_bottom = 415.0
+script = ExtResource("4_portrait")
+character = 1
+mirror_x = true
 
 [node name="CenterContainer" type="CenterContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_top = 345.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer"]
-custom_minimum_size = Vector2(520, 0)
+[node name="SummaryCard" type="PanelContainer" parent="CenterContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(620, 0)
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="CenterContainer/SummaryCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 24
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/SummaryCard/Margin"]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="EndingLabel" type="Label" parent="CenterContainer/VBoxContainer"]
+[node name="EndingLabel" type="Label" parent="CenterContainer/SummaryCard/Margin/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Family Reaction Alignment: NEUTRAL_NEUTRAL"
+theme_override_colors/font_color = Color(0.988235, 0.827451, 0.301961, 1)
+theme_override_font_sizes/font_size = 26
+text = "Family Reaction Alignment"
 horizontal_alignment = 1
+autowrap_mode = 3
 
-[node name="StatsLabel" type="Label" parent="CenterContainer/VBoxContainer"]
+[node name="StatsLabel" type="Label" parent="CenterContainer/SummaryCard/Margin/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Shards: 0 (0.0%) | EGP: 0 | Sweets Box: No"
+theme_override_colors/font_color = Color(0.886275, 0.909804, 0.941176, 1)
+theme_override_font_sizes/font_size = 16
+text = "Stats"
 horizontal_alignment = 1
+autowrap_mode = 3
 
-[node name="PlayAgainButton" type="Button" parent="CenterContainer/VBoxContainer"]
+[node name="PlayAgainButton" type="Button" parent="CenterContainer/SummaryCard/Margin/VBoxContainer"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-text = "Play Again"
+text = "Play Again (New Arrival Time)"
 
-[node name="MainMenuButton" type="Button" parent="CenterContainer/VBoxContainer"]
+[node name="MainMenuButton" type="Button" parent="CenterContainer/SummaryCard/Margin/VBoxContainer"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 text = "Main Menu"
+
+[node name="CutsceneBox" parent="." instance=ExtResource("3_cutscene")]
+unique_name_in_owner = true
+visible = false

@@ -13,6 +13,7 @@ signal cancelled
 
 
 func _ready() -> void:
+	theme = CyberTheme.get_theme()
 	visible = false
 	confirm_button.pressed.connect(_on_confirm_pressed)
 	cancel_button.pressed.connect(_on_cancel_pressed)
@@ -24,14 +25,17 @@ func open(title_text: String, body_text: String, confirm_label: String = "Confir
 	body_label.text = body_text
 	confirm_button.text = confirm_label
 	visible = true
+	SfxSynth.play("ui_click", 0.95, -8.0)
 	cancel_button.grab_focus()
 
 
 func _on_confirm_pressed() -> void:
 	visible = false
+	SfxSynth.play("ui_confirm", 1.0, -7.0)
 	confirmed.emit()
 
 
 func _on_cancel_pressed() -> void:
 	visible = false
+	SfxSynth.play("ui_click", 0.85, -8.0)
 	cancelled.emit()

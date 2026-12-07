@@ -1,69 +1,139 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scenes/shop/outfit_hunt.gd" id="1_shop"]
 [ext_resource type="PackedScene" path="res://ui/shared_hud.tscn" id="2_hud"]
 [ext_resource type="PackedScene" path="res://ui/pause_menu.tscn" id="3_pause"]
 [ext_resource type="PackedScene" path="res://ui/confirm_dialog.tscn" id="4_confirm"]
+[ext_resource type="Script" path="res://core/visuals/scene_backdrop_25d.gd" id="5_bg"]
+[ext_resource type="Script" path="res://core/visuals/portrait_rig.gd" id="6_portrait"]
+[ext_resource type="PackedScene" path="res://ui/cutscene_box.tscn" id="7_cutscene"]
 
 [node name="OutfitHunt" type="Node2D"]
 script = ExtResource("1_shop")
+
+[node name="Backdrop25D" type="Node2D" parent="."]
+script = ExtResource("5_bg")
+mode = 2
 
 [node name="SharedHUD" parent="." instance=ExtResource("2_hud")]
 
 [node name="PauseMenu" parent="." instance=ExtResource("3_pause")]
 
 [node name="ShopUI" type="Control" parent="."]
+unique_name_in_owner = true
 layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchors_preset = 0
 offset_right = 1280.0
 offset_bottom = 720.0
-grow_horizontal = 2
-grow_vertical = 2
 
-[node name="Background" type="ColorRect" parent="ShopUI"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.0235, 0.0392, 0.0784, 1)
+[node name="SceneCanvas" type="Control" parent="ShopUI"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 16.0
+offset_top = 68.0
+offset_right = 876.0
+offset_bottom = 704.0
 
-[node name="CenterContainer" type="CenterContainer" parent="ShopUI"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="BoutiqueSignLabel" type="Label" parent="ShopUI/SceneCanvas"]
+layout_mode = 0
+offset_left = 184.0
+offset_top = 6.0
+offset_right = 684.0
+offset_bottom = 50.0
+theme_override_colors/font_color = Color(0.988235, 0.827451, 0.301961, 1)
+theme_override_font_sizes/font_size = 19
+text = "EL-ANAQA BOUTIQUE · SHERLOCK SHOP"
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="VBoxContainer" type="VBoxContainer" parent="ShopUI/CenterContainer"]
-custom_minimum_size = Vector2(460, 0)
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="TitleLabel" type="Label" parent="ShopUI/CenterContainer/VBoxContainer"]
-layout_mode = 2
-text = "Outfit Hunt (Stub — Put to Other Use)"
+[node name="ShopPrompt" type="Label" parent="ShopUI/SceneCanvas"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 56.0
+offset_right = 840.0
+offset_bottom = 84.0
+theme_override_colors/font_color = Color(0.992157, 0.901961, 0.541176, 1)
+theme_override_font_sizes/font_size = 14
+text = "Scan the right-hand silhouettes and click matching outfits & sweets hidden in the shop!"
 horizontal_alignment = 1
 
-[node name="InfoLabel" type="Label" parent="ShopUI/CenterContainer/VBoxContainer"]
+[node name="RightPanel" type="PanelContainer" parent="ShopUI"]
+layout_mode = 0
+offset_left = 886.0
+offset_top = 68.0
+offset_right = 1266.0
+offset_bottom = 706.0
+
+[node name="Margin" type="MarginContainer" parent="ShopUI/RightPanel"]
 layout_mode = 2
-text = "HCI Principle: Recognition over recall (silhouette item panel + EGP pricing)"
-horizontal_alignment = 1
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="ShopUI/RightPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PreviewRow" type="HBoxContainer" parent="ShopUI/RightPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="HeroPreview" type="Control" parent="ShopUI/RightPanel/Margin/VBox/PreviewRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 102)
+layout_mode = 2
+script = ExtResource("6_portrait")
+
+[node name="PreviewInfo" type="VBoxContainer" parent="ShopUI/RightPanel/Margin/VBox/PreviewRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="PanelHeader" type="Label" parent="ShopUI/RightPanel/Margin/VBox/PreviewRow/PreviewInfo"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.988235, 0.827451, 0.301961, 1)
+theme_override_font_sizes/font_size = 16
+text = "SILHOUETTE CHECKLIST"
+
+[node name="StyleBadge" type="Label" parent="ShopUI/RightPanel/Margin/VBox/PreviewRow/PreviewInfo"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.576471, 0.772549, 0.992157, 1)
+theme_override_font_sizes/font_size = 13
+text = "Look: Smart Casual"
 autowrap_mode = 3
 
-[node name="CheckoutButton" type="Button" parent="ShopUI/CenterContainer/VBoxContainer"]
+[node name="ItemList" type="VBoxContainer" parent="ShopUI/RightPanel/Margin/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Checkout & Go to Proposal"
+size_flags_vertical = 3
+theme_override_constants/separation = 2
 
-[node name="BackButton" type="Button" parent="ShopUI/CenterContainer/VBoxContainer"]
+[node name="ButtonsRow" type="HBoxContainer" parent="ShopUI/RightPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HintButton" type="Button" parent="ShopUI/RightPanel/Margin/VBox/ButtonsRow"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Back to Cyber Café"
+size_flags_horizontal = 3
+text = "Sherlock Hint"
 
-[node name="ConfirmDialog" parent="." instance=ExtResource("4_confirm")]
+[node name="BackButton" type="Button" parent="ShopUI/RightPanel/Margin/VBox/ButtonsRow"]
 unique_name_in_owner = true
+layout_mode = 2
+text = "Café"
+
+[node name="CheckoutButton" type="Button" parent="ShopUI/RightPanel/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "Checkout & Propose!"
+
+[node name="ConfirmDialog" parent="ShopUI" instance=ExtResource("4_confirm")]
+unique_name_in_owner = true
+
+[node name="CutsceneBox" parent="ShopUI" instance=ExtResource("7_cutscene")]
+unique_name_in_owner = true
+visible = false

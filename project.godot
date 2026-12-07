@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 
 GameState="*res://autoload/game_state.gd"
 SceneRouter="*res://autoload/scene_router.gd"
+SfxSynth="*res://autoload/sfx_synth.gd"
 
 [display]
 

@@ -22,6 +22,7 @@ var _pending_action: PendingAction = PendingAction.NONE
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	menu_root.theme = CyberTheme.get_theme()
 	menu_root.visible = false
 	resume_button.pressed.connect(resume_game)
 	restart_button.pressed.connect(_on_restart_pressed)
@@ -47,6 +48,7 @@ func toggle_pause() -> void:
 func pause_game() -> void:
 	get_tree().paused = true
 	menu_root.visible = true
+	SfxSynth.play("ui_click", 0.9, -7.0)
 	resume_button.grab_focus()
 
 
@@ -54,6 +56,7 @@ func resume_game() -> void:
 	confirm_dialog.visible = false
 	menu_root.visible = false
 	_pending_action = PendingAction.NONE
+	SfxSynth.play("ui_click", 1.1, -7.0)
 	get_tree().paused = false
 
 

@@ -1,84 +1,128 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scenes/hub/cyber_cafe_hub.gd" id="1_hub"]
 [ext_resource type="PackedScene" path="res://ui/shared_hud.tscn" id="2_hud"]
 [ext_resource type="PackedScene" path="res://ui/pause_menu.tscn" id="3_pause"]
+[ext_resource type="Script" path="res://core/visuals/scene_backdrop_25d.gd" id="4_bg"]
+[ext_resource type="Script" path="res://core/visuals/portrait_rig.gd" id="5_portrait"]
+[ext_resource type="PackedScene" path="res://ui/cutscene_box.tscn" id="6_cutscene"]
+[ext_resource type="PackedScene" path="res://ui/confirm_dialog.tscn" id="7_confirm"]
 
 [node name="CyberCafeHub" type="Node2D"]
 script = ExtResource("1_hub")
+
+[node name="Backdrop25D" type="Node2D" parent="."]
+script = ExtResource("4_bg")
+mode = 1
 
 [node name="SharedHUD" parent="." instance=ExtResource("2_hud")]
 
 [node name="PauseMenu" parent="." instance=ExtResource("3_pause")]
 
 [node name="HubUI" type="Control" parent="."]
+unique_name_in_owner = true
 layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchors_preset = 0
 offset_right = 1280.0
 offset_bottom = 720.0
-grow_horizontal = 2
-grow_vertical = 2
 
-[node name="Background" type="ColorRect" parent="HubUI"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.0235, 0.0392, 0.0784, 1)
+[node name="NeonSignLabel" type="Label" parent="HubUI"]
+layout_mode = 0
+offset_left = 440.0
+offset_top = 92.0
+offset_right = 840.0
+offset_bottom = 136.0
+theme_override_colors/font_color = Color(0.368627, 0.917647, 0.831373, 1)
+theme_override_font_sizes/font_size = 21
+text = "CYBER EL-SA3ADA · PC HUB"
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="CenterContainer" type="CenterContainer" parent="HubUI"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="AmmoPortrait" type="Control" parent="HubUI"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 540.0
+offset_top = 128.0
+offset_right = 740.0
+offset_bottom = 358.0
+script = ExtResource("5_portrait")
+character = 2
+emotion = 1
+use_owned_outfit = false
 
-[node name="VBoxContainer" type="VBoxContainer" parent="HubUI/CenterContainer"]
-custom_minimum_size = Vector2(460, 0)
+[node name="BubblePanel" type="PanelContainer" parent="HubUI"]
+layout_mode = 0
+offset_left = 456.0
+offset_top = 368.0
+offset_right = 824.0
+offset_bottom = 486.0
+
+[node name="Margin" type="MarginContainer" parent="HubUI/BubblePanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="PatronBubble" type="Label" parent="HubUI/BubblePanel/Margin"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.992157, 0.901961, 0.541176, 1)
+theme_override_font_sizes/font_size = 16
+text = "Hover any PC desk to hear what the regular needs — or step out to the boutique when ready."
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="StationsLayer" type="Control" parent="HubUI"]
+unique_name_in_owner = true
+anchors_preset = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+mouse_filter = 2
+
+[node name="FooterPanel" type="PanelContainer" parent="HubUI"]
+layout_mode = 0
+offset_left = 456.0
+offset_top = 502.0
+offset_right = 824.0
+offset_bottom = 682.0
+
+[node name="Margin" type="MarginContainer" parent="HubUI/FooterPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="HubUI/FooterPanel/Margin"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="TitleLabel" type="Label" parent="HubUI/CenterContainer/VBoxContainer"]
+[node name="ProgressLabel" type="Label" parent="HubUI/FooterPanel/Margin/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
-text = "Egyptian Cyber Café — Paid Gigs (Stub)"
+theme_override_colors/font_color = Color(0.576471, 0.772549, 0.992157, 1)
+theme_override_font_sizes/font_size = 14
+text = "Gigs Cleared: 0 / 6"
 horizontal_alignment = 1
+autowrap_mode = 3
 
-[node name="Mg01Button" type="Button" parent="HubUI/CenterContainer/VBoxContainer"]
+[node name="ShopButton" type="Button" parent="HubUI/FooterPanel/Margin/VBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-text = "1. Autopilot Route (Substitute — Visibility)"
+text = "Leave Café → El-Anaqa Outfit Shop"
 
-[node name="Mg02Button" type="Button" parent="HubUI/CenterContainer/VBoxContainer"]
+[node name="IntroButton" type="Button" parent="HubUI/FooterPanel/Margin/VBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
-text = "2. Ripple Fire (Combine — Feedback)"
+text = "Talk to Ammo Sayed"
 
-[node name="Mg03Button" type="Button" parent="HubUI/CenterContainer/VBoxContainer"]
+[node name="ConfirmDialog" parent="HubUI" instance=ExtResource("7_confirm")]
 unique_name_in_owner = true
-layout_mode = 2
-text = "3. Color Code (Adapt — Consistency)"
 
-[node name="Mg04Button" type="Button" parent="HubUI/CenterContainer/VBoxContainer"]
+[node name="CutsceneBox" parent="HubUI" instance=ExtResource("6_cutscene")]
 unique_name_in_owner = true
-layout_mode = 2
-text = "4. Frequency Overload (Modify — Simplicity)"
-
-[node name="Mg05Button" type="Button" parent="HubUI/CenterContainer/VBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "5. Deadman's Lane (Eliminate — Error Prevention)"
-
-[node name="Mg06Button" type="Button" parent="HubUI/CenterContainer/VBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "6. Rewind Run (Reverse — User Control & Freedom)"
-
-[node name="ShopButton" type="Button" parent="HubUI/CenterContainer/VBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Go to Outfit Hunt Shop (Put to other use)"
+visible = false

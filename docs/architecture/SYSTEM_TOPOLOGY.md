@@ -5,24 +5,33 @@ This diagram maps the top-level modules and dependency boundaries of **Cyber Pro
 ```mermaid
 graph TD
   subgraph "Autoload Singletons"
-    GS["GameState (Run State, Shards, EGP, Alignment)"]
+    GS["GameState (Run State, Shards, EGP, Alignment, Catalog)"]
     SR["SceneRouter (Scene Transitions)"]
+    SFX["SfxSynth (Procedural WAV Audio Pool & Delay)"]
+  end
+
+  subgraph "Visual & Narrative Atmosphere"
+    THM["CyberTheme (Obsidian / Amber / Cobalt UI)"]
+    BG25["SceneBackdrop25D (2.5D Cairo, Cafe, Shop, Salon, Space)"]
+    RIG["PortraitRig (6 Expressive Animated Characters)"]
+    CBOX["CutsceneBox (Two-Portrait Typewriter Dialogue)"]
   end
 
   subgraph "Entry & Hub"
     MENU["MainMenu"]
-    CALL["PhoneCall (Difficulty Select)"]
-    HUB["CyberCafeHub"]
+    CALL["PhoneCall (Difficulty Select + Intro Cutscene)"]
+    HUB["CyberCafeHub (6 PC Stations + Ammo Sayed)"]
   end
 
   subgraph "Shared Core & UI"
-    HUD["SharedHUD (Clock, Timer, Shards, Zone)"]
+    HUD["SharedHUD (Deadline, Timer, Shards, EGP, Zone)"]
     PAUSE["PauseMenu (Esc Overlay)"]
     CONFIRM["ConfirmDialog"]
-    MG_BASE["MinigameBase"]
-    GRID["AntGrid (Langton Rule + Zone Tiles)"]
+    MG_BASE["MinigameBase (Timer, Shake, Vignette, Results)"]
+    GRID["AntGrid (2.5D Langton Rule + Zone Tiles + Ghost Route)"]
     PAL["Palette (Unified Visual Colors)"]
     ENT["Shared Entities (Vanguard, WardenDrone, AetherShard, CivilianPod)"]
+    SIL["SilhouetteIcon (Shop Vector Silhouettes)"]
   end
 
   subgraph "SCAMPER Paid Gigs"
@@ -36,11 +45,15 @@ graph TD
 
   subgraph "Shop & Resolution"
     SHOP["OutfitHunt (Sherlock Shop)"]
-    END["FamilyEnding (3x3 Alignment Matrix)"]
+    END["FamilyEnding (3x3 Alignment Cutscenes)"]
   end
 
+  MENU --> BG25
   MENU --> CALL
+  CALL --> CBOX
   CALL --> HUB
+  HUB --> BG25
+  HUB --> CBOX
   HUB --> MG1
   HUB --> MG2
   HUB --> MG3
@@ -48,7 +61,15 @@ graph TD
   HUB --> MG5
   HUB --> MG6
   HUB --> SHOP
+  SHOP --> SIL
+  SHOP --> CBOX
   SHOP --> END
+  END --> BG25
+  END --> CBOX
+
+  CBOX --> RIG
+  CBOX --> SFX
+  CBOX --> THM
 
   MG1 --> MG_BASE
   MG2 --> MG_BASE
@@ -64,13 +85,16 @@ graph TD
 
   MG_BASE --> GS
   MG_BASE --> SR
+  MG_BASE --> SFX
   MG_BASE --> HUD
+  MG_BASE --> BG25
   MG_BASE --> ENT
   ENT --> PAL
   GRID --> PAL
 
   PAUSE --> CONFIRM
   PAUSE --> SR
+  PAUSE --> SFX
   SHOP --> CONFIRM
   SHOP --> GS
   END --> GS

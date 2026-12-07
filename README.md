@@ -84,6 +84,7 @@ Teammates using MCP-enabled coding assistants can configure [`Coding-Solo/godot-
 ## Documentation
 
 - [Game Design Document](docs/GDD.md)
+- [Creative Direction](docs/CREATIVE_DIRECTION.md)
 - [Team Split & Milestones](docs/TEAM_SPLIT.md)
 - [System Topology](docs/architecture/SYSTEM_TOPOLOGY.md)
 - [Data & Alignment Flow](docs/architecture/DATA_FLOW.md)

@@ -17,6 +17,7 @@ var _pending_action: PendingAction = PendingAction.NONE
 @onready var restart_button: Button = %RestartButton
 @onready var main_menu_button: Button = %MainMenuButton
 @onready var exit_button: Button = %ExitButton
+@onready var mute_button: Button = %MuteButton
 @onready var confirm_dialog: ConfirmDialog = %ConfirmDialog
 
 
@@ -28,14 +29,37 @@ func _ready() -> void:
 	restart_button.pressed.connect(_on_restart_pressed)
 	main_menu_button.pressed.connect(_on_main_menu_pressed)
 	exit_button.pressed.connect(_on_exit_pressed)
+	mute_button.pressed.connect(_on_mute_pressed)
 	confirm_dialog.confirmed.connect(_on_dialog_confirmed)
 	confirm_dialog.cancelled.connect(_on_dialog_cancelled)
+	_sync_mute_label()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
+		# If a confirmation modal is open inside PauseMenu, Esc dismisses just the modal.
+		if menu_root.visible and confirm_dialog.visible:
+			confirm_dialog.visible = false
+			_on_dialog_cancelled()
+			get_viewport().set_input_as_handled()
+			return
+		# Ignore Esc when another modal (e.g., Leave Gig dialog) already paused the tree.
+		if not menu_root.visible and get_tree().paused:
+			return
 		toggle_pause()
 		get_viewport().set_input_as_handled()
+
+
+func _sync_mute_label() -> void:
+	if mute_button != null:
+		mute_button.text = "SFX: MUTED" if SfxSynth.muted else "SFX: ON"
+
+
+func _on_mute_pressed() -> void:
+	SfxSynth.muted = not SfxSynth.muted
+	_sync_mute_label()
+	if not SfxSynth.muted:
+		SfxSynth.play("ui_click", 1.0, -7.0)
 
 
 func toggle_pause() -> void:

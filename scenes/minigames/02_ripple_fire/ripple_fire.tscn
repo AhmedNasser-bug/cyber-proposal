@@ -11,9 +11,10 @@
 script = ExtResource("1_mg02")
 
 [node name="AntGrid" parent="." instance=ExtResource("2_grid")]
-position = Vector2(262, 134)
+position = Vector2(262, 148)
 grid_size = Vector2i(14, 9)
 cell_size = 54
+show_turn_hints = true
 
 [node name="Vanguard" type="Area2D" parent="AntGrid"]
 unique_name_in_owner = true
@@ -24,25 +25,28 @@ script = ExtResource("6_ship")
 
 [node name="PauseMenu" parent="." instance=ExtResource("4_pause")]
 
-[node name="TopStrip" type="PanelContainer" parent="."]
+[node name="StripLayer" type="CanvasLayer" parent="."]
+layer = 4
+
+[node name="TopStrip" type="PanelContainer" parent="StripLayer"]
 offset_left = 262.0
 offset_top = 72.0
 offset_right = 1018.0
 offset_bottom = 122.0
 
-[node name="Margin" type="MarginContainer" parent="TopStrip"]
+[node name="Margin" type="MarginContainer" parent="StripLayer/TopStrip"]
 layout_mode = 2
 theme_override_constants/margin_left = 14
 theme_override_constants/margin_top = 6
 theme_override_constants/margin_right = 14
 theme_override_constants/margin_bottom = 6
 
-[node name="StatusLabel" type="Label" parent="TopStrip/Margin"]
+[node name="StatusLabel" type="Label" parent="StripLayer/TopStrip/Margin"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.576471, 0.772549, 0.992157, 1)
 theme_override_font_sizes/font_size = 15
-text = "Wave 1: INSTANT Feedback"
+text = "Wave 1/4 · Telemetry Nominal"
 horizontal_alignment = 1
 
 [node name="ConfirmDialog" parent="." instance=ExtResource("5_confirm")]

@@ -42,7 +42,7 @@ offset_right = 684.0
 offset_bottom = 50.0
 theme_override_colors/font_color = Color(0.988235, 0.827451, 0.301961, 1)
 theme_override_font_sizes/font_size = 19
-text = "EL-ANAQA BOUTIQUE · SHERLOCK SHOP"
+text = "EL-ANAQA BOUTIQUE · DOWNTOWN CAIRO"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -54,7 +54,7 @@ offset_right = 840.0
 offset_bottom = 84.0
 theme_override_colors/font_color = Color(0.992157, 0.901961, 0.541176, 1)
 theme_override_font_sizes/font_size = 14
-text = "Scan the right-hand silhouettes and click matching outfits & sweets hidden in the shop!"
+text = "Match the checklist silhouettes among Ammo Adel's cluttered racks & shelves! Click owned items on right to Equip/Swap."
 horizontal_alignment = 1
 
 [node name="RightPanel" type="PanelContainer" parent="ShopUI"]
@@ -93,8 +93,8 @@ alignment = 1
 [node name="PanelHeader" type="Label" parent="ShopUI/RightPanel/Margin/VBox/PreviewRow/PreviewInfo"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.988235, 0.827451, 0.301961, 1)
-theme_override_font_sizes/font_size = 16
-text = "SILHOUETTE CHECKLIST"
+theme_override_font_sizes/font_size = 15
+text = "MATCH SILHOUETTES"
 
 [node name="StyleBadge" type="Label" parent="ShopUI/RightPanel/Margin/VBox/PreviewRow/PreviewInfo"]
 unique_name_in_owner = true

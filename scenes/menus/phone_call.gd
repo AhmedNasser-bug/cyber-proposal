@@ -11,7 +11,10 @@ enum Stage {
 
 var _stage: Stage = Stage.RINGING
 var _ring_timer: float = 0.0
+var _call_elapsed: float = 0.0
 var _chosen_difficulty: GameState.Difficulty = GameState.Difficulty.NORMAL
+var _phone_frame: _PhoneFrameOverlay = null
+var _call_timer_lbl: Label = null
 
 @onready var ring_card: PanelContainer = %RingCard
 @onready var answer_button: Button = %AnswerButton
@@ -36,7 +39,28 @@ func _ready() -> void:
 	cutscene_box.cutscene_finished.connect(_on_cutscene_finished)
 
 	SfxSynth.play("phone_ring", 1.0, -8.0)
+	_build_smartphone_frame()
 	answer_button.grab_focus()
+
+
+func _build_smartphone_frame() -> void:
+	_phone_frame = _PhoneFrameOverlay.new()
+	_phone_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_phone_frame.visible = false
+	# Frame directly inside CutsceneBox right above DimBackdrop so DimBackdrop never dims the phone screen!
+	_phone_frame.offset_left = 948.0
+	_phone_frame.offset_top = 186.0
+	_phone_frame.offset_right = 1228.0
+	_phone_frame.offset_bottom = 486.0
+	cutscene_box.add_child(_phone_frame)
+	cutscene_box.move_child(_phone_frame, 1)
+
+	_call_timer_lbl = Label.new()
+	_call_timer_lbl.position = Vector2(18, 10)
+	_call_timer_lbl.add_theme_font_size_override("font_size", 12)
+	_call_timer_lbl.add_theme_color_override("font_color", Color("4ade80"))
+	_call_timer_lbl.text = "● CALL  00:00   4G  13%"
+	_phone_frame.add_child(_call_timer_lbl)
 
 
 func _process(delta: float) -> void:
@@ -46,6 +70,13 @@ func _process(delta: float) -> void:
 		if _ring_timer >= 2.2:
 			_ring_timer = 0.0
 			SfxSynth.play("phone_ring", 1.0, -9.0)
+	elif _stage == Stage.INTRO_CHAT or _stage == Stage.REACTION_CHAT:
+		_call_elapsed += delta
+		if _call_timer_lbl != null:
+			var sec: int = int(_call_elapsed)
+			_call_timer_lbl.text = "● FARAH  00:%02d   4G  13%%" % (sec % 60)
+	if _phone_frame != null:
+		_phone_frame.visible = cutscene_box.visible and (_stage == Stage.INTRO_CHAT or _stage == Stage.REACTION_CHAT)
 
 
 func _on_answer_pressed() -> void:
@@ -119,7 +150,7 @@ func _pick_difficulty(chosen: GameState.Difficulty) -> void:
 			"side": "left",
 			"char": PortraitRig.Character.YOUSSEF,
 			"emotion": PortraitRig.Emotion.EXCITED,
-			"text": "Time to clock in at the cyber café, stack up Egyptian Pounds, and earn a proposal outfit worthy of the family salon.",
+			"text": "Say less, habibti! Going inside Ammo Sayed's cyber café RIGHT NOW — save me a plate of that basbousa, I'll look like a million bucks!",
 		},
 	]
 	cutscene_box.play_beats(beats)
@@ -132,3 +163,16 @@ func _on_cutscene_finished() -> void:
 		normal_button.grab_focus()
 	elif _stage == Stage.REACTION_CHAT:
 		SceneRouter.go_to("hub")
+
+
+class _PhoneFrameOverlay extends Control:
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.07, 0.14, 0.92))
+		draw_rect(Rect2(Vector2.ZERO, size), Color("38bdf8"), false, 3.0)
+		draw_rect(Rect2(Vector2(10, 34), size - Vector2(20, 44)), Color(0.08, 0.16, 0.28, 0.85))
+		# Weak 4G signal bars + battery indicator
+		for i: int in range(3):
+			var bh: float = float(i + 1) * 4.0
+			draw_rect(Rect2(size.x - 62.0 + float(i) * 6.0, 22.0 - bh, 4.0, bh), Color("38bdf8"))
+		draw_rect(Rect2(size.x - 36.0, 12.0, 20.0, 10.0), Color("475569"), false, 1.5)
+		draw_rect(Rect2(size.x - 34.0, 14.0, 5.0, 6.0), Color("f87171"))

@@ -64,6 +64,11 @@ func _build_all_streams() -> void:
 	_streams["doorbell"] = _make_arpeggio([659.25, 523.25], 0.18, "sine", 0.38)
 	_streams["victory"] = _make_arpeggio([523.25, 659.25, 783.99, 1046.5], 0.08, "triangle", 0.38)
 	_streams["voice_blip"] = _make_sweep(420.0, 460.0, 0.032, "sine", 0.18)
+	_streams["sonar_ping"] = _make_sweep(1320.0, 980.0, 0.24, "sine", 0.34)
+	_streams["jam_buzz"] = _make_sweep(150.0, 110.0, 0.14, "square", 0.30)
+	_streams["shutter_clank"] = _make_sweep(420.0, 140.0, 0.08, "triangle", 0.34)
+	_streams["chain_boom"] = _make_hit_punch(260.0, 55.0, 0.22)
+	_streams["chat_pop"] = _make_arpeggio([740.0, 987.77], 0.04, "sine", 0.30)
 
 
 func _osc_sample(wave_type: String, phase: float) -> float:

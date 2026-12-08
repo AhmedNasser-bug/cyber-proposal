@@ -3,6 +3,7 @@ extends Node
 ## Tracks difficulty parameters, global clock, Egyptian Pounds (EGP earned & wallet),
 ## completed minigames, purchased outfit pieces, and 3x3 alignment axes.
 
+signal global_deadline_reached
 signal egp_earned_changed(new_total: int)
 signal egp_changed(new_balance: int)
 signal difficulty_changed(new_difficulty: Difficulty)
@@ -71,7 +72,7 @@ const OUTFIT_CATALOG: Array[Dictionary] = [
 		"name": "Tailored Navy Suit",
 		"slot": "top",
 		"style": OutfitStyle.FORMAL,
-		"price_egp": 210,
+		"price_egp": 190,
 		"color": Color("1e3a8a"),
 	},
 	{
@@ -79,7 +80,7 @@ const OUTFIT_CATALOG: Array[Dictionary] = [
 		"name": "Silk Burgundy Tie",
 		"slot": "acc",
 		"style": OutfitStyle.FORMAL,
-		"price_egp": 140,
+		"price_egp": 110,
 		"color": Color("9f1239"),
 	},
 	{
@@ -87,7 +88,7 @@ const OUTFIT_CATALOG: Array[Dictionary] = [
 		"name": "Polished Oxfords",
 		"slot": "shoes",
 		"style": OutfitStyle.FORMAL,
-		"price_egp": 170,
+		"price_egp": 140,
 		"color": Color("451a03"),
 	},
 	{
@@ -95,7 +96,7 @@ const OUTFIT_CATALOG: Array[Dictionary] = [
 		"name": "Linen Smart Blazer",
 		"slot": "top",
 		"style": OutfitStyle.SMART_CASUAL,
-		"price_egp": 110,
+		"price_egp": 95,
 		"color": Color("0f766e"),
 	},
 	{
@@ -103,7 +104,7 @@ const OUTFIT_CATALOG: Array[Dictionary] = [
 		"name": "Clean Dark Jeans",
 		"slot": "bottom",
 		"style": OutfitStyle.SMART_CASUAL,
-		"price_egp": 95,
+		"price_egp": 80,
 		"color": Color("1d4ed8"),
 	},
 	{
@@ -111,7 +112,7 @@ const OUTFIT_CATALOG: Array[Dictionary] = [
 		"name": "Crisp White Sneakers",
 		"slot": "shoes",
 		"style": OutfitStyle.SMART_CASUAL,
-		"price_egp": 90,
+		"price_egp": 75,
 		"color": Color("e2e8f0"),
 	},
 	{
@@ -119,7 +120,7 @@ const OUTFIT_CATALOG: Array[Dictionary] = [
 		"name": "Ahly / Cyber Jersey",
 		"slot": "top",
 		"style": OutfitStyle.WILD,
-		"price_egp": 40,
+		"price_egp": 35,
 		"color": Color("dc2626"),
 	},
 	{
@@ -127,7 +128,7 @@ const OUTFIT_CATALOG: Array[Dictionary] = [
 		"name": "Cargo Beach Shorts",
 		"slot": "bottom",
 		"style": OutfitStyle.WILD,
-		"price_egp": 35,
+		"price_egp": 30,
 		"color": Color("ca8a04"),
 	},
 	{
@@ -135,10 +136,12 @@ const OUTFIT_CATALOG: Array[Dictionary] = [
 		"name": "Plastic Shibshib",
 		"slot": "shoes",
 		"style": OutfitStyle.WILD,
-		"price_egp": 30,
+		"price_egp": 25,
 		"color": Color("f97316"),
 	},
 ]
+
+const ENDINGS_SAVE_PATH: String = "user://endings.cfg"
 
 var difficulty: Difficulty = Difficulty.NORMAL
 var global_time_remaining: float = 360.0
@@ -148,13 +151,20 @@ var max_possible_egp: int = 900
 var completed_minigames: Array[String] = []
 var minigame_scores: Dictionary[String, int] = {}
 var owned_outfit_pieces: Array[Dictionary] = []
+var equipped_slots: Dictionary[String, String] = {}
+var _explicit_equip_touched: bool = false
 var has_sweets_box: bool = false
 var current_zone_label: String = "Cairo Dusk"
 var hub_intro_seen: bool = false
 var shop_intro_seen: bool = false
+var arrived_late: bool = false
+var _deadline_fired: bool = false
+var shown_farah_chats: Array[String] = []
+var unlocked_endings: Array[String] = []
 
 
 func _ready() -> void:
+	_load_unlocked_endings()
 	reset_run(Difficulty.NORMAL)
 
 
@@ -169,9 +179,14 @@ func reset_run(chosen_difficulty: Difficulty = Difficulty.NORMAL) -> void:
 	completed_minigames.clear()
 	minigame_scores.clear()
 	owned_outfit_pieces.clear()
+	equipped_slots.clear()
+	_explicit_equip_touched = false
 	has_sweets_box = false
 	hub_intro_seen = false
 	shop_intro_seen = false
+	arrived_late = false
+	_deadline_fired = false
+	shown_farah_chats.clear()
 	current_zone_label = "Cyber Café"
 
 	difficulty_changed.emit(difficulty)
@@ -185,8 +200,19 @@ func reset_run(chosen_difficulty: Difficulty = Difficulty.NORMAL) -> void:
 func tick_global_clock(delta: float) -> void:
 	if global_time_remaining <= 0.0:
 		return
+	var prev_time: float = global_time_remaining
 	global_time_remaining = maxf(0.0, global_time_remaining - delta)
 	clock_updated.emit(global_time_remaining)
+	if prev_time > 0.0 and global_time_remaining <= 0.0 and not _deadline_fired:
+		_deadline_fired = true
+		arrived_late = true
+		global_deadline_reached.emit()
+
+
+## Scales a 60-second baseline spawn interval so Relaxed (90s), Normal (60s), and Rush (40s)
+## present an equal total target budget per survival gig.
+func get_normalized_spawn_interval(base_60s_interval: float) -> float:
+	return base_60s_interval * (get_minigame_duration() / 60.0)
 
 
 func get_minigame_duration() -> float:
@@ -215,6 +241,19 @@ func add_egp(amount: int) -> void:
 func record_minigame_score(minigame_id: String, gig_egp: int) -> void:
 	var prev: int = minigame_scores.get(minigame_id, 0)
 	minigame_scores[minigame_id] = maxi(prev, gig_egp)
+
+
+## Commits final completed gig score on completion, crediting ONLY net improvement over any prior best.
+## Eliminates abort-farming, pause-restart farming, and unlimited replay stacking.
+func commit_minigame_result(minigame_id: String, gig_egp: int) -> int:
+	var prev: int = minigame_scores.get(minigame_id, 0)
+	var delta: int = maxi(0, gig_egp - prev)
+	if delta > 0:
+		add_egp(delta)
+	minigame_scores[minigame_id] = maxi(prev, gig_egp)
+	if gig_egp > 0:
+		mark_minigame_completed(minigame_id)
+	return delta
 
 
 func mark_minigame_completed(minigame_id: String) -> void:
@@ -254,8 +293,47 @@ func buy_outfit_piece(piece_id: String) -> bool:
 	if not spend_egp(price):
 		return false
 	owned_outfit_pieces.append(item.duplicate())
+	var slot_name: String = str(item.get("slot", "top"))
+	equipped_slots[slot_name] = piece_id
+	_explicit_equip_touched = true
 	outfit_changed.emit()
 	return true
+
+
+func is_piece_equipped(piece_id: String) -> bool:
+	for slot_key: String in equipped_slots.keys():
+		if equipped_slots.get(slot_key, "") == piece_id:
+			return true
+	return false
+
+
+func toggle_equip_piece(piece_id: String) -> bool:
+	if not has_outfit_piece(piece_id):
+		return false
+	var item: Dictionary = get_catalog_item(piece_id)
+	if item.is_empty():
+		return false
+	var slot_name: String = str(item.get("slot", "top"))
+	_explicit_equip_touched = true
+	if equipped_slots.get(slot_name, "") == piece_id:
+		equipped_slots.erase(slot_name)
+	else:
+		equipped_slots[slot_name] = piece_id
+	outfit_changed.emit()
+	return true
+
+
+func get_equipped_pieces() -> Array[Dictionary]:
+	if not _explicit_equip_touched and equipped_slots.is_empty():
+		return owned_outfit_pieces.duplicate()
+	var result: Array[Dictionary] = []
+	for slot_key: String in equipped_slots.keys():
+		var pid: String = equipped_slots.get(slot_key, "")
+		if not pid.is_empty():
+			var item: Dictionary = get_catalog_item(pid)
+			if not item.is_empty():
+				result.append(item)
+	return result
 
 
 func buy_sweets_box() -> bool:
@@ -276,22 +354,26 @@ func get_egp_percentage() -> float:
 
 func get_moral_axis() -> MoralAxis:
 	var pct: float = get_egp_percentage()
-	if pct >= 75.0:
+	var gigs_done: int = completed_minigames.size()
+	if pct >= 72.0 and gigs_done >= 4:
 		return MoralAxis.GOOD
-	if pct >= 40.0:
+	if pct >= 38.0 and gigs_done >= 2:
+		return MoralAxis.NEUTRAL
+	if pct >= 72.0:
 		return MoralAxis.NEUTRAL
 	return MoralAxis.EVIL
 
 
 func get_dominant_style() -> OutfitStyle:
-	if owned_outfit_pieces.is_empty():
+	var active_pieces: Array[Dictionary] = get_equipped_pieces()
+	if active_pieces.is_empty():
 		return OutfitStyle.SMART_CASUAL
 
 	var formal_count: int = 0
 	var smart_count: int = 0
 	var wild_count: int = 0
 
-	for piece: Dictionary in owned_outfit_pieces:
+	for piece: Dictionary in active_pieces:
 		var style: int = int(piece.get("style", OutfitStyle.SMART_CASUAL))
 		match style:
 			OutfitStyle.FORMAL:
@@ -335,3 +417,29 @@ func get_ending_key() -> String:
 	var order_str: String = order_names.get(get_order_axis(), "neutral")
 	var moral_str: String = moral_names.get(get_moral_axis(), "neutral")
 	return "%s_%s" % [order_str, moral_str]
+
+
+func record_ending_unlocked(ending_key: String) -> void:
+	if ending_key.is_empty():
+		return
+	if not unlocked_endings.has(ending_key):
+		unlocked_endings.append(ending_key)
+		var cfg := ConfigFile.new()
+		cfg.set_value("endings", "unlocked", unlocked_endings)
+		cfg.save(ENDINGS_SAVE_PATH)
+
+
+func get_unlocked_ending_count() -> int:
+	return unlocked_endings.size()
+
+
+func _load_unlocked_endings() -> void:
+	unlocked_endings.clear()
+	var cfg := ConfigFile.new()
+	if cfg.load(ENDINGS_SAVE_PATH) == OK:
+		var saved: Variant = cfg.get_value("endings", "unlocked", [])
+		if saved is Array:
+			for item: Variant in saved:
+				var s: String = str(item)
+				if not s.is_empty() and not unlocked_endings.has(s):
+					unlocked_endings.append(s)

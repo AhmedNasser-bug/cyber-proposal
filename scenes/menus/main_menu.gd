@@ -5,6 +5,7 @@ extends Control
 @onready var exit_button: Button = %ExitButton
 @onready var confirm_dialog: ConfirmDialog = %ConfirmDialog
 @onready var title_label: Label = %TitleLabel
+@onready var album_badge_label: Label = %AlbumBadgeLabel
 @onready var hero_ship: Vanguard = %HeroShip
 
 var _time: float = 0.0
@@ -15,6 +16,8 @@ func _ready() -> void:
 	var display_font: Font = CyberTheme.get_display_font()
 	if display_font != null:
 		title_label.add_theme_font_override("font", display_font)
+	if album_badge_label != null:
+		album_badge_label.text = "SCAMPER x HCI Showcase  ·  Salon Verdicts Unlocked: %d / 9" % GameState.get_unlocked_ending_count()
 
 	play_button.pressed.connect(_on_play_pressed)
 	exit_button.pressed.connect(_on_exit_pressed)

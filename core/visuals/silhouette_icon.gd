@@ -34,17 +34,42 @@ func _draw() -> void:
 	var edge: Color = Color("94a3b8") if silhouette_mode else fill_color.lightened(0.45)
 
 	match item_id:
-		"formal_suit", "casual_blazer":
-			var jacket := PackedVector2Array([
-				Vector2(cx - 16 * s, cy - 12 * s), Vector2(cx - 6 * s, cy - 18 * s),
-				Vector2(cx, cy - 8 * s), Vector2(cx + 6 * s, cy - 18 * s),
-				Vector2(cx + 16 * s, cy - 12 * s), Vector2(cx + 18 * s, cy + 12 * s),
-				Vector2(cx + 11 * s, cy + 12 * s), Vector2(cx + 10 * s, cy + 18 * s),
-				Vector2(cx - 10 * s, cy + 18 * s), Vector2(cx - 11 * s, cy + 12 * s),
-				Vector2(cx - 18 * s, cy + 12 * s),
+		"formal_suit":
+			# Structured broad-shoulder tuxedo/suit with peak lapels & waist button taper
+			var suit := PackedVector2Array([
+				Vector2(cx - 19 * s, cy - 11 * s), Vector2(cx - 8 * s, cy - 19 * s),
+				Vector2(cx, cy - 5 * s), Vector2(cx + 8 * s, cy - 19 * s),
+				Vector2(cx + 19 * s, cy - 11 * s), Vector2(cx + 19 * s, cy + 12 * s),
+				Vector2(cx + 13 * s, cy + 12 * s), Vector2(cx + 12 * s, cy + 20 * s),
+				Vector2(cx + 1 * s, cy + 20 * s), Vector2(cx, cy + 14 * s),
+				Vector2(cx - 1 * s, cy + 20 * s), Vector2(cx - 12 * s, cy + 20 * s),
+				Vector2(cx - 13 * s, cy + 12 * s), Vector2(cx - 19 * s, cy + 12 * s),
 			])
-			draw_colored_polygon(jacket, col)
-			draw_polyline(jacket, edge, 1.8)
+			draw_colored_polygon(suit, col)
+			draw_polyline(suit, edge, 1.8)
+			draw_line(Vector2(cx - 5 * s, cy - 14 * s), Vector2(cx, cy - 1 * s), edge, 1.6)
+			draw_line(Vector2(cx + 5 * s, cy - 14 * s), Vector2(cx, cy - 1 * s), edge, 1.6)
+			draw_circle(Vector2(cx, cy + 4 * s), 1.8 * s, edge)
+			draw_circle(Vector2(cx, cy + 10 * s), 1.8 * s, edge)
+		"casual_blazer":
+			# Relaxed open-front linen blazer with rolled 3/4 sleeves & curved hem
+			var blazer := PackedVector2Array([
+				Vector2(cx - 16 * s, cy - 12 * s), Vector2(cx - 7 * s, cy - 17 * s),
+				Vector2(cx - 3 * s, cy - 10 * s), Vector2(cx - 3 * s, cy + 15 * s),
+				Vector2(cx - 11 * s, cy + 16 * s), Vector2(cx - 12 * s, cy + 4 * s),
+				Vector2(cx - 18 * s, cy + 5 * s),
+			])
+			var blazer_r := PackedVector2Array([
+				Vector2(cx + 16 * s, cy - 12 * s), Vector2(cx + 7 * s, cy - 17 * s),
+				Vector2(cx + 3 * s, cy - 10 * s), Vector2(cx + 3 * s, cy + 15 * s),
+				Vector2(cx + 11 * s, cy + 16 * s), Vector2(cx + 12 * s, cy + 4 * s),
+				Vector2(cx + 18 * s, cy + 5 * s),
+			])
+			draw_colored_polygon(blazer, col)
+			draw_polyline(blazer, edge, 1.8)
+			draw_colored_polygon(blazer_r, col)
+			draw_polyline(blazer_r, edge, 1.8)
+			draw_line(Vector2(cx - 3 * s, cy - 10 * s), Vector2(cx + 3 * s, cy - 10 * s), edge, 1.6)
 		"formal_tie":
 			var tie := PackedVector2Array([
 				Vector2(cx - 5 * s, cy - 18 * s), Vector2(cx + 5 * s, cy - 18 * s),
@@ -54,14 +79,27 @@ func _draw() -> void:
 			])
 			draw_colored_polygon(tie, col)
 			draw_polyline(tie, edge, 1.8)
-		"formal_shoes", "casual_sneakers":
-			var shoe := PackedVector2Array([
-				Vector2(cx - 16 * s, cy + 10 * s), Vector2(cx - 16 * s, cy - 6 * s),
-				Vector2(cx - 4 * s, cy - 8 * s), Vector2(cx + 4 * s, cy + 1 * s),
-				Vector2(cx + 18 * s, cy + 3 * s), Vector2(cx + 18 * s, cy + 12 * s),
+		"formal_shoes":
+			# Sleek pointed Oxford dress silhouette with defined stacked heel & instep arch
+			var oxford := PackedVector2Array([
+				Vector2(cx - 16 * s, cy + 12 * s), Vector2(cx - 16 * s, cy - 5 * s),
+				Vector2(cx - 7 * s, cy - 6 * s), Vector2(cx - 2 * s, cy + 1 * s),
+				Vector2(cx + 19 * s, cy + 6 * s), Vector2(cx + 17 * s, cy + 10 * s),
+				Vector2(cx - 4 * s, cy + 10 * s), Vector2(cx - 6 * s, cy + 12 * s),
 			])
-			draw_colored_polygon(shoe, col)
-			draw_polyline(shoe, edge, 1.8)
+			draw_colored_polygon(oxford, col)
+			draw_polyline(oxford, edge, 1.8)
+		"casual_sneakers":
+			# High-top sneaker with thick flat white cup sole & rounded toe cap
+			var sneak := PackedVector2Array([
+				Vector2(cx - 15 * s, cy + 8 * s), Vector2(cx - 14 * s, cy - 11 * s),
+				Vector2(cx - 4 * s, cy - 12 * s), Vector2(cx + 3 * s, cy),
+				Vector2(cx + 16 * s, cy + 2 * s), Vector2(cx + 17 * s, cy + 12 * s),
+				Vector2(cx - 15 * s, cy + 12 * s),
+			])
+			draw_colored_polygon(sneak, col)
+			draw_polyline(sneak, edge, 1.8)
+			draw_line(Vector2(cx - 15 * s, cy + 8 * s), Vector2(cx + 17 * s, cy + 8 * s), edge, 2.2)
 		"casual_jeans":
 			var pants := PackedVector2Array([
 				Vector2(cx - 12 * s, cy - 16 * s), Vector2(cx + 12 * s, cy - 16 * s),
@@ -97,9 +135,11 @@ func _draw() -> void:
 			draw_line(Vector2(cx - 4 * s, cy - 7 * s), Vector2(cx + 8 * s, cy + 1 * s), edge, 2.2)
 			draw_line(Vector2(cx - 4 * s, cy + 9 * s), Vector2(cx + 8 * s, cy + 1 * s), edge, 2.2)
 		_:
-			# Sweets Box (Basbousa gift box with ribbon)
-			draw_rect(Rect2(cx - 16 * s, cy - 10 * s, 32 * s, 22 * s), col)
-			draw_rect(Rect2(cx - 16 * s, cy - 10 * s, 32 * s, 22 * s), edge, false, 1.8)
-			draw_line(Vector2(cx, cy - 10 * s), Vector2(cx, cy + 12 * s), Color("f43f5e") if not silhouette_mode else edge, 3.0)
-			draw_line(Vector2(cx - 16 * s, cy + 1 * s), Vector2(cx + 16 * s, cy + 1 * s), Color("f43f5e") if not silhouette_mode else edge, 3.0)
-			draw_circle(Vector2(cx, cy - 11 * s), 4.0 * s, Color("f43f5e") if not silhouette_mode else edge)
+			# El-Abd Gateau & Oriental Sweets Gift Box with bow
+			draw_rect(Rect2(cx - 16 * s, cy - 8 * s, 32 * s, 21 * s), col)
+			draw_rect(Rect2(cx - 16 * s, cy - 8 * s, 32 * s, 21 * s), edge, false, 1.8)
+			var rcol: Color = edge if silhouette_mode else Color("f43f5e")
+			draw_line(Vector2(cx, cy - 8 * s), Vector2(cx, cy + 13 * s), rcol, 3.0)
+			draw_line(Vector2(cx - 16 * s, cy + 2 * s), Vector2(cx + 16 * s, cy + 2 * s), rcol, 3.0)
+			draw_arc(Vector2(cx - 5 * s, cy - 11 * s), 4.0 * s, 0.0, TAU, 12, rcol, 2.0)
+			draw_arc(Vector2(cx + 5 * s, cy - 11 * s), 4.0 * s, 0.0, TAU, 12, rcol, 2.0)

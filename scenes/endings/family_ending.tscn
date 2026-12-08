@@ -74,31 +74,31 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 345.0
+offset_top = 462.0
 grow_horizontal = 2
 grow_vertical = 2
 
 [node name="SummaryCard" type="PanelContainer" parent="CenterContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(620, 0)
+custom_minimum_size = Vector2(680, 0)
 layout_mode = 2
 
 [node name="Margin" type="MarginContainer" parent="CenterContainer/SummaryCard"]
 layout_mode = 2
-theme_override_constants/margin_left = 28
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 28
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 18
 
 [node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/SummaryCard/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 
 [node name="EndingLabel" type="Label" parent="CenterContainer/SummaryCard/Margin/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.988235, 0.827451, 0.301961, 1)
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 24
 text = "Family Reaction Alignment"
 horizontal_alignment = 1
 autowrap_mode = 3
@@ -107,21 +107,36 @@ autowrap_mode = 3
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.886275, 0.909804, 0.941176, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 14
 text = "Stats"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="PlayAgainButton" type="Button" parent="CenterContainer/SummaryCard/Margin/VBoxContainer"]
+[node name="AlbumGridLabel" type="Label" parent="CenterContainer/SummaryCard/Margin/VBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-text = "Play Again (New Arrival Time)"
+theme_override_colors/font_color = Color(0.576471, 0.772549, 0.992157, 1)
+theme_override_font_sizes/font_size = 13
+text = "Salon Verdict Album (1 / 9 Collected)"
+horizontal_alignment = 1
+autowrap_mode = 3
 
-[node name="MainMenuButton" type="Button" parent="CenterContainer/SummaryCard/Margin/VBoxContainer"]
+[node name="ActionRow" type="HBoxContainer" parent="CenterContainer/SummaryCard/Margin/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PlayAgainButton" type="Button" parent="CenterContainer/SummaryCard/Margin/VBoxContainer/ActionRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
+size_flags_horizontal = 3
+text = "Play Again (New Arrival Time)"
+
+[node name="MainMenuButton" type="Button" parent="CenterContainer/SummaryCard/Margin/VBoxContainer/ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
 text = "Main Menu"
 
 [node name="CutsceneBox" parent="." instance=ExtResource("3_cutscene")]

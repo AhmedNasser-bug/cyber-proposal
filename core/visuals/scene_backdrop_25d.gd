@@ -265,39 +265,99 @@ func _draw_cyber_cafe() -> void:
 	draw_rect(Rect2(48, 165, 82, 145), Color("92400e"), false, 4.0)
 	draw_circle(Vector2(89, 238), 75.0, Color(0.96, 0.62, 0.16, 0.08))
 
+	# Overhead Ethernet cables + colorful zina bunting inside the café
+	for wire_x: float in [240.0, 340.0, 940.0, 1040.0]:
+		draw_line(Vector2(wire_x, 0.0), Vector2(wire_x + (15.0 if wire_x < 640.0 else -15.0), 170.0), Color(0.22, 0.74, 0.97, 0.35), 2.0)
+	var cafe_zina: Array[Color] = [Color("ef4444"), Color("f59e0b"), Color("10b981"), Color("38bdf8")]
+	for zi: int in range(10):
+		var zx: float = 190.0 + float(zi) * 24.0
+		var zc: Color = cafe_zina[zi % cafe_zina.size()]
+		draw_colored_polygon(PackedVector2Array([Vector2(zx - 8, 72), Vector2(zx + 8, 72), Vector2(zx, 92)]), Color(zc, 0.65))
+	# Retro Cairo Football Poster beside the Space Poster
+	draw_rect(Rect2(305, 175, 76, 98), Color("450a0a"))
+	draw_rect(Rect2(305, 175, 76, 98), Color("facc15"), false, 2.5)
+	draw_circle(Vector2(343, 218), 16.0, Color("f8fafc"))
+	draw_circle(Vector2(343, 218), 6.0, Color("0f172a"))
+
 
 func _draw_clothes_shop() -> void:
 	# Warm Boutique Back & Perspective Walls
-	draw_rect(Rect2(0, 0, 1280, 440), Color("291d18"))
-	draw_rect(Rect2(130, 62, 1020, 378), Color("36261f"))
-	draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(130, 62), Vector2(130, 440), Vector2(0, 540)]), Color("231814"))
-	draw_colored_polygon(PackedVector2Array([Vector2(1280, 0), Vector2(1150, 62), Vector2(1150, 440), Vector2(1280, 540)]), Color("231814"))
+	draw_rect(Rect2(0, 0, 1280, 465), Color("291d18"))
+	draw_rect(Rect2(130, 62, 1020, 403), Color("36261f"))
+	draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(130, 62), Vector2(130, 465), Vector2(0, 565)]), Color("231814"))
+	draw_colored_polygon(PackedVector2Array([Vector2(1280, 0), Vector2(1150, 62), Vector2(1150, 465), Vector2(1280, 565)]), Color("231814"))
 
 	# 2.5D Hardwood Floor
-	draw_colored_polygon(PackedVector2Array([Vector2(130, 440), Vector2(1150, 440), Vector2(1280, 720), Vector2(0, 720)]), Color("452719"))
+	draw_colored_polygon(PackedVector2Array([Vector2(130, 465), Vector2(1150, 465), Vector2(1280, 720), Vector2(0, 720)]), Color("452719"))
 	for i: int in range(13):
 		var tx: float = 130.0 + float(i) * (1020.0 / 12.0)
 		var bx: float = -100.0 + float(i) * (1480.0 / 12.0)
-		draw_line(Vector2(tx, 440.0), Vector2(bx, 720.0), Color("2c170e"), 2.0)
+		draw_line(Vector2(tx, 465.0), Vector2(bx, 720.0), Color("2c170e"), 2.0)
 	for r: int in range(5):
-		var fy: float = 440.0 + pow(float(r) / 4.0, 1.3) * 270.0
+		var fy: float = 465.0 + pow(float(r) / 4.0, 1.3) * 245.0
 		draw_line(Vector2(0.0, fy), Vector2(1280.0, fy), Color("2c170e"), 1.6)
 
-	# Boutique Header Sign Frame & Shelves
+	# Boutique Header Sign Frame
 	draw_rect(Rect2(200, 74, 500, 44), Color("1f1410"))
 	draw_rect(Rect2(200, 74, 500, 44), Color("f59e0b"), false, 2.5)
 
-	# Wooden shelves & clothing rack frames
-	draw_rect(Rect2(170, 185, 250, 14), Color("78350f"))
-	draw_rect(Rect2(170, 295, 250, 14), Color("78350f"))
-	draw_rect(Rect2(530, 205, 340, 14), Color("78350f"))
-	draw_line(Vector2(190, 440), Vector2(190, 325), Color("94a3b8"), 4.0)
-	draw_line(Vector2(420, 440), Vector2(420, 325), Color("94a3b8"), 4.0)
-	draw_line(Vector2(190, 330), Vector2(420, 330), Color("cbd5e1"), 4.0)
-	# Wooden hangers on clothing rack
-	for hx: float in [225.0, 265.0, 305.0, 345.0, 385.0]:
-		draw_line(Vector2(hx, 330.0), Vector2(hx, 340.0), Color("cbd5e1"), 2.0)
-		draw_polyline(PackedVector2Array([Vector2(hx - 14.0, 350.0), Vector2(hx, 340.0), Vector2(hx + 14.0, 350.0)]), Color("d97706"), 2.0)
+	# Velvet Fitting-Room Curtain Alcove (far left)
+	draw_rect(Rect2(34, 175, 118, 355), Color("581c87"))
+	for fold: float in [48.0, 72.0, 96.0, 120.0]:
+		draw_line(Vector2(fold, 175.0), Vector2(fold - 4.0, 530.0), Color("3b0764"), 5.0)
+	draw_line(Vector2(28, 174), Vector2(158, 174), Color("fbbf24"), 4.0)
+
+	# Upper-left Wooden Shelves (bottom surface y = 236 matches Jeans & Shorts & Sunglasses)
+	draw_rect(Rect2(175, 236, 265, 14), Color("78350f"))
+	draw_rect(Rect2(175, 236, 265, 14), Color("451a03"), false, 1.5)
+	# Upper-right Display Shelf (y = 246 matches Hatbox, PS2 Controller, Tarboosh, Cassette)
+	draw_rect(Rect2(530, 246, 335, 14), Color("78350f"))
+	draw_rect(Rect2(530, 246, 335, 14), Color("451a03"), false, 1.5)
+
+	# Tall Brass & Steel Clothing Rack (items hang at y = 344..398)
+	draw_line(Vector2(180, 470), Vector2(180, 332), Color("94a3b8"), 4.5)
+	draw_line(Vector2(442, 470), Vector2(442, 332), Color("94a3b8"), 4.5)
+	draw_line(Vector2(180, 334), Vector2(442, 334), Color("e2e8f0"), 4.5)
+	for hx: float in [223.0, 289.0, 357.0, 412.0]:
+		draw_line(Vector2(hx, 334.0), Vector2(hx, 344.0), Color("cbd5e1"), 2.0)
+		draw_polyline(PackedVector2Array([Vector2(hx - 15.0, 355.0), Vector2(hx, 344.0), Vector2(hx + 15.0, 355.0)]), Color("d97706"), 2.2)
+
+	# Wooden Tailor's Mannequin (center-right x = 543, y = 320..465 wearing Silk Burgundy Tie)
+	draw_line(Vector2(543, 395), Vector2(543, 472), Color("94a3b8"), 4.5)
+	draw_line(Vector2(518, 472), Vector2(568, 472), Color("cbd5e1"), 4.0)
+	draw_circle(Vector2(543, 276), 13.0, Color("d6b896"))
+	var bust := PackedVector2Array([
+		Vector2(516, 294), Vector2(570, 294), Vector2(562, 392), Vector2(524, 392),
+	])
+	draw_colored_polygon(bust, Color("e7d3b6"))
+	draw_polyline(bust, Color("92400e"), 2.0)
+	# Draped tailor measuring tape around mannequin shoulder
+	draw_line(Vector2(520, 294), Vector2(534, 360), Color("facc15"), 2.8)
+
+	# Lower Wooden Shoe Rack & Stacked Shoeboxes (surface y = 588)
+	draw_rect(Rect2(168, 588, 398, 16), Color("78350f"))
+	draw_rect(Rect2(168, 520, 12, 84), Color("522c18"))
+	draw_rect(Rect2(554, 520, 12, 84), Color("522c18"))
+	for sbx: float in [190.0, 340.0, 505.0]:
+		draw_rect(Rect2(sbx, 560, 48, 28), Color("1e3a8a"))
+		draw_rect(Rect2(sbx - 2, 554, 52, 8), Color("3b82f6"))
+
+	# Right-side Glass Cashier Counter (x = 640..865, counter top y = 458) + Ammo Adel standing behind
+	draw_circle(Vector2(760, 355), 24.0, Color("bc7e54"))
+	draw_arc(Vector2(760, 355), 25.0, PI * 0.95, TAU + 0.05, 16, Color("1e293b"), 6.0)
+	draw_circle(Vector2(751, 351), 5.0, Color.WHITE)
+	draw_circle(Vector2(769, 351), 5.0, Color.WHITE)
+	draw_circle(Vector2(751, 351), 2.3, Color("0f172a"))
+	draw_circle(Vector2(769, 351), 2.3, Color("0f172a"))
+	draw_arc(Vector2(751, 351), 6.2, 0.0, TAU, 14, Color("f59e0b"), 1.6)
+	draw_arc(Vector2(769, 351), 6.2, 0.0, TAU, 14, Color("f59e0b"), 1.6)
+	draw_line(Vector2(754, 360), Vector2(766, 360), Color("1e293b"), 3.0)
+	draw_arc(Vector2(760, 364), 6.0, 0.2, PI - 0.2, 10, Color("451a03"), 1.8)
+	draw_rect(Rect2(726, 384, 68, 74), Color("0f766e"))
+	draw_rect(Rect2(746, 384, 28, 12), Color("fcd34d"))
+	draw_rect(Rect2(638, 458, 224, 98), Color("522c18"))
+	draw_rect(Rect2(648, 468, 204, 46), Color(0.58, 0.85, 0.96, 0.24))
+	draw_rect(Rect2(632, 452, 234, 12), Color("d97706"))
 
 	# Overhead warm spotlight cones + pendant lamps
 	for sx: float in [260.0, 520.0, 760.0]:
@@ -307,7 +367,7 @@ func _draw_clothes_shop() -> void:
 			Vector2(sx - 18.0, 64.0), Vector2(sx + 18.0, 64.0),
 			Vector2(sx + 130.0, 560.0), Vector2(sx - 130.0, 560.0),
 		])
-		draw_colored_polygon(cone, Color(1.0, 0.85, 0.48, 0.06))
+		draw_colored_polygon(cone, Color(1.0, 0.85, 0.48, 0.05))
 
 
 func _draw_family_salon() -> void:
@@ -327,10 +387,23 @@ func _draw_family_salon() -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(215, 115), Vector2(265, 115), Vector2(242, 325), Vector2(215, 325)]), Color(0.95, 0.90, 0.82, 0.35))
 	draw_colored_polygon(PackedVector2Array([Vector2(360, 115), Vector2(410, 115), Vector2(410, 325), Vector2(382, 325)]), Color(0.95, 0.90, 0.82, 0.35))
 
-	# Framed Calligraphy / Geometric Wall Art
+	# Framed 8-Point Islamic Geometric Star Medallion Wall Art
 	draw_rect(Rect2(550, 125, 180, 110), Color("1e1b18"))
 	draw_rect(Rect2(550, 125, 180, 110), Color("d97706"), false, 5.0)
-	draw_circle(Vector2(640, 180), 28.0, Color("f59e0b"), false, 2.0)
+	draw_rect(Rect2(558, 133, 164, 94), Color("78350f"), false, 1.5)
+	var mc := Vector2(640, 180)
+	draw_rect(Rect2(mc - Vector2(22, 22), Vector2(44, 44)), Color("f59e0b"), false, 2.2)
+	var diamond_m := PackedVector2Array([
+		mc + Vector2(0, -31), mc + Vector2(31, 0), mc + Vector2(0, 31), mc + Vector2(-31, 0), mc + Vector2(0, -31)
+	])
+	draw_polyline(diamond_m, Color("fcd34d"), 2.2)
+	draw_circle(mc, 8.0, Color("f59e0b"))
+
+	# Glowing Brass Fanous Lantern in Left Salon Corner
+	draw_circle(Vector2(150, 412), 48.0, Color(0.98, 0.78, 0.25, 0.14))
+	draw_colored_polygon(PackedVector2Array([Vector2(138, 392), Vector2(162, 392), Vector2(156, 434), Vector2(144, 434)]), Color("f59e0b"))
+	draw_colored_polygon(PackedVector2Array([Vector2(138, 392), Vector2(150, 372), Vector2(162, 392)]), Color("d97706"))
+	draw_rect(Rect2(141, 434, 18, 6), Color("92400e"))
 
 	# 2.5D Salon Floor + Ornate Persian Rug with Medallion
 	draw_colored_polygon(PackedVector2Array([Vector2(140, 435), Vector2(1140, 435), Vector2(1280, 720), Vector2(0, 720)]), Color("4a2f20"))
@@ -352,19 +425,21 @@ func _draw_family_salon() -> void:
 	for cx_bulbs: float in [598.0, 640.0, 682.0]:
 		draw_circle(Vector2(cx_bulbs, 48.0), 8.0, Color("fef08a"))
 
-	# Marble Coffee Table + Shai Glasses + Optional Box of Basbousa/Sweets
+	# Marble Coffee Table + Shai Glasses + Ahwa Finjan Cups + El-Abd Sweets Box
 	draw_rect(Rect2(540, 452, 200, 34), Color("e2e8f0"))
 	draw_rect(Rect2(560, 486, 14, 34), Color("78350f"))
 	draw_rect(Rect2(706, 486, 14, 34), Color("78350f"))
-	# Two glasses of Egyptian Shai
-	for gx: float in [560.0, 706.0]:
-		draw_rect(Rect2(gx, 434, 12, 18), Color(0.95, 0.62, 0.22, 0.88))
-		draw_rect(Rect2(gx, 434, 12, 18), Color.WHITE, false, 1.2)
+	# Silver Coffee Tray & Ahwa Finjans (Proposal Coffee!)
+	draw_rect(Rect2(548, 444, 52, 8), Color("cbd5e1"))
+	draw_rect(Rect2(556, 434, 12, 12), Color("78350f"))
+	draw_rect(Rect2(578, 434, 12, 12), Color("78350f"))
+	draw_rect(Rect2(706, 434, 12, 18), Color(0.95, 0.62, 0.22, 0.88))
+	draw_rect(Rect2(706, 434, 12, 18), Color.WHITE, false, 1.2)
 	if show_sweets_box:
-		draw_rect(Rect2(605, 428, 70, 26), Color("f59e0b"))
-		draw_rect(Rect2(605, 428, 70, 26), Color("78350f"), false, 2.0)
-		draw_line(Vector2(640, 428), Vector2(640, 454), Color("dc2626"), 5.0)
-		draw_line(Vector2(605, 441), Vector2(675, 441), Color("dc2626"), 4.0)
+		draw_rect(Rect2(614, 428, 70, 26), Color("f59e0b"))
+		draw_rect(Rect2(614, 428, 70, 26), Color("78350f"), false, 2.0)
+		draw_line(Vector2(649, 428), Vector2(649, 454), Color("dc2626"), 5.0)
+		draw_line(Vector2(614, 441), Vector2(684, 441), Color("dc2626"), 4.0)
 
 
 func _draw_deep_space() -> void:

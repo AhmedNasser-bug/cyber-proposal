@@ -78,5 +78,19 @@ custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 text = "Exit"
 
+[node name="MuteButton" type="Button" parent="MenuRoot/CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+text = "SFX: ON"
+
+[node name="ControlsHint" type="Label" parent="MenuRoot/CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.580392, 0.639216, 0.721569, 1)
+theme_override_font_sizes/font_size = 11
+text = "WASD/Arrows · Mouse · Space · Z Undo · Esc Pause"
+horizontal_alignment = 1
+autowrap_mode = 2
+
 [node name="ConfirmDialog" parent="." instance=ExtResource("2_confirm")]
 unique_name_in_owner = true

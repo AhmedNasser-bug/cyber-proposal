@@ -75,22 +75,47 @@ func _draw() -> void:
 	var hair: Color = _get_hair_color()
 	var dim := Color(1.0, 1.0, 1.0, dim_alpha) if is_active else Color(0.66, 0.70, 0.78, dim_alpha)
 
-	# Portrait frame glow behind active speaker
+	# Warm Cairo amber aura behind active speaker
 	if is_active:
-		draw_circle(Vector2(cx, h * 0.54), minf(w, h) * 0.42, Color(0.18, 0.50, 0.96, 0.14))
+		draw_circle(Vector2(cx, h * 0.54), minf(w, h) * 0.42, Color(0.98, 0.78, 0.35, 0.16))
 
 	# Shoulders & Outfit
 	_draw_torso(cx, base_y, sc, dim)
 
-	# Neck & Head
-	draw_rect(Rect2(cx - 14.0 * sc, base_y - 102.0 * sc, 28.0 * sc, 26.0 * sc), skin.darkened(0.12) * dim)
+	# Neck + chin drop shadow + ears
+	draw_rect(Rect2(cx - 14.0 * sc, base_y - 102.0 * sc, 28.0 * sc, 26.0 * sc), skin.darkened(0.14) * dim)
 	var head_center := Vector2(cx, base_y - 134.0 * sc)
+	draw_arc(Vector2(head_center.x, head_center.y + 34.0 * sc), 24.0 * sc, 0.2, PI - 0.2, 12, Color(0.15, 0.06, 0.04, 0.22) * dim, maxf(1.0, 4.0 * sc))
+	if character != Character.FARAH and character != Character.MAMA:
+		draw_circle(Vector2(head_center.x - 42.0 * sc, head_center.y + 2.0 * sc), 7.5 * sc, skin.darkened(0.08) * dim)
+		draw_circle(Vector2(head_center.x + 42.0 * sc, head_center.y + 2.0 * sc), 7.5 * sc, skin.darkened(0.08) * dim)
 	draw_circle(head_center, 44.0 * sc, skin * dim)
 
 	# Hair / Hijab / Beard / Mustache / Glasses
 	_draw_hair_and_accessories(head_center, sc, hair * dim, dim)
 
-	# Eyes & Blink
+	# Subtle sculpted nose bridge & tip
+	var nose_dir: float = -1.0 if mirror_x else 1.0
+	draw_line(
+		Vector2(head_center.x, head_center.y - 2.0 * sc),
+		Vector2(head_center.x + 3.2 * nose_dir * sc, head_center.y + 8.0 * sc),
+		skin.darkened(0.24) * dim,
+		maxf(1.2, 2.0 * sc)
+	)
+	draw_line(
+		Vector2(head_center.x + 3.2 * nose_dir * sc, head_center.y + 8.0 * sc),
+		Vector2(head_center.x - 1.5 * nose_dir * sc, head_center.y + 9.5 * sc),
+		skin.darkened(0.24) * dim,
+		maxf(1.2, 1.8 * sc)
+	)
+
+	# Warm cheek blush on expressive happy/excited/nervous beats
+	if emotion in [Emotion.HAPPY, Emotion.EXCITED, Emotion.PROUD, Emotion.NERVOUS]:
+		var blush_col := Color(0.95, 0.42, 0.45, 0.28 if is_active else 0.12)
+		draw_circle(Vector2(head_center.x - 24.0 * sc, head_center.y + 8.0 * sc), 7.0 * sc, blush_col)
+		draw_circle(Vector2(head_center.x + 24.0 * sc, head_center.y + 8.0 * sc), 7.0 * sc, blush_col)
+
+	# Eyes & Blink (+ feminine lash flick on Farah / Mama)
 	var eye_y: float = head_center.y - 6.0 * sc
 	var blinking: bool = _blink_timer < 0.0
 	for side: int in [-1, 1]:
@@ -103,6 +128,13 @@ func _draw() -> void:
 			var pupil_r: float = (2.2 if emotion == Emotion.SHOCKED or emotion == Emotion.PANICKED else 3.2) * sc
 			draw_circle(Vector2(ex + pupil_shift * 0.5, eye_y), pupil_r, Color("0f172a") * dim)
 			draw_circle(Vector2(ex + pupil_shift * 0.5 + 1.0 * sc, eye_y - 1.2 * sc), maxf(0.8, 1.1 * sc), Color.WHITE * dim)
+			if character == Character.FARAH or character == Character.MAMA:
+				draw_line(
+					Vector2(ex - 5.5 * sc, eye_y - 4.0 * sc),
+					Vector2(ex + float(side) * 8.5 * sc, eye_y - 6.2 * sc),
+					Color("0f172a") * dim,
+					maxf(1.2, 1.8 * sc)
+				)
 
 		# Eyebrows by Emotion
 		var brow_y: float = eye_y - 12.0 * sc
@@ -182,11 +214,18 @@ func _draw_torso(cx: float, base_y: float, sc: float, dim: Color) -> void:
 
 	match character:
 		Character.YOUSSEF:
-			if use_owned_outfit and not GameState.owned_outfit_pieces.is_empty():
-				has_suit = GameState.has_outfit_piece("formal_suit")
-				has_blazer = GameState.has_outfit_piece("casual_blazer")
-				has_jersey = GameState.has_outfit_piece("wild_jersey")
-				has_tie = GameState.has_outfit_piece("formal_tie")
+			var active_pieces: Array[Dictionary] = GameState.get_equipped_pieces()
+			if use_owned_outfit and not active_pieces.is_empty():
+				for ap: Dictionary in active_pieces:
+					var aid: String = str(ap.get("id", ""))
+					if aid == "formal_suit":
+						has_suit = true
+					elif aid == "casual_blazer":
+						has_blazer = true
+					elif aid == "wild_jersey":
+						has_jersey = true
+					elif aid == "formal_tie":
+						has_tie = true
 				if has_suit:
 					torso_col = Color("1e3a8a")
 					accent_col = Color("f8fafc")
@@ -267,9 +306,12 @@ func _draw_hair_and_accessories(head_center: Vector2, sc: float, hair_col: Color
 			draw_circle(head_center, 43.0 * sc, _get_skin_color() * dim)
 			draw_arc(head_center + Vector2(0.0, 2.0 * sc), 43.5 * sc, PI * 0.95, TAU + 0.08, 16, Color("f472b6") * dim, maxf(1.2, 2.2 * sc))
 		Character.MAMA:
+			# Full draped hijab wrap matching Farah's wrap fullness + subtle gold brooch pin!
 			draw_arc(head_center, 47.0 * sc, PI * 0.85, TAU + 0.45, 24, Color("581c87") * dim, 14.0 * sc)
+			draw_rect(Rect2(head_center.x - 42.0 * sc, head_center.y + 8.0 * sc, 84.0 * sc, 46.0 * sc), Color("581c87") * dim)
 			draw_circle(head_center, 42.0 * sc, _get_skin_color() * dim)
 			draw_arc(head_center + Vector2(0.0, 2.0 * sc), 42.5 * sc, PI * 0.95, TAU + 0.08, 16, Color("d8b4fe") * dim, maxf(1.2, 2.2 * sc))
+			draw_circle(Vector2(head_center.x + 22.0 * sc, head_center.y + 38.0 * sc), 4.0 * sc, Color("fbbf24") * dim)
 		Character.BABA:
 			draw_arc(head_center, 42.0 * sc, PI * 1.05, TAU - 0.1, 18, hair_col, 9.0 * sc)
 			var stache := PackedVector2Array([

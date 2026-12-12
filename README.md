@@ -16,7 +16,7 @@
 
 1. Clone the repository and open **Godot 4.7.2**.
 2. Click **Import** and select `project.godot` in the repository root.
-3. Press **F5** (or run `res://scenes/menus/main_menu.tscn`) to launch the placeholder flow (`Main Menu → Phone Call → Cyber Café Hub → Minigames / Outfit Hunt → Family Ending`).
+3. Press **F5** (or run `res://scenes/menus/main_menu.tscn`) to launch the full playable flow (`Main Menu → Phone Call → Cyber Café Hub → Minigames / Outfit Hunt → Family Ending`).
 
 ### Headless CLI Validation
 
@@ -26,6 +26,9 @@ Godot_v4.7.2-stable_win64_console.exe --headless --path . --import
 
 # Boot the main scene headlessly and quit after a few frames
 Godot_v4.7.2-stable_win64_console.exe --headless --path . --quit-after 3
+
+# Run the 8-suite automated headless playtest suite
+Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/playtest_suite.gd
 ```
 
 ---
@@ -51,7 +54,7 @@ Teammates using MCP-enabled coding assistants can configure [`Coding-Solo/godot-
 | `core/minigame_base.gd` | Base `MinigameBase` lifecycle & timer/EGP interface | Shared Kit Team |
 | `ui/` | `SharedHUD`, `PauseMenu` (Esc), and `ConfirmDialog` | Shared Kit Team |
 | `scenes/menus/` | `MainMenu` & `PhoneCall` (difficulty selection) | Hub Owner |
-| `scenes/hub/` | `CyberCafeHub` (flat top-down café / gig selector) | Hub Owner |
+| `scenes/hub/` | `CyberCafeHub` (2.5D Egyptian cyber café hub with 6 named regulars & Ammo Sayed) | Hub Owner |
 | `scenes/minigames/01_autopilot_route/` | Minigame 1 — Substitute (*Visibility of system status*) | Minigame 1 Owner |
 | `scenes/minigames/02_ripple_fire/` | Minigame 2 — Combine (*Feedback*) | Minigame 2 Owner |
 | `scenes/minigames/03_color_code/` | Minigame 3 — Adapt (*Consistency*) | Minigame 3 Owner |
@@ -83,6 +86,8 @@ Teammates using MCP-enabled coding assistants can configure [`Coding-Solo/godot-
 
 ## Documentation
 
+- [Changelog](CHANGELOG.md)
+- [Playtest & Iteration Report](docs/PLAYTEST_REPORT.md)
 - [Game Design Document](docs/GDD.md)
 - [Creative Direction](docs/CREATIVE_DIRECTION.md)
 - [Asset References & Inventory](docs/ASSET_REFERENCES.md)

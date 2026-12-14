@@ -1,9 +1,26 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=8 format=3]
 
-[ext_resource type="Script" path="res://scenes/menus/main_menu.gd" id="1_main"]
-[ext_resource type="PackedScene" path="res://ui/confirm_dialog.tscn" id="2_confirm"]
-[ext_resource type="Script" path="res://core/visuals/scene_backdrop_25d.gd" id="3_bg"]
-[ext_resource type="Script" path="res://core/entities/vanguard.gd" id="4_ship"]
+[ext_resource type="Script" path="res://scenes/menus/main_menu.gd" id="1_menu"]
+[ext_resource type="Texture2D" path="res://assets/art/menu_sunlit_cairo.png" id="2_sunlit"]
+[ext_resource type="Texture2D" path="res://assets/art/menu_crt_horror_flash.png" id="3_horror"]
+[ext_resource type="Shader" path="res://assets/shaders/lofi_crt_dither.gdshader" id="4_shader"]
+[ext_resource type="PackedScene" path="res://ui/confirm_dialog.tscn" id="5_confirm"]
+[ext_resource type="Texture2D" path="res://assets/art/logo_cyber_proposal.png" id="6_logo"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
+shader = ExtResource("4_shader")
+shader_parameter/col_void = Color(0.02, 0.02, 0.028, 1)
+shader_parameter/col_shadow = Color(0.35, 0.06, 0.04, 1)
+shader_parameter/col_mid = Color(1, 0.34, 0.1, 1)
+shader_parameter/col_bright = Color(1, 0.96, 0.9, 1)
+shader_parameter/enable_pixel_snap = true
+shader_parameter/pixel_resolution = Vector2(480, 270)
+shader_parameter/dither_strength = 0.24
+shader_parameter/aberration_amount = 0.0045
+shader_parameter/bloom_strength = 0.45
+shader_parameter/scanline_strength = 0.22
+shader_parameter/glitch_intensity = 0.35
+shader_parameter/flash_mix = 0.85
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -12,85 +29,165 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_main")
+script = ExtResource("1_menu")
 
-[node name="Backdrop25D" type="Node2D" parent="."]
-script = ExtResource("3_bg")
-
-[node name="HeroShip" type="Area2D" parent="."]
+[node name="SunlitArt" type="TextureRect" parent="."]
 unique_name_in_owner = true
-position = Vector2(640, 148)
-script = ExtResource("4_ship")
-ship_scale = 1.6
-
-[node name="CenterContainer" type="CenterContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 80.0
 grow_horizontal = 2
 grow_vertical = 2
+texture = ExtResource("2_sunlit")
+expand_mode = 1
+stretch_mode = 6
 
-[node name="CardPanel" type="PanelContainer" parent="CenterContainer"]
-custom_minimum_size = Vector2(540, 0)
+[node name="SunlitCard" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+offset_left = 44.0
+offset_top = 48.0
+offset_right = 516.0
+offset_bottom = 668.0
+
+[node name="Margin" type="MarginContainer" parent="SunlitCard"]
 layout_mode = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 24
 
-[node name="MarginContainer" type="MarginContainer" parent="CenterContainer/CardPanel"]
-layout_mode = 2
-theme_override_constants/margin_left = 34
-theme_override_constants/margin_top = 28
-theme_override_constants/margin_right = 34
-theme_override_constants/margin_bottom = 28
-
-[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/CardPanel/MarginContainer"]
+[node name="VBox" type="VBoxContainer" parent="SunlitCard/Margin"]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="TitleLabel" type="Label" parent="CenterContainer/CardPanel/MarginContainer/VBoxContainer"]
+[node name="BrandRow" type="HBoxContainer" parent="SunlitCard/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="LogoEmblem" type="TextureRect" parent="SunlitCard/Margin/VBox/BrandRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 104)
+layout_mode = 2
+texture = ExtResource("6_logo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleStack" type="VBoxContainer" parent="SunlitCard/Margin/VBox/BrandRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 4
+
+[node name="EyebrowLabel" type="Label" parent="SunlitCard/Margin/VBox/BrandRow/TitleStack"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.988235, 0.827451, 0.301961, 1)
-theme_override_font_sizes/font_size = 38
-text = "CYBER PROPOSAL"
+text = "CAIRO STREET // EL-SA3ADA"
+
+[node name="TitleLabel" type="Label" parent="SunlitCard/Margin/VBox/BrandRow/TitleStack"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+text = "CYBER
+PROPOSAL"
+
+[node name="SubtitleLabel" type="Label" parent="SunlitCard/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "STREET RUN  ·  CAFÉ ROGUELIKE  ·  FAMILY VERDICT"
+autowrap_mode = 3
+
+[node name="AlbumBadgeLabel" type="Label" parent="SunlitCard/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "SALON VERDICTS // 0 OF 9"
+
+[node name="Spacer" type="Control" parent="SunlitCard/Margin/VBox"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="PlayButton" type="Button" parent="SunlitCard/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 58)
+layout_mode = 2
+text = "01 // START PROPOSAL RUN"
+
+[node name="CozyButton" type="Button" parent="SunlitCard/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+text = "02 // COZY ENDLESS ARCADE"
+
+[node name="ExitButton" type="Button" parent="SunlitCard/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "03 // QUIT TO DESKTOP"
+
+[node name="HorrorFlashLayer" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="HorrorArt" type="TextureRect" parent="HorrorFlashLayer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+material = SubResource("ShaderMaterial_crt")
+texture = ExtResource("3_horror")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="HorrorTitleLabel" type="Label" parent="HorrorFlashLayer"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 48.0
+offset_top = 42.0
+offset_right = -48.0
+offset_bottom = 132.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.96, 0.9, 1)
+theme_override_colors/font_shadow_color = Color(1, 0.34, 0.1, 1)
+theme_override_constants/shadow_offset_x = 4
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 54
+text = "CYBER PROPOSAL // FEED THE MACHINE"
 horizontal_alignment = 1
 
-[node name="SubtitleLabel" type="Label" parent="CenterContainer/CardPanel/MarginContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.576471, 0.772549, 0.992157, 1)
-theme_override_font_sizes/font_size = 17
-text = "6 Cairo Cyber-Café Gigs · 1 Last-Minute Suit · 9 Verdicts"
-horizontal_alignment = 1
-autowrap_mode = 2
-
-[node name="TaglineLabel" type="Label" parent="CenterContainer/CardPanel/MarginContainer/VBoxContainer"]
+[node name="HorrorSubLabel" type="Label" parent="HorrorFlashLayer"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.796078, 0.835294, 0.882353, 1)
-theme_override_font_sizes/font_size = 13
-text = "Hustle before Baba's deadline — or show up in plastic shibshib."
-horizontal_alignment = 1
-autowrap_mode = 2
-
-[node name="PlayButton" type="Button" parent="CenterContainer/CardPanel/MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 48)
-layout_mode = 2
-text = "Start Proposal Day"
-
-[node name="ExitButton" type="Button" parent="CenterContainer/CardPanel/MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 44)
-layout_mode = 2
-text = "Exit"
-
-[node name="AlbumBadgeLabel" type="Label" parent="CenterContainer/CardPanel/MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.580392, 0.639216, 0.721569, 1)
-theme_override_font_sizes/font_size = 12
-text = "SCAMPER x HCI Showcase · Salon Verdicts: 0 / 9"
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 48.0
+offset_top = -84.0
+offset_right = -48.0
+offset_bottom = -28.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.42, 0.16, 1)
+theme_override_font_sizes/font_size = 20
+text = "SHATTER THE TOWERS  ·  BURN CLOTHES EGP  ·  DO NOT CHECK THE CLOCK"
 horizontal_alignment = 1
 
-[node name="ConfirmDialog" parent="." instance=ExtResource("2_confirm")]
+[node name="ConfirmDialog" parent="." instance=ExtResource("5_confirm")]
 unique_name_in_owner = true
+layout_mode = 1

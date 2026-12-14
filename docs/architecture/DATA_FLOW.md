@@ -1,39 +1,42 @@
-# Data & Alignment Flow (Graphify Dimension 2)
+# Data & Economy Flow (Graphify Dimension 2)
 
-Traces player choices, timer budgets, Egyptian Pound (EGP) scoring & wallet spend, and 3×3 alignment calculation.
+> Updated by Graphify on 2026-12-14. Traces unified EGP currency, orb staging, wave gambling, card forge sacrifice, Voluntary Overtime, and 3x3 family alignment.
+
+## Diagram
 
 ```mermaid
 flowchart LR
-  classDef store fill:#0d2137,stroke:#4ecdc4,color:#fff
+  classDef async fill:#1a1a2e,stroke:#e94560,color:#fff
   classDef error fill:#2d0000,stroke:#ff4444,color:#fff
+  classDef store fill:#0d2137,stroke:#4ecdc4,color:#fff
 
-  PHONE(["PhoneCall Choice: 9 PM / 7 PM / 5 PM"]) --> DIFF{"Difficulty Config"}
-  DIFF -->|"Relaxed: 90s, x1.0"| RUN_STATE[("GameState")]:::store
-  DIFF -->|"Normal: 60s, x1.5"| RUN_STATE
-  DIFF -->|"Rush: 40s, x2.0"| RUN_STATE
+  CALL(["PhoneCall Choice"]) -->|"Easy / Med / Hard"| CLOCK[("Global Proposal Clock")]:::store
+  CALL -->|"Cozy Raincheck"| COZY[("Endless Mode: No Clock / No Ending")]:::store
 
-  RUN_STATE --> GIGS["6 SCAMPER Minigames"]
-  GIGS -->|"Collect EGP Coins x Multiplier"| EARNED[("total_egp_earned")]:::store
-  GIGS -->|"Pod Hit / Breach Penalty"| PENALTY(["EGP Penalty"]):::error
-  PENALTY --> EARNED
+  WAVE["Arcade Wave Combat (~20:1 Enemy:Tower)"] -->|"Enemy Defeated / Ring-Out"| ORB(["Tiered Magnetic Orbs"]):::async
+  ORB -->|"Pull into Limited Carrying Slots"| SLOTS[("Staged Orbs Buffer")]:::store
+  SLOTS -->|"Player Void Fall / 0 HP"| LOST(["Staged Orbs Lost!"]):::error
+  SLOTS -->|"Shatter Crystal Tower / Wave Clear"| POT[("Live Run Pot (EGP x Streak)")]:::store
 
-  EARNED -->|"Spendable Balance"| EGP[("egp_balance")]:::store
-  EARNED -->|"total / max_for_difficulty"| PCT{"Score Share %"}
+  POT --> DRAFT{"8s Fast-Draft Checkpoint"}
+  DRAFT -->|"[C] Cash Out Safely"| WALLET[("Clothes Wallet (GameState.egp_balance)")]:::store
+  DRAFT -->|"Pick Upgrade Card [1..5] (Double Down)"| POT
+  WALLET -->|"[F] Forge Merge 2 Cards (Burns EGP!)"| CORRUPT["Corrupted Tier-II Card"]
 
-  PCT -->|"75% or more"| MORAL_G["MoralAxis: GOOD"]
-  PCT -->|"40% to 74%"| MORAL_N["MoralAxis: NEUTRAL"]
-  PCT -->|"Under 40%"| MORAL_E["MoralAxis: EVIL"]
+  CLOCK -->|"Reaches 00:00 & Player Keeps Playing"| OVERTIME[("Crimson +LATE Overtime Counter")]:::error
+  OVERTIME -->|"Every ~35s Threshold"| SMS(["Farah Frantic SMS Bezel Ping"]):::async
+  OVERTIME -->|"FASHIONABLY_LATE / BABA_FUMING / STOOD_UP"| RAGE[("LateTier Modifier")]:::store
 
-  EGP --> SHOP["OutfitHunt (Buy Pieces + Optional Sweets)"]
-  SHOP -->|"Dominant Piece Style"| ORDER{"OrderAxis"}
-  ORDER -->|"Formal"| ORD_L["OrderAxis: LAWFUL"]
-  ORDER -->|"Smart Casual"| ORD_N["OrderAxis: NEUTRAL"]
-  ORDER -->|"Wild"| ORD_C["OrderAxis: CHAOTIC"]
+  WALLET -->|"Leaves Café for El-Anaqa Boutique"| SHOP["OutfitHunt Shop"]
+  SHOP -->|"Formal / Smart Casual / Wild"| ORDER{"OrderAxis (Lawful / Neutral / Chaotic)"}
+  WALLET -->|"Total Earned / Difficulty Target"| MORAL{"MoralAxis (Good / Neutral / Evil)"}
 
-  MORAL_G --> ENDING["3x3 FamilyEnding Lookup"]
-  MORAL_N --> ENDING
-  MORAL_E --> ENDING
-  ORD_L --> ENDING
-  ORD_N --> ENDING
-  ORD_C --> ENDING
+  ORDER --> VERDICT["Family Salon Verdict"]
+  MORAL --> VERDICT
+  RAGE --> VERDICT
 ```
+
+## Analysis Notes
+
+- **Dual tension loop:** Gambling into extra waves grows `Run Pot` multipliers, while merging cards directly burns permanent `Clothes Wallet` EGP (`GameState.burn_clothes_egp`), and lingering past `00:00` feeds `Overtime Rage`.
+- **Async / timed boundaries:** Magnetic orb pull, crystal tower reinforcement cadence, 8-second wave draft countdown, and Voluntary Overtime SMS alerts.

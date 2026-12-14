@@ -1,9 +1,10 @@
 extends Node
-## Global run state singleton for Cyber Proposal.
-## Tracks difficulty parameters, global clock, Egyptian Pounds (EGP earned & wallet),
-## completed minigames, purchased outfit pieces, and 3x3 alignment axes.
+## Global run state singleton for Cyber Proposal: 3D Cairo Overworld & The Café Arcade.
+## Tracks 4 difficulty modes (Easy/Medium/Hard/Cozy), proposal clock, Voluntary Overtime rage tiers,
+## unified Clothes Wallet EGP, Forge merge burns, outfit pieces, and 3x3 alignment.
 
 signal global_deadline_reached
+signal overtime_tier_changed(new_tier: LateTier)
 signal egp_earned_changed(new_total: int)
 signal egp_changed(new_balance: int)
 signal difficulty_changed(new_difficulty: Difficulty)
@@ -11,9 +12,17 @@ signal clock_updated(seconds_remaining: float)
 signal outfit_changed
 
 enum Difficulty {
-	RELAXED,
-	NORMAL,
-	RUSH,
+	EASY,
+	MEDIUM,
+	HARD,
+	COZY,
+}
+
+enum LateTier {
+	ON_TIME,
+	FASHIONABLY_LATE,
+	BABA_FUMING,
+	STOOD_UP,
 }
 
 enum MoralAxis {
@@ -35,32 +44,53 @@ enum OutfitStyle {
 }
 
 const DIFFICULTY_CONFIG: Dictionary = {
-	Difficulty.RELAXED: {
-		"label": "9 PM — Relaxed",
+	Difficulty.EASY: {
+		"label": "Easy — Give me a few hours",
+		"reply": "Give me a few hours, I'm on my way later.",
 		"arrival_time": "9 PM",
-		"minigame_seconds": 90.0,
+		"global_seconds": 420.0,
 		"egp_multiplier": 1.0,
+		"enemy_aggro": 0.85,
+		"tower_rate_mult": 0.85,
 		"hint_cooldown": 8.0,
-		"global_seconds": 540.0,
-		"max_possible_egp": 600,
-	},
-	Difficulty.NORMAL: {
-		"label": "7 PM — Normal",
-		"arrival_time": "7 PM",
-		"minigame_seconds": 60.0,
-		"egp_multiplier": 1.5,
-		"hint_cooldown": 12.0,
-		"global_seconds": 360.0,
 		"max_possible_egp": 900,
+		"has_clock": true,
 	},
-	Difficulty.RUSH: {
-		"label": "5 PM — Rush",
-		"arrival_time": "5 PM",
-		"minigame_seconds": 40.0,
-		"egp_multiplier": 2.0,
-		"hint_cooldown": 18.0,
-		"global_seconds": 240.0,
+	Difficulty.MEDIUM: {
+		"label": "Medium — This afternoon",
+		"reply": "I'll be there this afternoon.",
+		"arrival_time": "7 PM",
+		"global_seconds": 270.0,
+		"egp_multiplier": 1.5,
+		"enemy_aggro": 1.0,
+		"tower_rate_mult": 1.0,
+		"hint_cooldown": 12.0,
 		"max_possible_egp": 1200,
+		"has_clock": true,
+	},
+	Difficulty.HARD: {
+		"label": "Hard — Leaving right now!",
+		"reply": "I'm leaving the house right now.",
+		"arrival_time": "5 PM",
+		"global_seconds": 165.0,
+		"egp_multiplier": 2.2,
+		"enemy_aggro": 1.25,
+		"tower_rate_mult": 1.25,
+		"hint_cooldown": 16.0,
+		"max_possible_egp": 1500,
+		"has_clock": true,
+	},
+	Difficulty.COZY: {
+		"label": "Cozy — Raincheck Today (Endless)",
+		"reply": "Actually... let's raincheck today.",
+		"arrival_time": "Endless",
+		"global_seconds": 0.0,
+		"egp_multiplier": 1.0,
+		"enemy_aggro": 0.9,
+		"tower_rate_mult": 0.95,
+		"hint_cooldown": 6.0,
+		"max_possible_egp": 999999,
+		"has_clock": false,
 	},
 }
 
@@ -143,19 +173,25 @@ const OUTFIT_CATALOG: Array[Dictionary] = [
 
 const ENDINGS_SAVE_PATH: String = "user://endings.cfg"
 
-var difficulty: Difficulty = Difficulty.NORMAL
-var global_time_remaining: float = 360.0
+var difficulty: Difficulty = Difficulty.MEDIUM
+var global_time_remaining: float = 270.0
+var overtime_seconds: float = 0.0
+var late_tier: LateTier = LateTier.ON_TIME
 var total_egp_earned: int = 0
 var egp_balance: int = 0
-var max_possible_egp: int = 900
-var completed_minigames: Array[String] = []
-var minigame_scores: Dictionary[String, int] = {}
+var egp_burned_on_merges: int = 0
+var max_possible_egp: int = 1200
+var best_wave_reached: int = 0
+var bosses_defeated: int = 0
+var arcade_runs_played: int = 0
+var return_to_cabinet_spawn: bool = false
+
 var owned_outfit_pieces: Array[Dictionary] = []
 var equipped_slots: Dictionary[String, String] = {}
 var _explicit_equip_touched: bool = false
 var has_sweets_box: bool = false
-var current_zone_label: String = "Cairo Dusk"
-var hub_intro_seen: bool = false
+var current_zone_label: String = "Cairo Dusk Street"
+var street_intro_seen: bool = false
 var shop_intro_seen: bool = false
 var arrived_late: bool = false
 var _deadline_fired: bool = false
@@ -165,29 +201,34 @@ var unlocked_endings: Array[String] = []
 
 func _ready() -> void:
 	_load_unlocked_endings()
-	reset_run(Difficulty.NORMAL)
+	reset_run(Difficulty.MEDIUM)
 
 
 ## Resets all run state for a fresh playthrough at the chosen difficulty.
-func reset_run(chosen_difficulty: Difficulty = Difficulty.NORMAL) -> void:
+func reset_run(chosen_difficulty: Difficulty = Difficulty.MEDIUM) -> void:
 	difficulty = chosen_difficulty
-	var config: Dictionary = DIFFICULTY_CONFIG.get(difficulty, DIFFICULTY_CONFIG[Difficulty.NORMAL])
-	global_time_remaining = float(config.get("global_seconds", 360.0))
-	max_possible_egp = int(config.get("max_possible_egp", 900))
+	var config: Dictionary = DIFFICULTY_CONFIG.get(difficulty, DIFFICULTY_CONFIG[Difficulty.MEDIUM])
+	global_time_remaining = float(config.get("global_seconds", 270.0))
+	max_possible_egp = int(config.get("max_possible_egp", 1200))
+	overtime_seconds = 0.0
+	late_tier = LateTier.ON_TIME
 	total_egp_earned = 0
 	egp_balance = 0
-	completed_minigames.clear()
-	minigame_scores.clear()
+	egp_burned_on_merges = 0
+	best_wave_reached = 0
+	bosses_defeated = 0
+	arcade_runs_played = 0
+	return_to_cabinet_spawn = false
 	owned_outfit_pieces.clear()
 	equipped_slots.clear()
 	_explicit_equip_touched = false
 	has_sweets_box = false
-	hub_intro_seen = false
+	street_intro_seen = false
 	shop_intro_seen = false
 	arrived_late = false
 	_deadline_fired = false
 	shown_farah_chats.clear()
-	current_zone_label = "Cyber Café"
+	current_zone_label = "Cozy Raincheck · Endless" if is_cozy_mode() else "Cairo Dusk Street"
 
 	difficulty_changed.emit(difficulty)
 	clock_updated.emit(global_time_remaining)
@@ -196,41 +237,94 @@ func reset_run(chosen_difficulty: Difficulty = Difficulty.NORMAL) -> void:
 	outfit_changed.emit()
 
 
-## Decrements the global proposal deadline clock during active gameplay.
+func is_cozy_mode() -> bool:
+	return difficulty == Difficulty.COZY
+
+
+func has_clock() -> bool:
+	var config: Dictionary = DIFFICULTY_CONFIG.get(difficulty, DIFFICULTY_CONFIG[Difficulty.MEDIUM])
+	return bool(config.get("has_clock", true))
+
+
+## Advances proposal countdown or Voluntary Overtime when the clock passes 00:00.
 func tick_global_clock(delta: float) -> void:
-	if global_time_remaining <= 0.0:
+	if not has_clock() or delta <= 0.0:
 		return
-	var prev_time: float = global_time_remaining
-	global_time_remaining = maxf(0.0, global_time_remaining - delta)
-	clock_updated.emit(global_time_remaining)
-	if prev_time > 0.0 and global_time_remaining <= 0.0 and not _deadline_fired:
-		_deadline_fired = true
-		arrived_late = true
-		global_deadline_reached.emit()
+	if global_time_remaining > 0.0:
+		var overflow: float = maxf(0.0, delta - global_time_remaining)
+		global_time_remaining = maxf(0.0, global_time_remaining - delta)
+		clock_updated.emit(global_time_remaining)
+		if global_time_remaining <= 0.0:
+			if not _deadline_fired:
+				_deadline_fired = true
+				arrived_late = true
+				global_deadline_reached.emit()
+			if overflow > 0.0:
+				_advance_overtime(overflow)
+			else:
+				_update_late_tier(LateTier.FASHIONABLY_LATE)
+	else:
+		_advance_overtime(delta)
 
 
-## Scales a 60-second baseline spawn interval so Relaxed (90s), Normal (60s), and Rush (40s)
-## present an equal total target budget per survival gig.
-func get_normalized_spawn_interval(base_60s_interval: float) -> float:
-	return base_60s_interval * (get_minigame_duration() / 60.0)
+func _advance_overtime(delta: float) -> void:
+	overtime_seconds += delta
+	arrived_late = true
+	clock_updated.emit(-overtime_seconds)
+	var next_tier: LateTier = LateTier.FASHIONABLY_LATE
+	if overtime_seconds >= 75.0:
+		next_tier = LateTier.STOOD_UP
+	elif overtime_seconds >= 35.0:
+		next_tier = LateTier.BABA_FUMING
+	_update_late_tier(next_tier)
 
 
-func get_minigame_duration() -> float:
-	var config: Dictionary = DIFFICULTY_CONFIG.get(difficulty, DIFFICULTY_CONFIG[Difficulty.NORMAL])
-	return float(config.get("minigame_seconds", 60.0))
+func _update_late_tier(next_tier: LateTier) -> void:
+	if int(next_tier) > int(late_tier):
+		late_tier = next_tier
+		overtime_tier_changed.emit(late_tier)
+
+
+func get_late_tier_label() -> String:
+	match late_tier:
+		LateTier.FASHIONABLY_LATE:
+			return "FASHIONABLY LATE"
+		LateTier.BABA_FUMING:
+			return "BABA IS FUMING!"
+		LateTier.STOOD_UP:
+			return "STOOD THEM UP!!"
+		_:
+			return "ON TIME"
+
+
+func get_overtime_display() -> String:
+	var sec_int: int = int(ceil(overtime_seconds))
+	var mins: int = sec_int / 60
+	var secs: int = sec_int % 60
+	return "+%02d:%02d LATE" % [mins, secs]
 
 
 func get_egp_multiplier() -> float:
-	var config: Dictionary = DIFFICULTY_CONFIG.get(difficulty, DIFFICULTY_CONFIG[Difficulty.NORMAL])
+	var config: Dictionary = DIFFICULTY_CONFIG.get(difficulty, DIFFICULTY_CONFIG[Difficulty.MEDIUM])
 	return float(config.get("egp_multiplier", 1.5))
 
 
+func get_enemy_aggro_mult() -> float:
+	var config: Dictionary = DIFFICULTY_CONFIG.get(difficulty, DIFFICULTY_CONFIG[Difficulty.MEDIUM])
+	return float(config.get("enemy_aggro", 1.0))
+
+
+func get_tower_rate_mult() -> float:
+	var config: Dictionary = DIFFICULTY_CONFIG.get(difficulty, DIFFICULTY_CONFIG[Difficulty.MEDIUM])
+	return float(config.get("tower_rate_mult", 1.0))
+
+
 func get_hint_cooldown() -> float:
-	var config: Dictionary = DIFFICULTY_CONFIG.get(difficulty, DIFFICULTY_CONFIG[Difficulty.NORMAL])
+	var config: Dictionary = DIFFICULTY_CONFIG.get(difficulty, DIFFICULTY_CONFIG[Difficulty.MEDIUM])
 	return float(config.get("hint_cooldown", 12.0))
 
 
-## Adds (or subtracts) Egyptian Pounds to both lifetime score and spendable wallet.
+## Adds Egyptian Pounds to both lifetime score and spendable Clothes Wallet.
 func add_egp(amount: int) -> void:
 	total_egp_earned = maxi(0, total_egp_earned + amount)
 	egp_balance = maxi(0, egp_balance + amount)
@@ -238,27 +332,22 @@ func add_egp(amount: int) -> void:
 	egp_changed.emit(egp_balance)
 
 
-func record_minigame_score(minigame_id: String, gig_egp: int) -> void:
-	var prev: int = minigame_scores.get(minigame_id, 0)
-	minigame_scores[minigame_id] = maxi(prev, gig_egp)
+## Banks an Arcade Cash-Out Run Pot straight into lifetime score and Clothes Wallet.
+func deposit_arcade_pot(egp_amount: int) -> int:
+	var banked: int = maxi(0, egp_amount)
+	if banked > 0:
+		add_egp(banked)
+	return banked
 
 
-## Commits final completed gig score on completion, crediting ONLY net improvement over any prior best.
-## Eliminates abort-farming, pause-restart farming, and unlimited replay stacking.
-func commit_minigame_result(minigame_id: String, gig_egp: int) -> int:
-	var prev: int = minigame_scores.get(minigame_id, 0)
-	var delta: int = maxi(0, gig_egp - prev)
-	if delta > 0:
-		add_egp(delta)
-	minigame_scores[minigame_id] = maxi(prev, gig_egp)
-	if gig_egp > 0:
-		mark_minigame_completed(minigame_id)
-	return delta
-
-
-func mark_minigame_completed(minigame_id: String) -> void:
-	if not completed_minigames.has(minigame_id):
-		completed_minigames.append(minigame_id)
+## Sacrifices spendable Clothes Wallet EGP to power a Card Forge fusion.
+func burn_clothes_egp(amount: int) -> bool:
+	if amount < 0 or egp_balance < amount:
+		return false
+	egp_balance -= amount
+	egp_burned_on_merges += amount
+	egp_changed.emit(egp_balance)
+	return true
 
 
 func spend_egp(amount: int) -> bool:
@@ -267,6 +356,12 @@ func spend_egp(amount: int) -> bool:
 	egp_balance -= amount
 	egp_changed.emit(egp_balance)
 	return true
+
+
+func record_arcade_progress(wave_num: int, bosses_cleared_in_run: int) -> void:
+	arcade_runs_played += 1
+	best_wave_reached = maxi(best_wave_reached, wave_num)
+	bosses_defeated += maxi(0, bosses_cleared_in_run)
 
 
 func has_outfit_piece(piece_id: String) -> bool:
@@ -347,19 +442,18 @@ func buy_sweets_box() -> bool:
 
 
 func get_egp_percentage() -> float:
-	if max_possible_egp <= 0:
-		return 0.0
+	if is_cozy_mode() or max_possible_egp <= 0:
+		return 100.0
 	return (float(total_egp_earned) / float(max_possible_egp)) * 100.0
 
 
 func get_moral_axis() -> MoralAxis:
-	var pct: float = get_egp_percentage()
-	var gigs_done: int = completed_minigames.size()
-	if pct >= 72.0 and gigs_done >= 4:
-		return MoralAxis.GOOD
-	if pct >= 38.0 and gigs_done >= 2:
+	if is_cozy_mode():
 		return MoralAxis.NEUTRAL
-	if pct >= 72.0:
+	var pct: float = get_egp_percentage()
+	if pct >= 70.0 and best_wave_reached >= 2:
+		return MoralAxis.GOOD
+	if pct >= 35.0:
 		return MoralAxis.NEUTRAL
 	return MoralAxis.EVIL
 

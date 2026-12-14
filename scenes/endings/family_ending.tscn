@@ -1,9 +1,14 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scenes/endings/family_ending.gd" id="1_ending"]
 [ext_resource type="Script" path="res://core/visuals/scene_backdrop_25d.gd" id="2_bg"]
 [ext_resource type="PackedScene" path="res://ui/cutscene_box.tscn" id="3_cutscene"]
 [ext_resource type="Script" path="res://core/visuals/portrait_rig.gd" id="4_portrait"]
+[ext_resource type="Texture2D" path="res://assets/art/salon_backdrop.png" id="5_salon"]
+[ext_resource type="Texture2D" path="res://assets/art/portraits/portrait_youssef.png" id="6_youssef"]
+[ext_resource type="Texture2D" path="res://assets/art/portraits/portrait_baba.png" id="7_baba"]
+[ext_resource type="Texture2D" path="res://assets/art/portraits/portrait_mama.png" id="8_mama"]
+[ext_resource type="Texture2D" path="res://assets/art/portraits/portrait_farah.png" id="9_farah"]
 
 [node name="FamilyEnding" type="Control"]
 layout_mode = 3
@@ -15,8 +20,31 @@ grow_vertical = 2
 script = ExtResource("1_ending")
 
 [node name="Backdrop25D" type="Node2D" parent="."]
+visible = false
 script = ExtResource("2_bg")
 mode = 3
+
+[node name="SalonBackdropTex" type="TextureRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("5_salon")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="SalonWarmVeil" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.04, 0.03, 0.07, 0.34)
 
 [node name="SalonStage" type="Control" parent="."]
 unique_name_in_owner = true
@@ -29,6 +57,7 @@ grow_vertical = 2
 
 [node name="YoussefRig" type="Control" parent="SalonStage"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 0
 offset_left = 120.0
 offset_top = 190.0
@@ -38,6 +67,7 @@ script = ExtResource("4_portrait")
 
 [node name="BabaRig" type="Control" parent="SalonStage"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 0
 offset_left = 440.0
 offset_top = 155.0
@@ -49,6 +79,7 @@ mirror_x = true
 
 [node name="MamaRig" type="Control" parent="SalonStage"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 0
 offset_left = 655.0
 offset_top = 160.0
@@ -60,6 +91,7 @@ mirror_x = true
 
 [node name="FarahRig" type="Control" parent="SalonStage"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 0
 offset_left = 930.0
 offset_top = 185.0
@@ -69,18 +101,138 @@ script = ExtResource("4_portrait")
 character = 1
 mirror_x = true
 
+[node name="YoussefCard" type="PanelContainer" parent="SalonStage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 104.0
+offset_top = 166.0
+offset_right = 316.0
+offset_bottom = 414.0
+pivot_offset = Vector2(106, 124)
+
+[node name="VBox" type="VBoxContainer" parent="SalonStage/YoussefCard"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Tex" type="TextureRect" parent="SalonStage/YoussefCard/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+texture = ExtResource("6_youssef")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="NameBg" type="PanelContainer" parent="SalonStage/YoussefCard/VBox"]
+layout_mode = 2
+
+[node name="NameTag" type="Label" parent="SalonStage/YoussefCard/VBox/NameBg"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.988235, 0.827451, 0.301961, 1)
+theme_override_font_sizes/font_size = 13
+text = "YOUSSEF"
+horizontal_alignment = 1
+
+[node name="BabaCard" type="PanelContainer" parent="SalonStage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 418.0
+offset_top = 140.0
+offset_right = 630.0
+offset_bottom = 388.0
+pivot_offset = Vector2(106, 124)
+
+[node name="VBox" type="VBoxContainer" parent="SalonStage/BabaCard"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Tex" type="TextureRect" parent="SalonStage/BabaCard/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+texture = ExtResource("7_baba")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="NameBg" type="PanelContainer" parent="SalonStage/BabaCard/VBox"]
+layout_mode = 2
+
+[node name="NameTag" type="Label" parent="SalonStage/BabaCard/VBox/NameBg"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.988235, 0.827451, 0.301961, 1)
+theme_override_font_sizes/font_size = 13
+text = "BABA"
+horizontal_alignment = 1
+
+[node name="MamaCard" type="PanelContainer" parent="SalonStage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 648.0
+offset_top = 140.0
+offset_right = 860.0
+offset_bottom = 388.0
+pivot_offset = Vector2(106, 124)
+
+[node name="VBox" type="VBoxContainer" parent="SalonStage/MamaCard"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Tex" type="TextureRect" parent="SalonStage/MamaCard/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+texture = ExtResource("8_mama")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="NameBg" type="PanelContainer" parent="SalonStage/MamaCard/VBox"]
+layout_mode = 2
+
+[node name="NameTag" type="Label" parent="SalonStage/MamaCard/VBox/NameBg"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.203922, 0.827451, 0.6, 1)
+theme_override_font_sizes/font_size = 13
+text = "MAMA"
+horizontal_alignment = 1
+
+[node name="FarahCard" type="PanelContainer" parent="SalonStage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 964.0
+offset_top = 166.0
+offset_right = 1176.0
+offset_bottom = 414.0
+pivot_offset = Vector2(106, 124)
+
+[node name="VBox" type="VBoxContainer" parent="SalonStage/FarahCard"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Tex" type="TextureRect" parent="SalonStage/FarahCard/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+texture = ExtResource("9_farah")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="NameBg" type="PanelContainer" parent="SalonStage/FarahCard/VBox"]
+layout_mode = 2
+
+[node name="NameTag" type="Label" parent="SalonStage/FarahCard/VBox/NameBg"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.219608, 0.741176, 0.972549, 1)
+theme_override_font_sizes/font_size = 13
+text = "FARAH"
+horizontal_alignment = 1
+
 [node name="CenterContainer" type="CenterContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 462.0
+offset_top = 456.0
 grow_horizontal = 2
 grow_vertical = 2
 
 [node name="SummaryCard" type="PanelContainer" parent="CenterContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(680, 0)
+custom_minimum_size = Vector2(740, 0)
 layout_mode = 2
 
 [node name="Margin" type="MarginContainer" parent="CenterContainer/SummaryCard"]
@@ -127,17 +279,17 @@ theme_override_constants/separation = 12
 
 [node name="PlayAgainButton" type="Button" parent="CenterContainer/SummaryCard/Margin/VBoxContainer/ActionRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Play Again (New Arrival Time)"
+text = "01 // NEW PROPOSAL RUN"
 
 [node name="MainMenuButton" type="Button" parent="CenterContainer/SummaryCard/Margin/VBoxContainer/ActionRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Main Menu"
+text = "02 // MAIN MENU"
 
 [node name="CutsceneBox" parent="." instance=ExtResource("3_cutscene")]
 unique_name_in_owner = true

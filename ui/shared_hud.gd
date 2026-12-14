@@ -1,7 +1,7 @@
 class_name SharedHUD
 extends CanvasLayer
-## Persistent status HUD shared across minigames, hub, and shop:
-## Global Clock, Minigame Timer, Earned EGP Score, Spendable Wallet EGP, Zone, and Pause hint.
+## Persistent status HUD shared across 3D Overworld, Café Arcade bezel, and Outfit Shop:
+## Proposal Clock / Overtime +LATE, Wave/Zone metric, Lifetime Score, Clothes Wallet EGP, and Farah SMS.
 
 var _pending_gig_egp: int = 0
 var _score_syncing: bool = false
@@ -20,6 +20,7 @@ var _chat_timer: float = 0.0
 
 func _ready() -> void:
 	bar_panel.theme = CyberTheme.get_theme()
+	bar_panel.add_theme_stylebox_override("panel", CyberTheme.create_racing_panel_style(Color("f59e0b"), 0.92, 0.0))
 	var mono: Font = CyberTheme.get_mono_font()
 	if mono != null:
 		for lbl: Label in [global_clock_label, minigame_timer_label, earned_label, wallet_label]:
@@ -28,6 +29,7 @@ func _ready() -> void:
 	GameState.egp_changed.connect(_on_wallet_changed)
 	GameState.clock_updated.connect(_on_clock_updated)
 	GameState.global_deadline_reached.connect(_on_global_deadline_reached)
+	GameState.overtime_tier_changed.connect(_on_overtime_tier_changed)
 	_build_farah_chat_pill()
 	refresh_all()
 
@@ -46,15 +48,11 @@ func _build_farah_chat_pill() -> void:
 	_chat_panel.theme = CyberTheme.get_theme()
 	_chat_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chat_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_chat_panel.offset_left = -396.0
-	_chat_panel.offset_top = 64.0
+	_chat_panel.offset_left = -430.0
+	_chat_panel.offset_top = 56.0
 	_chat_panel.offset_right = -16.0
-	_chat_panel.offset_bottom = 112.0
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.14, 0.22, 0.94)
-	sb.border_color = Color("22c55e")
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
+	_chat_panel.offset_bottom = 104.0
+	var sb: StyleBoxFlat = CyberTheme.create_racing_panel_style(Color("22c55e"), 0.94, -0.04)
 	sb.set_content_margin_all(8)
 	_chat_panel.add_theme_stylebox_override("panel", sb)
 
@@ -64,7 +62,7 @@ func _build_farah_chat_pill() -> void:
 	_chat_panel.add_child(hbox)
 
 	var badge := Label.new()
-	badge.text = "● FARAH"
+	badge.text = "● FARAH SMS"
 	badge.add_theme_color_override("font_color", Color("4ade80"))
 	badge.add_theme_font_size_override("font_size", 11)
 	hbox.add_child(badge)
@@ -90,18 +88,18 @@ func show_farah_chat(message: String, chat_id: String = "") -> void:
 	_chat_label.text = message
 	_chat_panel.visible = true
 	_chat_panel.modulate.a = 1.0
-	_chat_timer = 4.6
-	SfxSynth.play("chat_pop", 1.0, -7.0)
+	_chat_timer = 5.2
+	SfxSynth.play("phone_ping", 1.0, -7.0)
 
 
 func refresh_all() -> void:
 	_pending_gig_egp = 0
 	_score_syncing = false
-	_on_clock_updated(GameState.global_time_remaining)
+	_on_clock_updated(GameState.global_time_remaining if GameState.global_time_remaining > 0.0 else -GameState.overtime_seconds)
 	_on_egp_earned_changed(GameState.total_egp_earned)
 	_on_wallet_changed(GameState.egp_balance)
 	set_zone_text(GameState.current_zone_label)
-	set_minigame_timer(GameState.get_minigame_duration())
+	set_minigame_timer_visible(false)
 
 
 func set_pending_gig_egp(delta_egp: int) -> void:
@@ -114,12 +112,10 @@ func set_score_syncing(syncing: bool) -> void:
 	_on_egp_earned_changed(GameState.total_egp_earned)
 
 
-func set_minigame_timer(seconds: float) -> void:
-	minigame_timer_label.text = "Gig: %ds" % int(ceil(maxf(0.0, seconds)))
-	if seconds <= 10.0 and seconds > 0.0:
-		minigame_timer_label.add_theme_color_override("font_color", Color("f87171"))
-	else:
-		minigame_timer_label.add_theme_color_override("font_color", Color("e2e8f0"))
+func set_status_pill(text_value: String, highlight: Color = Color("e2e8f0")) -> void:
+	minigame_timer_label.visible = true
+	minigame_timer_label.text = text_value
+	minigame_timer_label.add_theme_color_override("font_color", highlight)
 
 
 func set_minigame_timer_visible(is_visible: bool) -> void:
@@ -131,14 +127,18 @@ func set_zone_text(zone_name: String) -> void:
 
 
 func _on_clock_updated(seconds_remaining: float) -> void:
+	if GameState.is_cozy_mode() or not GameState.has_clock():
+		global_clock_label.text = "COZY · ENDLESS"
+		global_clock_label.add_theme_color_override("font_color", Color("34d399"))
+		return
 	if seconds_remaining <= 0.0:
-		global_clock_label.text = "OVERTIME! 00:00"
+		global_clock_label.text = "%s · %s" % [GameState.get_overtime_display(), GameState.get_late_tier_label()]
 		global_clock_label.add_theme_color_override("font_color", Color("f87171"))
 		return
 	var total_sec: int = int(ceil(maxf(0.0, seconds_remaining)))
 	var mins: int = total_sec / 60
 	var secs: int = total_sec % 60
-	global_clock_label.text = "Deadline: %02d:%02d" % [mins, secs]
+	global_clock_label.text = "Proposal: %02d:%02d" % [mins, secs]
 	if total_sec <= 60:
 		global_clock_label.add_theme_color_override("font_color", Color("fb923c"))
 	else:
@@ -146,20 +146,28 @@ func _on_clock_updated(seconds_remaining: float) -> void:
 
 
 func _on_global_deadline_reached() -> void:
-	show_farah_chat("BABA IS STANDING BY THE DOOR!! Finish up & get to the Salon NOW!", "deadline_overtime")
+	show_farah_chat("Youssef!! It's PAST TIME! Step away from that arcade cabinet RIGHT NOW!!", "deadline_overtime")
+
+
+func _on_overtime_tier_changed(new_tier: GameState.LateTier) -> void:
+	match new_tier:
+		GameState.LateTier.BABA_FUMING:
+			show_farah_chat("BABA JUST STOOD UP BY THE FRONT DOOR! Are you STILL playing in El-Sa3ada?!", "overtime_fuming")
+		GameState.LateTier.STOOD_UP:
+			show_farah_chat("Mama is packing the basbousa away!! You literally STOOD US UP for pixels!!", "overtime_stood_up")
 
 
 func _on_egp_earned_changed(new_total: int) -> void:
 	if _score_syncing:
-		earned_label.text = "Earned: [SYNCING...]"
+		earned_label.text = "Pot Sync..."
 		earned_label.add_theme_color_override("font_color", Color("94a3b8"))
 		return
 	earned_label.add_theme_color_override("font_color", Color("f59e0b"))
 	if _pending_gig_egp > 0:
-		earned_label.text = "Earned: %d (+%d) EGP" % [new_total, _pending_gig_egp]
+		earned_label.text = "Run Pot: %d EGP" % _pending_gig_egp
 	else:
-		earned_label.text = "Earned: %d EGP" % new_total
+		earned_label.text = "Total Won: %d EGP" % new_total
 
 
 func _on_wallet_changed(new_balance: int) -> void:
-	wallet_label.text = "Wallet: %d EGP" % new_balance
+	wallet_label.text = "Clothes EGP: %d" % new_balance

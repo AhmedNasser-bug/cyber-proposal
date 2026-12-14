@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scenes/menus/phone_call.gd" id="1_phone"]
 [ext_resource type="Script" path="res://core/visuals/scene_backdrop_25d.gd" id="2_bg"]
 [ext_resource type="PackedScene" path="res://ui/cutscene_box.tscn" id="3_cutscene"]
+[ext_resource type="Texture2D" path="res://assets/art/portraits/portrait_farah.png" id="4_farah"]
 
 [node name="PhoneCall" type="Control"]
 layout_mode = 3
@@ -26,9 +27,9 @@ grow_vertical = 2
 
 [node name="RingCard" type="PanelContainer" parent="CenterContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(360, 0)
+custom_minimum_size = Vector2(460, 0)
 layout_mode = 2
-pivot_offset = Vector2(180, 110)
+pivot_offset = Vector2(230, 120)
 
 [node name="Margin" type="MarginContainer" parent="CenterContainer/RingCard"]
 layout_mode = 2
@@ -39,32 +40,47 @@ theme_override_constants/margin_bottom = 24
 
 [node name="VBox" type="VBoxContainer" parent="CenterContainer/RingCard/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 16
 
-[node name="CallHeader" type="Label" parent="CenterContainer/RingCard/Margin/VBox"]
+[node name="CallerRow" type="HBoxContainer" parent="CenterContainer/RingCard/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="CallerAvatar" type="TextureRect" parent="CenterContainer/RingCard/Margin/VBox/CallerRow"]
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 2
+texture = ExtResource("4_farah")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CallerMeta" type="VBoxContainer" parent="CenterContainer/RingCard/Margin/VBox/CallerRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 4
+
+[node name="CallHeader" type="Label" parent="CenterContainer/RingCard/Margin/VBox/CallerRow/CallerMeta"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.203922, 0.827451, 0.6, 1)
-theme_override_font_sizes/font_size = 15
-text = "INCOMING CALL · CAIRO MOBILE"
-horizontal_alignment = 1
+theme_override_font_sizes/font_size = 13
+text = "● INCOMING CALL // CAIRO MOBILE"
 
-[node name="CallerName" type="Label" parent="CenterContainer/RingCard/Margin/VBox"]
+[node name="CallerName" type="Label" parent="CenterContainer/RingCard/Margin/VBox/CallerRow/CallerMeta"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.988235, 0.827451, 0.301961, 1)
 theme_override_font_sizes/font_size = 30
-text = "Farah ♥"
-horizontal_alignment = 1
+text = "FARAH"
 
 [node name="AnswerButton" type="Button" parent="CenterContainer/RingCard/Margin/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 46)
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
-text = "Answer Phone"
+text = "01 // ANSWER CALL"
 
 [node name="ChoiceCard" type="PanelContainer" parent="CenterContainer"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(540, 0)
+custom_minimum_size = Vector2(720, 0)
 layout_mode = 2
 
 [node name="Margin" type="MarginContainer" parent="CenterContainer/ChoiceCard"]
@@ -81,41 +97,46 @@ theme_override_constants/separation = 12
 [node name="PromptLabel" type="Label" parent="CenterContainer/ChoiceCard/Margin/VBoxContainer"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.988235, 0.827451, 0.301961, 1)
-theme_override_font_sizes/font_size = 22
-text = "\"When are you getting here?\""
+theme_override_font_sizes/font_size = 24
+text = "SELECT PACE // \"WHEN ARE YOU GETTING HERE?\""
 horizontal_alignment = 1
 
 [node name="SubLabel" type="Label" parent="CenterContainer/ChoiceCard/Margin/VBoxContainer"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.796078, 0.835294, 0.882353, 1)
-theme_override_font_sizes/font_size = 14
-text = "Your promise sets every minigame countdown & EGP pay multiplier."
+theme_override_font_sizes/font_size = 13
+text = "Arrival reply locks Proposal Clock, enemy pressure & EGP multiplier."
 horizontal_alignment = 1
 
-[node name="RelaxedButton" type="Button" parent="CenterContainer/ChoiceCard/Margin/VBoxContainer"]
+[node name="EasyButton" type="Button" parent="CenterContainer/ChoiceCard/Margin/VBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
-text = "9 PM — Relaxed (90s per gig · x1.0 EGP)"
+text = "TIER 01 // RELAXED — \"In a few hours\"  [07:00 CLOCK · x1.0 EGP]"
 
-[node name="NormalButton" type="Button" parent="CenterContainer/ChoiceCard/Margin/VBoxContainer"]
+[node name="MediumButton" type="Button" parent="CenterContainer/ChoiceCard/Margin/VBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
-text = "7 PM — Normal (60s per gig · x1.5 EGP)"
+text = "TIER 02 // BALANCED — \"This afternoon\"  [04:30 CLOCK · x1.5 EGP]"
 
-[node name="RushButton" type="Button" parent="CenterContainer/ChoiceCard/Margin/VBoxContainer"]
+[node name="HardButton" type="Button" parent="CenterContainer/ChoiceCard/Margin/VBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
-text = "5 PM — Rush (40s per gig · x2.0 EGP)"
+text = "TIER 03 // TURBO RUSH — \"Leaving now!\"  [02:45 CLOCK · x2.2 EGP]"
+
+[node name="CozyButton" type="Button" parent="CenterContainer/ChoiceCard/Margin/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+text = "FREEPLAY // COZY ENDLESS — \"Raincheck today\"  [NO CLOCK]"
 
 [node name="BackButton" type="Button" parent="CenterContainer/ChoiceCard/Margin/VBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 38)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
-text = "Back to Main Menu"
+text = "<< BACK TO MENU"
 
 [node name="CutsceneBox" parent="." instance=ExtResource("3_cutscene")]
 unique_name_in_owner = true
-visible = false

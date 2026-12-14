@@ -214,7 +214,9 @@ func _draw_torso(cx: float, base_y: float, sc: float, dim: Color) -> void:
 
 	match character:
 		Character.YOUSSEF:
-			var active_pieces: Array[Dictionary] = GameState.get_equipped_pieces()
+			var ml: MainLoop = Engine.get_main_loop()
+			var gs: Node = (ml as SceneTree).root.get_node_or_null("GameState") if ml is SceneTree else null
+			var active_pieces: Array[Dictionary] = gs.get_equipped_pieces() if gs != null else []
 			if use_owned_outfit and not active_pieces.is_empty():
 				for ap: Dictionary in active_pieces:
 					var aid: String = str(ap.get("id", ""))

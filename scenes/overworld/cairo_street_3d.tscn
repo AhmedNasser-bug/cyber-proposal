@@ -1,0 +1,104 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scenes/overworld/cairo_street_3d.gd" id="1_street"]
+[ext_resource type="PackedScene" path="res://ui/shared_hud.tscn" id="2_hud"]
+[ext_resource type="PackedScene" path="res://ui/pause_menu.tscn" id="3_pause"]
+[ext_resource type="PackedScene" path="res://ui/cutscene_box.tscn" id="4_cutscene"]
+
+[sub_resource type="Environment" id="Environment_cairo"]
+background_mode = 1
+background_color = Color(0.11, 0.08, 0.2, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.95, 0.72, 0.56, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 2
+tonemap_white = 1.15
+glow_enabled = true
+glow_levels/1 = 0.35
+glow_levels/2 = 0.65
+glow_levels/3 = 0.45
+glow_intensity = 0.72
+glow_strength = 0.92
+glow_bloom = 0.24
+glow_blend_mode = 0
+glow_hdr_threshold = 1.05
+fog_enabled = true
+fog_light_color = Color(0.28, 0.18, 0.36, 1)
+fog_density = 0.012
+
+[node name="CairoStreet3D" type="Node3D"]
+script = ExtResource("1_street")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_cairo")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.848, -0.354, 0.394, 0, 0.743, 0.669, -0.53, -0.567, 0.63, 12, 18, 12)
+light_color = Color(1, 0.78, 0.54, 1)
+light_energy = 1.65
+shadow_enabled = true
+
+[node name="PropsRoot" type="Node3D" parent="."]
+
+[node name="OverlayUI" type="CanvasLayer" parent="."]
+layer = 6
+
+[node name="PromptBanner" type="PanelContainer" parent="OverlayUI"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -260.0
+offset_top = -84.0
+offset_right = 260.0
+offset_bottom = -22.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Margin" type="MarginContainer" parent="OverlayUI/PromptBanner"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 10
+
+[node name="PromptLabel" type="Label" parent="OverlayUI/PromptBanner/Margin"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.992157, 0.878431, 0.278431, 1)
+theme_override_font_sizes/font_size = 18
+text = "[E] JACK INTO THE CAFÉ ARCADE"
+horizontal_alignment = 1
+
+[node name="ControlsHint" type="PanelContainer" parent="OverlayUI"]
+unique_name_in_owner = true
+anchors_preset = 0
+offset_left = 18.0
+offset_top = 64.0
+offset_right = 472.0
+offset_bottom = 98.0
+
+[node name="Margin" type="MarginContainer" parent="OverlayUI/ControlsHint"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 6
+
+[node name="ControlsLabel" type="Label" parent="OverlayUI/ControlsHint/Margin"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "[WASD] Move  |  [Space] Jump  |  [Shift] Dash  |  [E] Interact"
+
+[node name="SharedHUD" parent="." instance=ExtResource("2_hud")]
+unique_name_in_owner = true
+
+[node name="CutsceneBox" parent="." instance=ExtResource("4_cutscene")]
+unique_name_in_owner = true
+
+[node name="PauseMenu" parent="." instance=ExtResource("3_pause")]
+unique_name_in_owner = true

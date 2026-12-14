@@ -1,0 +1,377 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scenes/arcade/cafe_arcade.gd" id="1_arcade"]
+[ext_resource type="Shader" path="res://assets/shaders/lofi_crt_dither.gdshader" id="2_crt"]
+[ext_resource type="PackedScene" path="res://ui/pause_menu.tscn" id="3_pause"]
+[ext_resource type="PackedScene" path="res://ui/confirm_dialog.tscn" id="4_confirm"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_arcade_crt"]
+shader = ExtResource("2_crt")
+shader_parameter/col_void = Color(0.02, 0.02, 0.028, 1)
+shader_parameter/col_shadow = Color(0.35, 0.06, 0.04, 1)
+shader_parameter/col_mid = Color(1, 0.34, 0.1, 1)
+shader_parameter/col_bright = Color(1, 0.96, 0.9, 1)
+shader_parameter/enable_pixel_snap = false
+shader_parameter/preserve_semantic_hues = true
+shader_parameter/pixel_resolution = Vector2(600, 322)
+shader_parameter/crt_curvature = 0.085
+shader_parameter/dither_strength = 0.16
+shader_parameter/aberration_amount = 0.0014
+shader_parameter/bloom_strength = 0.34
+shader_parameter/scanline_strength = 0.14
+shader_parameter/glitch_intensity = 0.025
+shader_parameter/flash_mix = 1.0
+
+[node name="CafeArcade" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_arcade")
+
+[node name="CabinetBG" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0352941, 0.0392157, 0.0588235, 1)
+
+[node name="CRTFrame" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = 42.0
+offset_right = -40.0
+offset_bottom = -34.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ArcadeViewportContainer" type="SubViewportContainer" parent="CRTFrame"]
+unique_name_in_owner = true
+texture_filter = 1
+material = SubResource("ShaderMaterial_arcade_crt")
+layout_mode = 2
+stretch = true
+stretch_shrink = 2
+
+[node name="ArcadeViewport" type="SubViewport" parent="CRTFrame/ArcadeViewportContainer"]
+unique_name_in_owner = true
+handle_input_locally = false
+canvas_item_default_texture_filter = 0
+size = Vector2i(600, 322)
+render_target_update_mode = 4
+
+[node name="RetroHUD" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 64.0
+offset_top = 58.0
+offset_right = -64.0
+offset_bottom = -48.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopLeftPanel" type="PanelContainer" parent="RetroHUD"]
+unique_name_in_owner = true
+layout_mode = 1
+offset_right = 382.0
+offset_bottom = 70.0
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="RetroHUD/TopLeftPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 6
+
+[node name="VBox" type="VBoxContainer" parent="RetroHUD/TopLeftPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="HpWaveLabel" type="Label" parent="RetroHUD/TopLeftPanel/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.133333, 0.827451, 0.933333, 1)
+theme_override_font_sizes/font_size = 15
+text = "HP 100/100  SHD 40/40  |  W01 x1.00"
+
+[node name="OrbsHudLabel" type="Label" parent="RetroHUD/TopLeftPanel/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.992157, 0.878431, 0.278431, 1)
+theme_override_font_sizes/font_size = 14
+text = "ORBS [0/6] (+0)"
+
+[node name="BossHudPanel" type="PanelContainer" parent="RetroHUD"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -210.0
+offset_right = 210.0
+offset_bottom = 46.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="RetroHUD/BossHudPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 6
+
+[node name="VBox" type="VBoxContainer" parent="RetroHUD/BossHudPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="BossNameLabel" type="Label" parent="RetroHUD/BossHudPanel/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.42, 0.16, 1)
+theme_override_font_sizes/font_size = 13
+text = "BOSS: THE GOLDEN BLOOM"
+horizontal_alignment = 1
+
+[node name="BossHpBar" type="ProgressBar" parent="RetroHUD/BossHudPanel/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+value = 100.0
+show_percentage = false
+
+[node name="TopRightPanel" type="PanelContainer" parent="RetroHUD"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -360.0
+offset_bottom = 70.0
+grow_horizontal = 0
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="RetroHUD/TopRightPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 6
+
+[node name="VBox" type="VBoxContainer" parent="RetroHUD/TopRightPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="EgpHudLabel" type="Label" parent="RetroHUD/TopRightPanel/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.992157, 0.878431, 0.278431, 1)
+theme_override_font_sizes/font_size = 15
+text = "POT: 0 EGP   WALLET: 0 EGP"
+horizontal_alignment = 2
+
+[node name="ClockHudLabel" type="Label" parent="RetroHUD/TopRightPanel/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.96, 0.98, 1)
+theme_override_font_sizes/font_size = 14
+text = "PROPOSAL CLOCK  04:30"
+horizontal_alignment = 2
+
+[node name="PagerAlertPanel" type="PanelContainer" parent="RetroHUD"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -245.0
+offset_top = 48.0
+offset_right = 245.0
+offset_bottom = 94.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="RetroHUD/PagerAlertPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 6
+
+[node name="PagerLabel" type="Label" parent="RetroHUD/PagerAlertPanel/Margin"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.28, 0.36, 1)
+theme_override_font_sizes/font_size = 13
+text = ">> FARAH PAGER: STEP AWAY FROM THE CABINET NOW!"
+autowrap_mode = 3
+
+[node name="BottomStripPanel" type="PanelContainer" parent="RetroHUD"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -36.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Margin" type="MarginContainer" parent="RetroHUD/BottomStripPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 3
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 3
+
+[node name="Row" type="HBoxContainer" parent="RetroHUD/BottomStripPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="AimModeLabel" type="Label" parent="RetroHUD/BottomStripPanel/Margin/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.133333, 0.827451, 0.933333, 1)
+theme_override_font_sizes/font_size = 13
+text = "[AUTO-AIM: ON]"
+
+[node name="ControlsStripLabel" type="Label" parent="RetroHUD/BottomStripPanel/Margin/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 1)
+theme_override_font_sizes/font_size = 13
+text = "WASD MOVE | SPC JUMP | J MELEE | K FIRE | Q BOMB | TAB AIM"
+
+[node name="ExitBezelBtn" type="Button" parent="RetroHUD/BottomStripPanel/Margin/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 26)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "[C] CASH OUT"
+
+[node name="DraftOverlay" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -496.0
+offset_top = -195.0
+offset_right = 496.0
+offset_bottom = 195.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="DraftOverlay"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 16
+
+[node name="VBox" type="VBoxContainer" parent="DraftOverlay/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="DraftHeaderRow" type="HBoxContainer" parent="DraftOverlay/Margin/VBox"]
+layout_mode = 2
+
+[node name="DraftTitleLabel" type="Label" parent="DraftOverlay/Margin/VBox/DraftHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.992157, 0.878431, 0.278431, 1)
+theme_override_font_sizes/font_size = 22
+text = "WAVE 1 CLEARED // SELECT UPGRADE"
+
+[node name="DraftTimerLabel" type="Label" parent="DraftOverlay/Margin/VBox/DraftHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.34, 0.14, 1)
+theme_override_font_sizes/font_size = 20
+text = "PICK IN 8.0s"
+
+[node name="DraftSubLabel" type="Label" parent="DraftOverlay/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.94, 0.98, 1)
+theme_override_font_sizes/font_size = 13
+text = "Choose [1..5] to Double Down into the next wave, Cash Out safely, or Sacrifice Clothes EGP at the Forge."
+
+[node name="DraftCardsRow" type="HBoxContainer" parent="DraftOverlay/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="ForgePickerPanel" type="PanelContainer" parent="DraftOverlay/Margin/VBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="ForgeMargin" type="MarginContainer" parent="DraftOverlay/Margin/VBox/ForgePickerPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="ForgeVBox" type="VBoxContainer" parent="DraftOverlay/Margin/VBox/ForgePickerPanel/ForgeMargin"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ForgePromptLabel" type="Label" parent="DraftOverlay/Margin/VBox/ForgePickerPanel/ForgeMargin/ForgeVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.28, 0.38, 1)
+theme_override_font_sizes/font_size = 13
+text = "BLOOD FORGE: Select 2 cards to fuse & sacrifice Clothes Wallet EGP!"
+
+[node name="ForgeCardsFlow" type="HFlowContainer" parent="DraftOverlay/Margin/VBox/ForgePickerPanel/ForgeMargin/ForgeVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="ActionRow" type="HBoxContainer" parent="DraftOverlay/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="CashOutButton" type="Button" parent="DraftOverlay/Margin/VBox/ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "[C] CASH OUT (+0 EGP)"
+
+[node name="ForgeButton" type="Button" parent="DraftOverlay/Margin/VBox/ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "[F] FORGE MERGE (BURN 40 EGP)"
+
+[node name="ConfirmDialog" parent="." instance=ExtResource("4_confirm")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="PauseMenu" parent="." instance=ExtResource("3_pause")]
+unique_name_in_owner = true

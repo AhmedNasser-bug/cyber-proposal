@@ -99,6 +99,10 @@ const ALIGNMENT_LABELS: Array[Dictionary] = [
 @onready var mama_rig: PortraitRig = %MamaRig
 @onready var farah_rig: PortraitRig = %FarahRig
 @onready var youssef_rig: PortraitRig = %YoussefRig
+@onready var youssef_card: PanelContainer = %YoussefCard
+@onready var baba_card: PanelContainer = %BabaCard
+@onready var mama_card: PanelContainer = %MamaCard
+@onready var farah_card: PanelContainer = %FarahCard
 @onready var cutscene_box: CutsceneBox = %CutsceneBox
 @onready var summary_card: PanelContainer = %SummaryCard
 @onready var ending_label: Label = %EndingLabel
@@ -110,6 +114,17 @@ const ALIGNMENT_LABELS: Array[Dictionary] = [
 
 func _ready() -> void:
 	theme = CyberTheme.get_theme()
+	CyberTheme.attach_vignette_layer(self, 0.40, 0.08, 6)
+	var plate_sb := StyleBoxFlat.new()
+	plate_sb.bg_color = Color(0.03, 0.04, 0.075, 0.96)
+	plate_sb.set_content_margin_all(4)
+	for card: PanelContainer in [youssef_card, baba_card, mama_card, farah_card]:
+		var nb: PanelContainer = card.get_node_or_null("VBox/NameBg") as PanelContainer
+		if nb != null:
+			nb.add_theme_stylebox_override("panel", plate_sb)
+	summary_card.add_theme_stylebox_override("panel", CyberTheme.create_racing_panel_style(Color("f59e0b"), 0.94, 0.0))
+	CyberTheme.style_racing_button(play_again_button, Color("22d3ee"), true, 16)
+	CyberTheme.style_racing_button(main_menu_button, Color("f59e0b"), false, 15)
 	backdrop.show_sweets_box = GameState.has_sweets_box
 	summary_card.visible = false
 	cutscene_box.show_portraits = false
@@ -145,12 +160,16 @@ func _play_ending_sequence() -> void:
 	SfxSynth.play("doorbell", 1.0, -6.0)
 
 	var baba_line: String = str(data["baba"])
-	if GameState.completed_minigames.size() < 4 and GameState.get_moral_axis() == GameState.MoralAxis.GOOD:
-		baba_line = "Clean look and solid payday — though Ammo Sayed says a couple desks are still warm back at the café!"
+	if GameState.best_wave_reached <= 1 and GameState.get_moral_axis() == GameState.MoralAxis.GOOD:
+		baba_line = "Clean look and fast winnings — though Ammo Sayed says that CRT rig barely got warmed up!"
 
-	var opening_line: String = "Assalamu alaikum, ya 'ammi! Sorry the Cairo traffic nearly ended me — I'm here to ask for Farah's hand!"
-	if GameState.arrived_late:
-		opening_line = "Assalamu alaikum! I know the deadline clock hit zero, please don't lock the salon door!"
+	var opening_line: String = "Assalamu alaikum, ya 'ammi! Straight from Cyber El-Sa3ada — I'm here to ask for Farah's hand!"
+	if GameState.late_tier == GameState.LateTier.STOOD_UP:
+		opening_line = "Assalamu alaikum?! Please tell me there's still a spark left in the oven — the Math-Art Boss kept spawning!"
+	elif GameState.late_tier == GameState.LateTier.BABA_FUMING:
+		opening_line = "Assalamu alaikum, ya 'ammi! Just ONE extra wave at the café took longer than expected!"
+	elif GameState.arrived_late:
+		opening_line = "Assalamu alaikum! I know the proposal clock hit zero, please don't lock the salon door!"
 
 	var beats: Array[Dictionary] = [
 		{
@@ -182,18 +201,45 @@ func _play_ending_sequence() -> void:
 			"side": "right",
 			"char": PortraitRig.Character.FARAH,
 			"emotion": data["farah_emo"],
-			"sfx": "victory" if GameState.get_moral_axis() == GameState.MoralAxis.GOOD else "ui_click",
+			"sfx": "victory" if GameState.get_moral_axis() == GameState.MoralAxis.GOOD and not GameState.arrived_late else "ui_click",
 			"text": str(data["farah"]),
 		},
 	]
 
-	if GameState.arrived_late:
+	if GameState.late_tier == GameState.LateTier.STOOD_UP:
+		baba_rig.emotion = PortraitRig.Emotion.PANICKED
+		farah_rig.emotion = PortraitRig.Emotion.PANICKED
+		beats.insert(2, {
+			"speaker": "Baba (Standing by the Locked Gate)",
+			"side": "right",
+			"char": PortraitRig.Character.BABA,
+			"emotion": PortraitRig.Emotion.PANICKED,
+			"text": "STOOD US UP?! (+%.0fs OVERTIME!) Mama already put the basbousa in Tupperware while you gambled orbs in El-Sa3ada!!" % GameState.overtime_seconds,
+		})
+	elif GameState.late_tier == GameState.LateTier.BABA_FUMING:
+		beats.insert(2, {
+			"speaker": "Baba (Fuming at the Wall Clock)",
+			"side": "right",
+			"char": PortraitRig.Character.BABA,
+			"emotion": PortraitRig.Emotion.SHOCKED,
+			"text": "Farah called you THREE TIMES!! Never keep a Cairo salon waiting over an arcade streak (+%.0fs LATE)!" % GameState.overtime_seconds,
+		})
+	elif GameState.arrived_late:
 		beats.insert(2, {
 			"speaker": "Baba (Tapping His Watch)",
 			"side": "right",
 			"char": PortraitRig.Character.BABA,
 			"emotion": PortraitRig.Emotion.SKEPTICAL,
 			"text": "And look at the wall clock — past curfew! Even the basbousa cooled down waiting for you!",
+		})
+
+	if GameState.egp_burned_on_merges > 0:
+		beats.append({
+			"speaker": "Farah (Checking His Receipt)",
+			"side": "right",
+			"char": PortraitRig.Character.FARAH,
+			"emotion": PortraitRig.Emotion.SHOCKED,
+			"text": "Wait... did you seriously BURN %d EGP of your suit money fusing corrupted arcade cards?!" % GameState.egp_burned_on_merges,
 		})
 
 	if GameState.has_sweets_box:
@@ -212,10 +258,18 @@ func _play_ending_sequence() -> void:
 func _on_beat_shown(beat: Dictionary) -> void:
 	var ch: int = int(beat.get("char", PortraitRig.Character.YOUSSEF))
 	var rigs: Array[PortraitRig] = [youssef_rig, baba_rig, mama_rig, farah_rig]
-	for r: PortraitRig in rigs:
+	var cards: Array[PanelContainer] = [youssef_card, baba_card, mama_card, farah_card]
+	for i: int in range(rigs.size()):
+		var r: PortraitRig = rigs[i]
+		var card: PanelContainer = cards[i]
 		var speaking: bool = int(r.character) == ch
 		r.is_active = speaking
 		r.is_talking = speaking
+		var accent: Color = Color("f59e0b") if speaking else Color("334155")
+		card.add_theme_stylebox_override("panel", CyberTheme.create_racing_panel_style(accent, 0.94, 0.0))
+		var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(card, "scale", Vector2(1.07, 1.07) if speaking else Vector2(0.93, 0.93), 0.20)
+		tw.tween_property(card, "modulate", Color(1.0, 1.0, 1.0, 1.0) if speaking else Color(0.62, 0.66, 0.74, 0.88), 0.18)
 
 
 func _on_ending_cutscene_finished() -> void:
@@ -227,19 +281,28 @@ func _on_ending_cutscene_finished() -> void:
 	mama_rig.is_talking = false
 	farah_rig.is_talking = false
 	youssef_rig.is_talking = false
+	for card: PanelContainer in [youssef_card, baba_card, mama_card, farah_card]:
+		card.add_theme_stylebox_override("panel", CyberTheme.create_racing_panel_style(Color("22d3ee"), 0.94, 0.0))
+		card.scale = Vector2.ONE
+		card.modulate = Color.WHITE
 	var key: String = GameState.get_ending_key()
 	var data: Dictionary = ENDINGS.get(key, ENDINGS["neutral_neutral"])
 	var pct: float = GameState.get_egp_percentage()
 
 	ending_label.text = str(data["title"])
-	var pace_tag: String = "OVERTIME" if GameState.arrived_late else "On Time"
-	stats_label.text = "Alignment: %s (%s)   ·   Earned: %d / %d EGP (%.1f%%)   ·   Gigs: %d/6   ·   El-Abd Box: %s" % [
+	if GameState.late_tier == GameState.LateTier.STOOD_UP:
+		ending_label.text = "%s — STOOD THEM UP AT THE ARCADE!" % str(data["title"])
+	elif GameState.late_tier == GameState.LateTier.BABA_FUMING:
+		ending_label.text = "%s — BABA IS FUMING!" % str(data["title"])
+	var pace_tag: String = GameState.get_late_tier_label() if not GameState.arrived_late else GameState.get_overtime_display()
+	stats_label.text = "Alignment: %s (%s) · Earned: %d EGP (%.1f%%) · Best Wave: %d · Bosses: %d · Merged EGP Burned: %d · Sweets: %s" % [
 		key.replace("_", " / ").to_upper(),
 		pace_tag,
 		GameState.total_egp_earned,
-		GameState.max_possible_egp,
 		pct,
-		GameState.completed_minigames.size(),
+		GameState.best_wave_reached,
+		GameState.bosses_defeated,
+		GameState.egp_burned_on_merges,
 		"Included!" if GameState.has_sweets_box else "None",
 	]
 	if album_grid_label != null:

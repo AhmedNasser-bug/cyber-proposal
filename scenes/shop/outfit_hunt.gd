@@ -65,6 +65,13 @@ var _hint_drawer: _HintRingDrawer = null
 
 func _ready() -> void:
 	shop_ui.theme = CyberTheme.get_theme()
+	CyberTheme.attach_vignette_layer(self, 0.42, 0.05, 4)
+	var rp: PanelContainer = shop_ui.get_node_or_null("RightPanel") as PanelContainer
+	if rp != null:
+		rp.add_theme_stylebox_override("panel", CyberTheme.create_racing_panel_style(Color("22d3ee"), 0.94, 0.0))
+	CyberTheme.style_racing_button(hint_button, Color("f59e0b"), false, 14)
+	CyberTheme.style_racing_button(back_button, Color("64748b"), false, 14)
+	CyberTheme.style_racing_button(checkout_button, Color("22c55e"), true, 16)
 	GameState.current_zone_label = "El-Anaqa Boutique · Outfit Hunt"
 	shared_hud.refresh_all()
 	shared_hud.set_minigame_timer_visible(false)
@@ -88,7 +95,7 @@ func _ready() -> void:
 
 	hint_button.pressed.connect(_trigger_hint)
 	checkout_button.pressed.connect(_on_checkout_pressed)
-	back_button.pressed.connect(func() -> void: SceneRouter.go_to("hub"))
+	back_button.pressed.connect(func() -> void: SceneRouter.go_to("overworld_3d"))
 	confirm_dialog.confirmed.connect(_on_checkout_confirmed)
 
 	if not GameState.shop_intro_seen:

@@ -1,5 +1,5 @@
 extends SceneTree
-## Automated headless playtest suite for Cyber Proposal (Godot 4.7.2).
+## Automated headless playtest suite for Cyber Proposal (3D Cairo Overworld + Café Arcade Roguelike).
 ## Run: Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/playtest_suite.gd
 
 var _failures: Array[String] = []
@@ -20,340 +20,230 @@ func _run_all() -> void:
 	await process_frame
 	await process_frame
 
-	var sfx := root.get_node_or_null("SfxSynth")
+	var sfx: Node = root.get_node_or_null("SfxSynth")
 	if sfx != null:
 		sfx.muted = true
 
-	await _test_ant_grid_reversibility()
-	await _test_mg01_autopilot_solvability()
-	await _test_mg06_rewind_run_solvability()
-	await _test_mg02_ripple_fire()
-	await _test_mg03_color_code()
-	await _test_mg04_frequency_overload()
-	await _test_mg05_deadmans_lane()
-	_test_economy_and_all_9_endings()
+	_test_modes_and_voluntary_overtime()
+	await _test_dual_menu_and_phone_call()
+	await _test_3d_cairo_overworld()
+	_test_card_system_caps_and_forge()
+	await _test_arcade_streaming_combat_and_bosses()
+	await _test_outfit_hunt_and_overtime_ending()
 
-	if _failures.is_empty() and _suites_passed == 8:
-		print("ALL PLAYTEST CHECKS PASSED (8/8 suites)")
+	if _failures.is_empty() and _suites_passed == 6:
+		print("ALL PLAYTEST CHECKS PASSED (6/6 suites)")
 		quit(0)
 	else:
-		print("PLAYTEST FAILURES: ", _failures.size(), " | SUITES PASSED: ", _suites_passed, "/8")
+		print("PLAYTEST FAILURES: ", _failures.size(), " | SUITES PASSED: ", _suites_passed, "/6")
 		for f: String in _failures:
 			print("  - ", f)
 		quit(1)
 
 
-func _test_ant_grid_reversibility() -> void:
-	var grid := AntGrid.new()
-	grid.grid_size = Vector2i(14, 9)
-	grid.set_charged(Vector2i(6, 4), true)
-	grid.set_charged(Vector2i(7, 4), true)
-	grid.set_charged(Vector2i(7, 5), true)
+func _test_modes_and_voluntary_overtime() -> void:
+	var gs: Node = root.get_node("GameState")
+	gs.reset_run(gs.Difficulty.COZY)
+	_assert_true(gs.is_cozy_mode() and not gs.has_clock(), "Cozy mode should disable proposal clock")
+	gs.tick_global_clock(200.0)
+	_assert_true(not gs.arrived_late and gs.overtime_seconds == 0.0, "Cozy mode must never enter Overtime")
 
-	var init_pos := Vector2i(6, 4)
-	var init_dir := Vector2i.RIGHT
+	gs.reset_run(gs.Difficulty.HARD)
+	_assert_true(gs.has_clock() and gs.global_time_remaining == 165.0, "Hard mode should start with 165s clock")
+	_assert_true(absf(gs.get_egp_multiplier() - 2.2) < 0.01, "Hard mode should pay x2.2 EGP")
 
-	var predicted: Array[Vector2i] = grid.predict_path(init_pos, init_dir, 6)
-	_assert_true(predicted.size() >= 2, "AntGrid.predict_path returned empty")
-	# Ensure predict_path did NOT mutate grid state
-	_assert_true(grid.is_charged(Vector2i(6, 4)) == true, "predict_path mutated cell state")
+	# Tick through 165s -> 0 -> +10s (Fashionably Late) -> +40s (Baba Fuming) -> +80s (Stood Up)
+	gs.tick_global_clock(175.0)
+	_assert_true(gs.arrived_late and gs.late_tier == gs.LateTier.FASHIONABLY_LATE, "10s overtime should set FASHIONABLY_LATE")
+	gs.tick_global_clock(30.0)
+	_assert_true(gs.late_tier == gs.LateTier.BABA_FUMING, "40s overtime should escalate to BABA_FUMING")
+	gs.tick_global_clock(40.0)
+	_assert_true(gs.late_tier == gs.LateTier.STOOD_UP, "80s overtime should escalate to STOOD_UP")
 
-	var pos := init_pos
-	var dir := init_dir
-	for i: int in range(25):
-		var res: Dictionary = grid.step_ant(pos, dir)
-		pos = Vector2i(res["pos"])
-		dir = Vector2i(res["dir"])
-		if i < predicted.size() - 1:
-			_assert_true(pos == predicted[i + 1], "step_ant diverged from predict_path at step %d" % i)
-
-	for i: int in range(25):
-		var rev: Dictionary = grid.step_ant_reverse(pos, dir)
-		pos = Vector2i(rev["pos"])
-		dir = Vector2i(rev["dir"])
-
-	_assert_true(pos == init_pos, "AntGrid reverse pos mismatch: got %s expected %s" % [pos, init_pos])
-	_assert_true(dir == init_dir, "AntGrid reverse dir mismatch: got %s expected %s" % [dir, init_dir])
-	_assert_true(grid.is_charged(Vector2i(6, 4)) == true, "AntGrid reverse cell (6,4) mismatch")
-	_assert_true(grid.is_charged(Vector2i(7, 5)) == true, "AntGrid reverse cell (7,5) mismatch")
-	grid.free()
+	print("Suite 1 OK: 4 Difficulty Modes + Voluntary Overtime Rage Tiers")
 	_suites_passed += 1
-	print("[PASS] AntGrid reversibility & predict_path")
 
 
-func _test_mg01_autopilot_solvability() -> void:
-	var gs := root.get_node("GameState")
-	gs.reset_run(gs.Difficulty.NORMAL)
-	var packed := load("res://scenes/minigames/01_autopilot_route/autopilot_route.tscn") as PackedScene
-	var mg := packed.instantiate()
-	root.add_child(mg)
+func _test_dual_menu_and_phone_call() -> void:
+	var menu_packed: PackedScene = load("res://scenes/menus/main_menu.tscn") as PackedScene
+	_assert_true(menu_packed != null, "Failed to load main_menu.tscn")
+	var menu: Node = menu_packed.instantiate()
+	root.add_child(menu)
+	await process_frame
+	_assert_true(menu.sunlit_art.texture != null, "Sunlit menu art texture missing")
+	var logo_node: TextureRect = menu.get_node_or_null("%LogoEmblem") as TextureRect
+	_assert_true(logo_node != null and logo_node.texture != null, "Main menu emblem logo texture missing")
+	_assert_true(menu.horror_flash_layer != null and not menu.horror_flash_layer.visible, "Horror flash must start hidden")
+	menu.set_horror_flash_state(true)
+	_assert_true(menu.horror_flash_layer.visible, "Horror flash toggle did not activate")
+	menu.set_horror_flash_state(false)
+	menu.queue_free()
+
+	var call_packed: PackedScene = load("res://scenes/menus/phone_call.tscn") as PackedScene
+	_assert_true(call_packed != null, "Failed to load phone_call.tscn")
+	var call_ui: Node = call_packed.instantiate()
+	root.add_child(call_ui)
+	await process_frame
+	_assert_true(call_ui.easy_button != null and call_ui.medium_button != null and call_ui.hard_button != null and call_ui.cozy_button != null, "PhoneCall missing one of 4 difficulty buttons")
+	call_ui.queue_free()
 	await process_frame
 
-	# Test collision-aware predict_route_info & anti-farm persistence
-	var thaz: Array[Vector2i] = [Vector2i(3, 6)]
-	var tcoins: Array[Vector2i] = []
-	var init_route: Dictionary = mg.ant_grid.predict_route_info(mg._ship_cell, mg._ship_dir, 20, thaz, Vector2i(10, 4), tcoins)
-	_assert_true(Vector2i(init_route["crash_cell"]) == Vector2i(3, 6), "MG01 radar failed to detect Warden crash at (3,6)")
-
-	var solutions: Array[Array] = [
-		[Vector2i(3, 5), Vector2i(7, 5)],
-		[Vector2i(3, 6), Vector2i(6, 5), Vector2i(9, 4)],
-		[Vector2i(2, 3), Vector2i(4, 5), Vector2i(8, 6)],
-	]
-
-	for st_idx: int in range(3):
-		_assert_true(mg._stage_idx == st_idx, "MG01 unexpected stage %d vs %d" % [mg._stage_idx, st_idx])
-		for click_cell: Vector2i in solutions[st_idx]:
-			mg._try_toggle_cell(click_cell)
-		mg._toggle_launch()
-		var guard: int = 0
-		while mg._stage_idx == st_idx and mg.is_running and guard < 40:
-			mg._advance_ship()
-			guard += 1
-		if st_idx < 2:
-			_assert_true(mg._stage_idx == st_idx + 1, "MG01 stage %d failed to reach exit (guard=%d)" % [st_idx, guard])
-		else:
-			_assert_true(not mg.is_running, "MG01 final stage failed to complete minigame")
-
-	var final_egp: int = mg.earned_egp
-	_assert_true(final_egp > 0 and final_egp < 300, "MG01 rebalanced EGP out of expected range: %d" % final_egp)
-	mg.queue_free()
-	await process_frame
+	print("Suite 2 OK: Dual-Style Creepy Main Menu & 4-Mode Phone Call")
 	_suites_passed += 1
-	print("[PASS] MG01 Autopilot Route (radar collision + 3/3 stages solved, %d EGP)" % final_egp)
 
 
-func _test_mg06_rewind_run_solvability() -> void:
-	var gs := root.get_node("GameState")
-	gs.reset_run(gs.Difficulty.NORMAL)
-	var packed := load("res://scenes/minigames/06_rewind_run/rewind_run.tscn") as PackedScene
-	var mg := packed.instantiate()
-	root.add_child(mg)
+func _test_3d_cairo_overworld() -> void:
+	var gs: Node = root.get_node("GameState")
+	gs.reset_run(gs.Difficulty.MEDIUM)
+	var street_packed: PackedScene = load("res://scenes/overworld/cairo_street_3d.tscn") as PackedScene
+	_assert_true(street_packed != null, "Failed to load cairo_street_3d.tscn")
+	var street: Node = street_packed.instantiate()
+	root.add_child(street)
+	await process_frame
 	await process_frame
 
-	# Stage 1: Hit Chrono-Switch (3,4), trigger ambush at (3,5), prove crash lockout, rewind to (3,4) with gate still open!
-	for _i: int in range(5):
-		mg._step_forward()
-	_assert_true(mg._gate_unlocked, "MG06 Stage 1 Chrono-Switch (3,4) did not unlock gate")
-	_assert_true(mg._is_crashed, "MG06 Stage 1 did not lock crashed state on Warden (3,5)")
-	var crashed_cell: Vector2i = mg._ship_cell
-	mg._step_forward()
-	_assert_true(mg._ship_cell == crashed_cell, "MG06 phase-through bug: crashed ship stepped forward!")
-	mg._step_rewind()
-	_assert_true(not mg._is_crashed and mg._ship_cell == Vector2i(3, 4), "MG06 rewind did not recover to (3,4)")
-	_assert_true(mg._gate_unlocked, "MG06 gate did not stay unlocked across Rewind (Paradox failed)")
-	mg.ant_grid.toggle_cell(Vector2i(3, 4))
-	var g1: int = 0
-	while mg._stage_idx == 0 and g1 < 25:
-		mg._step_forward()
-		g1 += 1
-	_assert_true(mg._stage_idx == 1, "MG06 Stage 1 failed to advance to Stage 2")
-
-	# Stage 2 (3 Rewinds): hit Switch (3,7), hit Warden (2,7), rewind twice to (3,6), flip (3,6) Teal -> Exit (9,4)
-	for _i: int in range(5):
-		mg._step_forward()
-	_assert_true(mg._gate_unlocked and mg._is_crashed, "MG06 Stage 2 switch+ambush flow failed")
-	mg._step_rewind()
-	mg._step_rewind()
-	_assert_true(mg._ship_cell == Vector2i(3, 6), "MG06 Stage 2 rewind twice did not reach (3,6)")
-	mg.ant_grid.toggle_cell(Vector2i(3, 6))
-	var g2: int = 0
-	while mg._stage_idx == 1 and g2 < 25:
-		mg._step_forward()
-		g2 += 1
-	_assert_true(mg._stage_idx == 2, "MG06 Stage 2 failed to advance to Stage 3")
-
-	# Stage 3 (1 Rewind): hit Switch (3,3), hit Warden (3,4), rewind ONCE to (3,3), flip (3,3) Teal -> Exit (8,4)
-	for _i: int in range(4):
-		mg._step_forward()
-	_assert_true(mg._gate_unlocked and mg._is_crashed, "MG06 Stage 3 switch+ambush flow failed")
-	mg._step_rewind()
-	_assert_true(mg._ship_cell == Vector2i(3, 3) and mg._rewinds_left == 0, "MG06 Stage 3 single rewind failed")
-	# Simulate a REAL mouse click on the stationary ship cell (3,3) via _unhandled_input!
-	var click_ev := InputEventMouseButton.new()
-	click_ev.button_index = MOUSE_BUTTON_LEFT
-	click_ev.pressed = true
-	click_ev.position = mg.ant_grid.to_global(mg.ant_grid.grid_to_local(Vector2i(3, 3)))
-	mg._unhandled_input(click_ev)
-	_assert_true(mg.ant_grid.is_charged(Vector2i(3, 3)), "MG06 Stage 3 mouse click on current ship tile was blocked!")
-	var g3: int = 0
-	while mg._stage_idx == 2 and g3 < 25:
-		mg._step_forward()
-		g3 += 1
-	_assert_true(mg._stage_idx == 3, "MG06 Stage 3 failed to advance to Stage 4")
-
-	# Stage 4 (0 Rewinds): flip (4,5) Teal before launch -> Exit (8,4)
-	mg.ant_grid.toggle_cell(Vector2i(4, 5))
-	var g4: int = 0
-	while mg.is_running and g4 < 25:
-		mg._step_forward()
-		g4 += 1
-	_assert_true(not mg.is_running, "MG06 Stage 4 (0 Rewinds) failed to complete")
-
-	var final_egp: int = mg.earned_egp
-	_assert_true(final_egp > 0 and final_egp < 300, "MG06 rebalanced EGP out of expected range: %d" % final_egp)
-	mg.queue_free()
+	_assert_true(street.player != null and street.player is Player3D, "3D Youssef player did not spawn")
+	_assert_true(street.player.model_root.get_child_count() > 0, "3D Youssef CC0 .glb character rig did not attach")
+	_assert_true(street._zones.size() >= 3, "CairoStreet3D missing interactive zones (cabinet, Ammo Sayed, boutique)")
+	street.player._physics_process(0.016)
+	street._process(0.016)
+	street.queue_free()
 	await process_frame
+
+	print("Suite 3 OK: 3D Cairo Street & Cyber Café Overworld")
 	_suites_passed += 1
-	print("[PASS] MG06 Rewind Run (Chrono-Heist paradox + 4/4 stages solved, %d EGP)" % final_egp)
 
 
-func _test_mg02_ripple_fire() -> void:
-	var gs := root.get_node("GameState")
-	gs.reset_run(gs.Difficulty.NORMAL)
-	var packed := load("res://scenes/minigames/02_ripple_fire/ripple_fire.tscn") as PackedScene
-	var mg := packed.instantiate()
-	root.add_child(mg)
-	await process_frame
+func _test_card_system_caps_and_forge() -> void:
+	var gs: Node = root.get_node("GameState")
+	gs.reset_run(gs.Difficulty.MEDIUM)
+	var cs := CardSystem.new()
+	_assert_true(cs.catalog.size() >= 24, "Expected at least 24 cards in data/arcade_cards.json")
 
-	# Check feedback wave transitions
-	mg.time_remaining = mg._total_duration * 0.90
-	mg._update_feedback_wave()
-	_assert_true(mg._feedback_mode == mg.FeedbackMode.INSTANT, "MG02 Wave 1 not INSTANT")
-	mg.time_remaining = mg._total_duration * 0.60
-	mg._update_feedback_wave()
-	_assert_true(mg._feedback_mode == mg.FeedbackMode.DELAYED, "MG02 Wave 2 not DELAYED")
-	mg.time_remaining = mg._total_duration * 0.30
-	mg._update_feedback_wave()
-	_assert_true(mg._feedback_mode == mg.FeedbackMode.MUTED, "MG02 Wave 3 not MUTED")
-	mg.time_remaining = mg._total_duration * 0.10
-	mg._update_feedback_wave()
-	_assert_true(mg._feedback_mode == mg.FeedbackMode.RESTORED, "MG02 Wave 4 not RESTORED")
+	# Verify Hick's Law draft count progression (2 -> 3 -> 4 -> 5)
+	_assert_true(CardSystem.get_draft_choice_count(1) == 2, "Wave 1 must show 2 cards")
+	_assert_true(CardSystem.get_draft_choice_count(2) == 3, "Wave 2 must show 3 cards")
+	_assert_true(CardSystem.get_draft_choice_count(3) == 4, "Wave 3 must show 4 cards")
+	_assert_true(CardSystem.get_draft_choice_count(4) == 5, "Wave 4+ must cap at 5 cards")
 
-	# Test abort keeps ZERO leaked EGP in GameState + hitting drone increases local pending EGP
-	var before_gs: int = gs.total_egp_earned
-	var before_egp: int = mg.earned_egp
-	if mg._drones.size() > 0:
-		mg._handle_drone_hit(0, true)
-	_assert_true(mg.earned_egp > before_egp, "MG02 drone hit did not award EGP")
-	_assert_true(gs.total_egp_earned == before_gs, "MG02 leaked un-committed EGP to GameState before gig end!")
+	# Stack 10 projectile/rate cards and verify bullet-hell performance guardrail
+	for i: int in range(10):
+		cs.add_card({"id": "scatter_%d" % i, "name": "Scatter", "stats": {"multishot_add": 1, "attack_speed_mult": 0.4}})
+	var b: Dictionary = cs.compute_build()
+	_assert_true(int(b["multishot"]) == CardSystem.MAX_MULTISHOT, "Multishot failed hard cap clamp at %d" % CardSystem.MAX_MULTISHOT)
+	_assert_true(float(b["fire_cooldown"]) >= CardSystem.MIN_FIRE_COOLDOWN, "Fire cooldown violated minimum cap")
 
-	mg.queue_free()
-	await process_frame
+	# Card Forge: sacrifice Clothes Wallet EGP to merge 2 cards into CORRUPTED Tier-II
+	gs.deposit_arcade_pot(120)
+	var before_wallet: int = gs.egp_balance
+	var cost: int = cs.get_next_merge_cost()
+	var fused: Dictionary = cs.forge_merge(0, 1)
+	_assert_true(not fused.is_empty() and str(fused.get("category", "")) == "CORRUPTED", "Forge merge failed to create CORRUPTED card")
+	_assert_true(gs.egp_balance == before_wallet - cost, "Forge merge must deduct permanent Clothes Wallet EGP")
+	_assert_true(gs.egp_burned_on_merges == cost, "Forge merge must record egp_burned_on_merges")
+
+	print("Suite 4 OK: Hick's Law Draft, Projectile Guardrail & Card Forge Sacrifice")
 	_suites_passed += 1
-	print("[PASS] MG02 Ripple Fire (4 feedback waves + commit-on-complete isolation)")
 
 
-func _test_mg03_color_code() -> void:
-	var gs := root.get_node("GameState")
-	gs.reset_run(gs.Difficulty.NORMAL)
-	var packed := load("res://scenes/minigames/03_color_code/color_code.tscn") as PackedScene
-	var mg := packed.instantiate()
-	root.add_child(mg)
+func _test_arcade_streaming_combat_and_bosses() -> void:
+	var gs: Node = root.get_node("GameState")
+	gs.reset_run(gs.Difficulty.MEDIUM)
+	gs.deposit_arcade_pot(150)
+
+	var arc_packed: PackedScene = load("res://scenes/arcade/cafe_arcade.tscn") as PackedScene
+	_assert_true(arc_packed != null, "Failed to load cafe_arcade.tscn")
+	var arc: Node = arc_packed.instantiate()
+	root.add_child(arc)
+	await process_frame
 	await process_frame
 
-	_assert_true(mg.ant_grid.get_zone(Vector2i(4, 0)) == AntGrid.ZoneType.WALL, "MG03 Sector 1 missing WALL blocking Row 0")
-	mg._load_sector(2)
-	_assert_true(mg._corrupted and not mg.ant_grid.corrupted_visual and not mg._betrayal_triggered, "MG03 Sector 3 spoiled corruption before tile contact")
-	mg._trigger_silent_betrayal()
-	_assert_true(mg._betrayal_triggered and mg.ant_grid.corrupted_visual, "MG03 Sector 3 silent betrayal did not activate")
-	mg.queue_free()
+	_assert_true(arc.arena.chunks.size() >= 4, "Streaming Archipelago must initialize >= 4 floating island chunks")
+	# Simulate player advancing right and verify new chunks stream ahead while old chunks eventually cull
+	for step_i: int in range(25):
+		arc.arena.update_streaming(float(step_i) * 90.0, 0.25)
+	_assert_true(arc.arena.next_chunk_index > 6, "Streaming Archipelago did not extend ahead")
+
+	# Verify Adaptive Endless Vitality + Regenerating Shield + Kill Siphon
+	_assert_true(is_equal_approx(arc.player.hp, 100.0) and is_equal_approx(arc.player.shield, 40.0), "Player must initialize with 100 HP + 40 Shield")
+	arc.player.take_hit(25.0, Vector2.RIGHT)
+	_assert_true(is_equal_approx(arc.player.shield, 15.0) and is_equal_approx(arc.player.hp, 100.0), "Shield must absorb incoming damage before Vitality HP")
+	arc.player.invuln_timer = 0.0
+	arc.player.dash_timer = 0.0
+	arc.player.take_hit(30.0, Vector2.RIGHT)
+	_assert_true(is_equal_approx(arc.player.shield, 0.0) and is_equal_approx(arc.player.hp, 85.0), "Overflow damage after Shield breaks must spill into Vitality HP")
+	arc.player.apply_siphon_on_kill(2, false)
+	_assert_true(arc.player.hp > 85.0 and arc.player.shield > 0.0, "Enemy kill siphon must replenish both HP and Shield")
+
+	# Test Limited Orb Carrying Slots & Crystal Tower Bank
+	for o_i: int in range(6):
+		arc.player.collect_staged_orb(15)
+	_assert_true(not arc.player.can_accept_orb(), "Player carrying slots must cap cleanly at max_orb_slots")
+	if not arc.entities.towers.is_empty():
+		arc.entities._damage_tower(arc.entities.towers[0], 9999.0, arc.arena, arc.player, arc.card_system.compute_build())
+		_assert_true(arc.player.staged_orbs.is_empty() and arc.run_pot_egp > 0, "Shattering Crystal Tower must bank staged orbs into Run Pot")
+
+	# Test Auto-Aim target acquisition & Projectile Cap guardrail
+	var aim_info: Dictionary = arc.entities.get_auto_aim_target(arc.player.global_position, arc.boss)
+	_assert_true(arc.player.auto_aim_enabled and bool(aim_info.get("valid", false)), "Smart Auto-Aim failed to lock onto active threat")
+	for s_i: int in range(70):
+		arc.entities.spawn_player_shot(Vector2.ZERO, Vector2.RIGHT, 10.0, 1)
+	_assert_true(arc.entities.player_projectiles.size() <= CardSystem.MAX_ACTIVE_PROJECTILES, "Player projectile count exceeded hard FPS cap!")
+
+	# Test all 5 Math-Art Background Bosses sit high in upper sky, emit fair hazards & suffer Tower Shockwave
+	for boss_idx: int in range(5):
+		arc.debug_spawn_boss(boss_idx)
+		_assert_true(arc.boss.active and int(arc.boss.current_type) == boss_idx, "Math-Art Boss %d failed to activate" % boss_idx)
+		_assert_true(arc.boss.get_boss_anchor().y < arc.boss.camera_center.y - 50.0, "Boss %d must frame high in upper sky without blocking playfield" % boss_idx)
+		var saw_hazard: bool = false
+		for f_i: int in range(22):
+			arc.boss.step_boss(0.22, Vector2(240.0, 135.0))
+			if not arc.boss.active_hazards.is_empty():
+				saw_hazard = true
+		_assert_true(saw_hazard, "Math-Art Boss %d failed to emit procedural attack hazards" % boss_idx)
+		var pot_before: int = arc.run_pot_egp
+		arc.boss.damage_boss(9999.0)
+		_assert_true(not arc.boss.active and arc.run_pot_egp > pot_before, "Defeating Boss %d failed to reward Run Pot EGP" % boss_idx)
+
+	# Test Fast-Draft opens cleanly with Hick's Law card buttons
+	arc.open_wave_draft()
+	_assert_true(arc.draft_active and arc.draft_cards_row.get_child_count() == 2, "Wave 1 draft overlay failed to show 2 choices")
+
+	arc.queue_free()
 	await process_frame
+
+	print("Suite 5 OK: Streaming Archipelago, Tower Banking, Projectile Cap & All 5 Math-Art Bosses")
 	_suites_passed += 1
-	print("[PASS] MG03 Color Code (walled sectors + silent betrayal ambush)")
 
 
-func _test_mg04_frequency_overload() -> void:
-	var gs := root.get_node("GameState")
-	gs.reset_run(gs.Difficulty.NORMAL)
-	var packed := load("res://scenes/minigames/04_frequency_overload/frequency_overload.tscn") as PackedScene
-	var mg := packed.instantiate()
-	root.add_child(mg)
+func _test_outfit_hunt_and_overtime_ending() -> void:
+	var gs: Node = root.get_node("GameState")
+	gs.reset_run(gs.Difficulty.HARD)
+	gs.deposit_arcade_pot(260)
+	_assert_true(gs.burn_clothes_egp(40), "Burn clothes EGP failed")
+	_assert_true(gs.buy_outfit_piece("formal_suit"), "Should afford Tailored Navy Suit with remaining 220 EGP")
+	gs.record_arcade_progress(4, 2)
+	gs.tick_global_clock(250.0) # Forces STOOD_UP overtime tier
+
+	var shop_packed: PackedScene = load("res://scenes/shop/outfit_hunt.tscn") as PackedScene
+	var shop: Node = shop_packed.instantiate()
+	root.add_child(shop)
+	await process_frame
+	_assert_true(shop._scene_buttons.size() == 10, "OutfitHunt should place 9 clothes + sweets box")
+	shop.queue_free()
 	await process_frame
 
-	_assert_true(mg._active_keys == 2, "MG04 did not start with 2 keys")
-	_assert_true(mg._wardens.size() > 0 and (mg._wardens[0]["node"] as WardenDrone).shield_key_label == "", "MG04 leaked key digits onto Warden")
-	mg.time_remaining = mg._total_duration * 0.65
-	mg._update_wave_tier()
-	_assert_true(mg._active_keys == 4, "MG04 did not escalate to 4 keys")
-	mg.time_remaining = mg._total_duration * 0.35
-	mg._update_wave_tier()
-	_assert_true(mg._active_keys == 8, "MG04 did not escalate to 8 keys")
-	mg.time_remaining = mg._total_duration * 0.10
-	mg._update_wave_tier()
-	_assert_true(mg._simplified and mg._active_keys == 2, "MG04 Simplify did not fold back to 2 keys")
-	if mg._wardens.size() > 0:
-		var gid: int = (mg._wardens[0]["node"] as WardenDrone).shield_glyph_id
-		_assert_true(gid == 10 or gid == 11, "MG04 Simplify did not morph existing active Warden glyph")
-
-	mg.queue_free()
+	var end_packed: PackedScene = load("res://scenes/endings/family_ending.tscn") as PackedScene
+	var ending: Node = end_packed.instantiate()
+	root.add_child(ending)
 	await process_frame
+	var salon_tex: TextureRect = ending.get_node_or_null("%SalonBackdropTex") as TextureRect
+	_assert_true(salon_tex != null and salon_tex.texture != null, "FamilyEnding must mount painted salon_backdrop texture")
+	ending._on_ending_cutscene_finished()
+	_assert_true("STOOD THEM UP" in ending.ending_label.text, "Overtime STOOD_UP banner missing from ending title")
+	_assert_true("Merged EGP Burned: 40" in ending.stats_label.text, "Forge burn stat missing from ending stats")
+	ending.queue_free()
+	await process_frame
+
+	print("Suite 6 OK: OutfitHunt & FamilyEnding Overtime / Merge-Burn Integration")
 	_suites_passed += 1
-	print("[PASS] MG04 Frequency Overload (glyph lookup -> 4 -> 8 -> Simplify live morph)")
-
-
-func _test_mg05_deadmans_lane() -> void:
-	var gs := root.get_node("GameState")
-	gs.reset_run(gs.Difficulty.NORMAL)
-	var packed := load("res://scenes/minigames/05_deadmans_lane/deadmans_lane.tscn") as PackedScene
-	var mg := packed.instantiate()
-	root.add_child(mg)
-	await process_frame
-
-	# Initial spawn puts pods in lanes 1 and 4, Vanguard in lane 2 (lanes 0 & 3 open!)
-	_assert_true(mg._blocked_lanes.get(1, false), "MG05 Safe Lane did not block lane 1 with CivilianPod")
-	mg._try_jump_to_lane(1)
-	_assert_true(mg._lane_idx == 2, "MG05 Vanguard entered blocked CivilianPod lane!")
-	mg._try_shift_lane(-1)
-	_assert_true(mg._lane_idx == 0, "MG05 Vault-Skip did not vault over blocked lane 1 to lane 0")
-
-	mg.time_remaining = mg._total_duration * 0.10
-	mg._update_guard_mode()
-	mg._recompute_blocked_lanes()
-	_assert_true(mg._guard_mode == mg.GuardMode.NO_LANES, "MG05 did not enter NO_LANES mode")
-	_assert_true(mg._blocked_lanes.is_empty(), "MG05 blocked lanes remained active in NO_LANES mode")
-
-	mg.queue_free()
-	await process_frame
-	_suites_passed += 1
-	print("[PASS] MG05 Deadman's Lane (Poka-Yoke Vault-Skip -> vanish)")
-
-
-func _test_economy_and_all_9_endings() -> void:
-	var gs := root.get_node("GameState")
-	var ending_script := load("res://scenes/endings/family_ending.gd")
-	var ending_inst := Control.new()
-	ending_inst.set_script(ending_script)
-
-	# Difficulty fairness check: survival spawn intervals scale linearly with gig duration
-	gs.reset_run(gs.Difficulty.RELAXED)
-	var r_spawn: float = gs.get_normalized_spawn_interval(2.0)
-	gs.reset_run(gs.Difficulty.RUSH)
-	var rush_spawn: float = gs.get_normalized_spawn_interval(2.0)
-	_assert_true(is_equal_approx(90.0 / r_spawn, 40.0 / rush_spawn), "Spawn budget differs between Relaxed and Rush!")
-
-	var combos: Array[Dictionary] = [
-		{"egp": 750, "gigs": 6, "pieces": ["formal_suit", "formal_tie", "formal_shoes"], "expected": "lawful_good"},
-		{"egp": 460, "gigs": 4, "pieces": ["formal_suit", "formal_tie"], "expected": "lawful_neutral"},
-		{"egp": 190, "gigs": 1, "pieces": ["formal_suit"], "expected": "lawful_evil"},
-		{"egp": 750, "gigs": 6, "pieces": ["casual_blazer", "casual_jeans"], "expected": "neutral_good"},
-		{"egp": 460, "gigs": 3, "pieces": ["casual_blazer"], "expected": "neutral_neutral"},
-		{"egp": 120, "gigs": 1, "pieces": ["casual_jeans"], "expected": "neutral_evil"},
-		{"egp": 750, "gigs": 5, "pieces": ["wild_jersey", "wild_shorts", "wild_shibshib"], "expected": "chaotic_good"},
-		{"egp": 460, "gigs": 3, "pieces": ["wild_jersey", "wild_shorts"], "expected": "chaotic_neutral"},
-		{"egp": 90, "gigs": 0, "pieces": ["wild_shibshib"], "expected": "chaotic_evil"},
-	]
-
-	for c: Dictionary in combos:
-		gs.reset_run(gs.Difficulty.NORMAL)
-		gs.add_egp(int(c["egp"]))
-		for gi: int in range(int(c["gigs"])):
-			gs.mark_minigame_completed("mg_0%d" % (gi + 1))
-		for pid: String in c["pieces"]:
-			var bought: bool = gs.buy_outfit_piece(pid)
-			_assert_true(bought, "Failed buying %s for combo %s" % [pid, str(c["expected"])])
-		var got_key: String = gs.get_ending_key()
-		_assert_true(got_key == str(c["expected"]), "Ending mismatch: got %s expected %s" % [got_key, str(c["expected"])])
-		_assert_true(ending_inst.ENDINGS.has(got_key), "FamilyEnding missing reaction for %s" % got_key)
-		_assert_true(not str(ending_inst.ENDINGS[got_key].get("farah", "")).is_empty(), "FamilyEnding missing Farah voice line for %s" % got_key)
-
-	# Verify commit_minigame_result credits ONLY net improvement
-	gs.reset_run(gs.Difficulty.NORMAL)
-	var d1: int = gs.commit_minigame_result("mg_01_autopilot_route", 120)
-	var d2: int = gs.commit_minigame_result("mg_01_autopilot_route", 100)
-	var d3: int = gs.commit_minigame_result("mg_01_autopilot_route", 150)
-	_assert_true(d1 == 120 and d2 == 0 and d3 == 30 and gs.total_egp_earned == 150, "commit_minigame_result delta check failed")
-
-	ending_inst.free()
-	_suites_passed += 1
-	print("[PASS] Economy (anti-exploit + difficulty scaling + 9 Farah-voiced Endings) verified")

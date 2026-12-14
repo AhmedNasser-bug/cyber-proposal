@@ -1,11 +1,34 @@
 extends Node
-## Procedural 16-bit mono AudioStreamWAV synthesizer for crisp arcade, UI, and Egyptian ambience SFX.
-## Zero external audio dependencies; supports optional delayed playback for Ripple Fire feedback tests.
+## Audio pool singleton mixing downloaded CC0 Kenney OGG packs (Impact, Sci-Fi, Interface)
+## with lightweight synthesized WAV cues. Supports optional delay for timing feedback.
 
 const SAMPLE_RATE: int = 22050
-const POOL_SIZE: int = 14
+const POOL_SIZE: int = 16
 
-var _streams: Dictionary[String, AudioStreamWAV] = {}
+const OGG_MAP: Dictionary[String, String] = {
+	"ui_click": "res://assets/audio/sfx/ui/click_001.ogg",
+	"ui_confirm": "res://assets/audio/sfx/ui/confirmation_001.ogg",
+	"glitch_buzz": "res://assets/audio/sfx/ui/glitch_001.ogg",
+	"phone_ping": "res://assets/audio/sfx/ui/bong_001.ogg",
+	"card_pick": "res://assets/audio/sfx/ui/maximize_004.ogg",
+	"forge_merge": "res://assets/audio/sfx/ui/maximize_007.ogg",
+	"slot_warn": "res://assets/audio/sfx/ui/error_004.ogg",
+	"orb_pickup": "res://assets/audio/sfx/ui/select_002.ogg",
+	"shoot": "res://assets/audio/sfx/scifi/laserSmall_001.ogg",
+	"melee_swing": "res://assets/audio/sfx/scifi/laserRetro_002.ogg",
+	"melee_hit": "res://assets/audio/sfx/scifi/impactMetal_001.ogg",
+	"throwable": "res://assets/audio/sfx/scifi/thrusterFire_000.ogg",
+	"explosion": "res://assets/audio/sfx/scifi/explosionCrunch_001.ogg",
+	"tower_break": "res://assets/audio/sfx/impact/impactGlass_heavy_001.ogg",
+	"orb_bank": "res://assets/audio/sfx/impact/impactBell_heavy_000.ogg",
+	"hit": "res://assets/audio/sfx/impact/impactGeneric_light_001.ogg",
+	"footstep": "res://assets/audio/sfx/impact/footstep_concrete_000.ogg",
+	"dash": "res://assets/audio/sfx/scifi/forceField_001.ogg",
+	"door_open": "res://assets/audio/sfx/scifi/doorOpen_000.ogg",
+	"boss_warn": "res://assets/audio/sfx/scifi/lowFrequency_explosion_000.ogg",
+}
+
+var _streams: Dictionary[String, AudioStream] = {}
 var _pool: Array[AudioStreamPlayer] = []
 var _pool_cursor: int = 0
 var muted: bool = false
@@ -50,25 +73,30 @@ func _play_now(sfx_name: String, pitch_scale: float, volume_db: float) -> void:
 
 
 func _build_all_streams() -> void:
-	_streams["shoot"] = _make_sweep(780.0, 220.0, 0.09, "square", 0.35)
-	_streams["hit"] = _make_hit_punch(190.0, 65.0, 0.14)
-	_streams["shield_break"] = _make_arpeggio([523.25, 659.25, 987.77], 0.045, "triangle", 0.4)
-	_streams["cell_flip"] = _make_sweep(340.0, 560.0, 0.055, "sine", 0.32)
-	_streams["coin_pickup"] = _make_arpeggio([880.0, 1174.66, 1567.98], 0.048, "sine", 0.36)
-	_streams["pod_alarm"] = _make_alarm(440.0, 310.0, 0.28)
-	_streams["rewind_zip"] = _make_sweep(260.0, 960.0, 0.16, "saw", 0.3)
-	_streams["glitch_buzz"] = _make_noise_burst(0.18, 0.35)
-	_streams["ui_click"] = _make_sweep(620.0, 480.0, 0.035, "sine", 0.25)
-	_streams["ui_confirm"] = _make_arpeggio([440.0, 587.33], 0.06, "triangle", 0.32)
+	for key: String in OGG_MAP.keys():
+		var path: String = OGG_MAP[key]
+		if ResourceLoader.exists(path):
+			var loaded: Resource = ResourceLoader.load(path)
+			if loaded is AudioStream:
+				_streams[key] = loaded as AudioStream
+
+	# Lightweight synthesized cues & fallbacks for every semantic alias
+	_streams["coin_pickup"] = _make_arpeggio([880.0, 1174.66, 1567.98], 0.048, "sine", 0.34)
+	_streams["jump"] = _make_sweep(260.0, 580.0, 0.075, "square", 0.25)
+	_streams["wall_jump"] = _make_sweep(340.0, 760.0, 0.085, "triangle", 0.30)
 	_streams["phone_ring"] = _make_phone_ring()
-	_streams["doorbell"] = _make_arpeggio([659.25, 523.25], 0.18, "sine", 0.38)
-	_streams["victory"] = _make_arpeggio([523.25, 659.25, 783.99, 1046.5], 0.08, "triangle", 0.38)
-	_streams["voice_blip"] = _make_sweep(420.0, 460.0, 0.032, "sine", 0.18)
-	_streams["sonar_ping"] = _make_sweep(1320.0, 980.0, 0.24, "sine", 0.34)
-	_streams["jam_buzz"] = _make_sweep(150.0, 110.0, 0.14, "square", 0.30)
-	_streams["shutter_clank"] = _make_sweep(420.0, 140.0, 0.08, "triangle", 0.34)
-	_streams["chain_boom"] = _make_hit_punch(260.0, 55.0, 0.22)
-	_streams["chat_pop"] = _make_arpeggio([740.0, 987.77], 0.04, "sine", 0.30)
+	_streams["doorbell"] = _make_arpeggio([659.25, 523.25], 0.16, "sine", 0.35)
+	_streams["victory"] = _make_arpeggio([523.25, 659.25, 783.99, 1046.5], 0.08, "triangle", 0.36)
+	_streams["voice_blip"] = _make_sweep(420.0, 460.0, 0.030, "sine", 0.16)
+	_streams["sonar_ping"] = _make_sweep(1320.0, 980.0, 0.22, "sine", 0.30)
+	_streams["chat_pop"] = _make_arpeggio([740.0, 987.77], 0.04, "sine", 0.28)
+	_streams["pod_alarm"] = _make_alarm(440.0, 310.0, 0.24)
+	_streams["chain_boom"] = _make_hit_punch(240.0, 55.0, 0.20)
+	_streams["shield_break"] = _make_arpeggio([523.25, 659.25, 987.77], 0.045, "triangle", 0.36)
+
+	for fallback_key: String in OGG_MAP.keys():
+		if not _streams.has(fallback_key):
+			_streams[fallback_key] = _make_sweep(480.0, 260.0, 0.07, "square", 0.25)
 
 
 func _osc_sample(wave_type: String, phase: float) -> float:
@@ -160,19 +188,6 @@ func _make_alarm(f_a: float, f_b: float, duration: float) -> AudioStreamWAV:
 		phase += TAU * freq / float(SAMPLE_RATE)
 		var env: float = (1.0 - t * 0.5) * minf(1.0, t * 20.0)
 		samples[i] = _osc_sample("square", phase) * env * 0.3
-	return _pack_wav(samples)
-
-
-func _make_noise_burst(duration: float, gain: float) -> AudioStreamWAV:
-	var count: int = maxi(1, int(duration * SAMPLE_RATE))
-	var samples := PackedFloat32Array()
-	samples.resize(count)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1337
-	for i: int in range(count):
-		var t: float = float(i) / float(count)
-		var env: float = (1.0 - t) * minf(1.0, t * 15.0)
-		samples[i] = rng.randf_range(-1.0, 1.0) * env * gain
 	return _pack_wav(samples)
 
 

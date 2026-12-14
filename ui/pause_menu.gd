@@ -25,6 +25,11 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	menu_root.theme = CyberTheme.get_theme()
 	menu_root.visible = false
+	CyberTheme.style_racing_button(resume_button, Color("22d3ee"), true, 16)
+	CyberTheme.style_racing_button(restart_button, Color("f59e0b"), false, 15)
+	CyberTheme.style_racing_button(main_menu_button, Color("38bdf8"), false, 15)
+	CyberTheme.style_racing_button(exit_button, Color("fb7185"), false, 15)
+	CyberTheme.style_racing_button(mute_button, Color("94a3b8"), false, 14)
 	resume_button.pressed.connect(resume_game)
 	restart_button.pressed.connect(_on_restart_pressed)
 	main_menu_button.pressed.connect(_on_main_menu_pressed)

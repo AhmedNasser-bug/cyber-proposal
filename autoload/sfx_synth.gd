@@ -28,6 +28,18 @@ const OGG_MAP: Dictionary[String, String] = {
 	"boss_warn": "res://assets/audio/sfx/scifi/lowFrequency_explosion_000.ogg",
 }
 
+const UI_CUES: Array[String] = [
+	"ui_click",
+	"ui_confirm",
+	"glitch_buzz",
+	"phone_ping",
+	"phone_ring",
+	"chat_pop",
+	"doorbell",
+	"card_pick",
+	"slot_warn",
+]
+
 var _streams: Dictionary[String, AudioStream] = {}
 var _pool: Array[AudioStreamPlayer] = []
 var _pool_cursor: int = 0
@@ -42,6 +54,25 @@ func _ready() -> void:
 		add_child(player)
 		_pool.append(player)
 	_build_all_streams()
+	var sm: Node = _settings_manager()
+	if sm != null:
+		muted = bool(sm.get("muted"))
+
+
+func _settings_manager() -> Node:
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree:
+		return (ml as SceneTree).root.get_node_or_null("SettingsManager")
+	return null
+
+
+func set_muted(is_muted: bool) -> void:
+	muted = is_muted
+	var sm: Node = _settings_manager()
+	if sm != null:
+		sm.muted = is_muted
+		sm.apply_audio()
+		sm.save_settings()
 
 
 ## Plays a named SFX clip immediately or after `delay_sec` seconds.
@@ -64,11 +95,19 @@ func _play_delayed(sfx_name: String, pitch_scale: float, volume_db: float, delay
 func _play_now(sfx_name: String, pitch_scale: float, volume_db: float) -> void:
 	if _pool.is_empty():
 		return
+	var category_vol: float = 1.0
+	var sm: Node = _settings_manager()
+	if sm != null:
+		if bool(sm.get("muted")):
+			return
+		category_vol = float(sm.get("ui_volume")) if UI_CUES.has(sfx_name) else float(sm.get("sfx_volume"))
+	if category_vol <= 0.001:
+		return
 	var player: AudioStreamPlayer = _pool[_pool_cursor]
 	_pool_cursor = (_pool_cursor + 1) % _pool.size()
 	player.stream = _streams[sfx_name]
 	player.pitch_scale = pitch_scale
-	player.volume_db = volume_db
+	player.volume_db = volume_db + linear_to_db(category_vol)
 	player.play()
 
 

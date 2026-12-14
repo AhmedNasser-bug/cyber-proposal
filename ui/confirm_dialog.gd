@@ -13,12 +13,26 @@ signal cancelled
 
 
 func _ready() -> void:
+	add_to_group("confirm_dialog")
 	theme = CyberTheme.get_theme()
 	visible = false
 	CyberTheme.style_racing_button(cancel_button, Color("64748b"), false, 15)
 	CyberTheme.style_racing_button(confirm_button, Color("f59e0b"), true, 15)
 	confirm_button.pressed.connect(_on_confirm_pressed)
 	cancel_button.pressed.connect(_on_cancel_pressed)
+
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_on_cancel_pressed()
+
+
+func set_theme_override(custom_theme: Theme) -> void:
+	if custom_theme != null:
+		theme = custom_theme
 
 
 ## Opens the confirmation modal with custom copy and button label.

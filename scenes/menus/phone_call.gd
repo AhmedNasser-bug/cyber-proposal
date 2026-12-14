@@ -18,6 +18,7 @@ var _call_timer_lbl: Label = null
 
 @onready var ring_card: PanelContainer = %RingCard
 @onready var answer_button: Button = %AnswerButton
+@onready var ring_back_button: Button = %RingBackButton
 @onready var choice_card: PanelContainer = %ChoiceCard
 @onready var easy_button: Button = %EasyButton
 @onready var medium_button: Button = %MediumButton
@@ -33,6 +34,7 @@ func _ready() -> void:
 	ring_card.add_theme_stylebox_override("panel", CyberTheme.create_racing_panel_style(Color("34d399"), 0.95, 0.0))
 	choice_card.add_theme_stylebox_override("panel", CyberTheme.create_racing_panel_style(Color("f59e0b"), 0.95, 0.0))
 	CyberTheme.style_racing_button(answer_button, Color("34d399"), true, 16)
+	CyberTheme.style_racing_button(ring_back_button, Color("64748b"), false, 14)
 	CyberTheme.style_racing_button(easy_button, Color("4ade80"), false, 15)
 	CyberTheme.style_racing_button(medium_button, Color("f59e0b"), true, 15)
 	CyberTheme.style_racing_button(hard_button, Color("fb7185"), false, 15)
@@ -43,6 +45,7 @@ func _ready() -> void:
 	choice_card.visible = false
 
 	answer_button.pressed.connect(_on_answer_pressed)
+	ring_back_button.pressed.connect(func() -> void: SceneRouter.go_to("main_menu"))
 	easy_button.pressed.connect(func() -> void: _pick_difficulty(GameState.Difficulty.EASY))
 	medium_button.pressed.connect(func() -> void: _pick_difficulty(GameState.Difficulty.MEDIUM))
 	hard_button.pressed.connect(func() -> void: _pick_difficulty(GameState.Difficulty.HARD))
@@ -59,10 +62,11 @@ func _build_smartphone_frame() -> void:
 	_phone_frame = _PhoneFrameOverlay.new()
 	_phone_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_phone_frame.visible = false
-	_phone_frame.offset_left = 976.0
-	_phone_frame.offset_top = 204.0
-	_phone_frame.offset_right = 1212.0
-	_phone_frame.offset_bottom = 242.0
+	_phone_frame.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_phone_frame.offset_left = -268.0
+	_phone_frame.offset_top = 74.0
+	_phone_frame.offset_right = -24.0
+	_phone_frame.offset_bottom = 112.0
 	cutscene_box.add_child(_phone_frame)
 	cutscene_box.move_child(_phone_frame, 1)
 
@@ -70,7 +74,7 @@ func _build_smartphone_frame() -> void:
 	_call_timer_lbl.position = Vector2(12, 10)
 	_call_timer_lbl.add_theme_font_size_override("font_size", 12)
 	_call_timer_lbl.add_theme_color_override("font_color", Color("4ade80"))
-	_call_timer_lbl.text = "● CALL  00:00  4G 13%"
+	_call_timer_lbl.text = "● FARAH  00:00   4G  13%"
 	_phone_frame.add_child(_call_timer_lbl)
 
 
@@ -85,7 +89,7 @@ func _process(delta: float) -> void:
 		_call_elapsed += delta
 		if _call_timer_lbl != null:
 			var sec: int = int(_call_elapsed)
-			_call_timer_lbl.text = "● FARAH  00:%02d   4G  13%%" % (sec % 60)
+			_call_timer_lbl.text = "● FARAH  %02d:%02d   4G  13%%" % [sec / 60, sec % 60]
 	if _phone_frame != null:
 		_phone_frame.visible = cutscene_box.visible and (_stage == Stage.INTRO_CHAT or _stage == Stage.REACTION_CHAT)
 

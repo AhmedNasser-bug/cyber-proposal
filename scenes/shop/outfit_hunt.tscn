@@ -17,8 +17,6 @@ mode = 2
 
 [node name="SharedHUD" parent="." instance=ExtResource("2_hud")]
 
-[node name="PauseMenu" parent="." instance=ExtResource("3_pause")]
-
 [node name="ShopUI" type="Control" parent="."]
 unique_name_in_owner = true
 layout_mode = 3
@@ -54,7 +52,7 @@ offset_right = 840.0
 offset_bottom = 84.0
 theme_override_colors/font_color = Color(0.992157, 0.901961, 0.541176, 1)
 theme_override_font_sizes/font_size = 14
-text = "Match the checklist silhouettes among Ammo Adel's cluttered racks & shelves! Click owned items on right to Equip/Swap."
+text = "Match the checklist silhouettes among Ammo Adel's cluttered racks & shelves! Click owned items on right to Equip/Swap or Refund."
 horizontal_alignment = 1
 
 [node name="RightPanel" type="PanelContainer" parent="ShopUI"]
@@ -123,7 +121,7 @@ text = "Sherlock Hint"
 [node name="BackButton" type="Button" parent="ShopUI/RightPanel/Margin/VBox/ButtonsRow"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Café"
+text = "<- Street"
 
 [node name="CheckoutButton" type="Button" parent="ShopUI/RightPanel/Margin/VBox"]
 unique_name_in_owner = true
@@ -131,9 +129,19 @@ custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 text = "Checkout & Propose!"
 
-[node name="ConfirmDialog" parent="ShopUI" instance=ExtResource("4_confirm")]
-unique_name_in_owner = true
+[node name="CutsceneLayer" type="CanvasLayer" parent="."]
+layer = 8
 
-[node name="CutsceneBox" parent="ShopUI" instance=ExtResource("7_cutscene")]
+[node name="CutsceneBox" parent="CutsceneLayer" instance=ExtResource("7_cutscene")]
 unique_name_in_owner = true
 visible = false
+
+[node name="PauseMenu" parent="." instance=ExtResource("3_pause")]
+unique_name_in_owner = true
+context_help_tab = 3
+
+[node name="ModalLayer" type="CanvasLayer" parent="."]
+layer = 14
+
+[node name="ConfirmDialog" parent="ModalLayer" instance=ExtResource("4_confirm")]
+unique_name_in_owner = true

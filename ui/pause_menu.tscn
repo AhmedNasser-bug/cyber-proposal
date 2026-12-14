@@ -1,7 +1,9 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://ui/pause_menu.gd" id="1_pause"]
 [ext_resource type="PackedScene" path="res://ui/confirm_dialog.tscn" id="2_confirm"]
+[ext_resource type="PackedScene" path="res://ui/settings_menu.tscn" id="3_settings"]
+[ext_resource type="PackedScene" path="res://ui/how_to_play_menu.tscn" id="4_help"]
 
 [node name="PauseMenu" type="CanvasLayer"]
 process_mode = 3
@@ -24,7 +26,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.02, 0.04, 0.08, 0.72)
+color = Color(0.02, 0.04, 0.08, 0.74)
 
 [node name="CenterContainer" type="CenterContainer" parent="MenuRoot"]
 layout_mode = 1
@@ -35,7 +37,8 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="PanelContainer" type="PanelContainer" parent="MenuRoot/CenterContainer"]
-custom_minimum_size = Vector2(320, 0)
+unique_name_in_owner = true
+custom_minimum_size = Vector2(390, 0)
 layout_mode = 2
 
 [node name="MarginContainer" type="MarginContainer" parent="MenuRoot/CenterContainer/PanelContainer"]
@@ -47,50 +50,90 @@ theme_override_constants/margin_bottom = 20
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MenuRoot/CenterContainer/PanelContainer/MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="TitleLabel" type="Label" parent="MenuRoot/CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
 layout_mode = 2
+theme_override_colors/font_color = Color(0.988235, 0.827451, 0.301961, 1)
+theme_override_font_sizes/font_size = 24
 text = "PAUSED"
+horizontal_alignment = 1
+
+[node name="RunTelemetryLabel" type="Label" parent="MenuRoot/CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.133333, 0.827451, 0.933333, 1)
+theme_override_font_sizes/font_size = 12
+text = "MODE: MEDIUM  ·  WALLET: 0 EGP"
 horizontal_alignment = 1
 
 [node name="ResumeButton" type="Button" parent="MenuRoot/CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "01 // RESUME"
+
+[node name="HowToPlayButton" type="Button" parent="MenuRoot/CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
-text = "Resume"
+text = "02 // HOW TO PLAY"
+
+[node name="SettingsButton" type="Button" parent="MenuRoot/CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "03 // SETTINGS"
 
 [node name="RestartButton" type="Button" parent="MenuRoot/CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
-text = "Restart"
+text = "04 // RESTART FULL RUN"
+
+[node name="RestartFullRunButton" type="Button" parent="MenuRoot/CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "04B // RESTART FULL RUN"
 
 [node name="MainMenuButton" type="Button" parent="MenuRoot/CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
-text = "Main Menu"
+text = "05 // MAIN MENU"
 
 [node name="ExitButton" type="Button" parent="MenuRoot/CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
-text = "Exit"
+text = "06 // QUIT TO DESKTOP"
 
 [node name="MuteButton" type="Button" parent="MenuRoot/CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
-text = "SFX: ON"
+text = "AUDIO: ON"
 
 [node name="ControlsHint" type="Label" parent="MenuRoot/CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.580392, 0.639216, 0.721569, 1)
 theme_override_font_sizes/font_size = 11
-text = "WASD/Arrows · Mouse · Space · Z Undo · Esc Pause"
+text = "WASD Move · Space Jump · Shift Dash · E Interact · Esc Pause"
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="ConfirmDialog" parent="." instance=ExtResource("2_confirm")]
+[node name="HowToPlayMenu" parent="." instance=ExtResource("4_help")]
+unique_name_in_owner = true
+
+[node name="SettingsMenu" parent="." instance=ExtResource("3_settings")]
+unique_name_in_owner = true
+
+[node name="ConfirmLayer" type="CanvasLayer" parent="."]
+layer = 14
+
+[node name="ConfirmDialog" parent="ConfirmLayer" instance=ExtResource("2_confirm")]
 unique_name_in_owner = true

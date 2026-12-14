@@ -173,6 +173,81 @@ const OUTFIT_CATALOG: Array[Dictionary] = [
 
 const ENDINGS_SAVE_PATH: String = "user://endings.cfg"
 
+const ENDING_ALBUM_META: Array[Dictionary] = [
+	{
+		"key": "lawful_good",
+		"short": "LG",
+		"order_label": "Lawful (Formal)",
+		"moral_label": "Good",
+		"title": "THE GOLDEN GROOM",
+		"hint": "Wear Formal attire & earn >=70% EGP (reach Wave 2+).",
+	},
+	{
+		"key": "lawful_neutral",
+		"short": "LN",
+		"order_label": "Lawful (Formal)",
+		"moral_label": "Neutral",
+		"title": "POLISHED & EARNEST",
+		"hint": "Wear Formal attire & earn 35%-69% EGP (or Cozy mode).",
+	},
+	{
+		"key": "lawful_evil",
+		"short": "LE",
+		"order_label": "Lawful (Formal)",
+		"moral_label": "Evil",
+		"title": "EMPTY-WALLET TAILORING",
+		"hint": "Wear Formal attire with <35% EGP earned.",
+	},
+	{
+		"key": "neutral_good",
+		"short": "NG",
+		"order_label": "Neutral (Smart Casual)",
+		"moral_label": "Good",
+		"title": "WARM & AUTHENTIC",
+		"hint": "Wear Smart Casual attire & earn >=70% EGP (Wave 2+).",
+	},
+	{
+		"key": "neutral_neutral",
+		"short": "NN",
+		"order_label": "Neutral (Smart Casual)",
+		"moral_label": "Neutral",
+		"title": "THE HONEST EFFORT",
+		"hint": "Wear Smart Casual attire & earn 35%-69% EGP.",
+	},
+	{
+		"key": "neutral_evil",
+		"short": "NE",
+		"order_label": "Neutral (Smart Casual)",
+		"moral_label": "Evil",
+		"title": "HALF-BROKE & FLAKY",
+		"hint": "Wear Smart Casual (or bare) with <35% EGP & unspent wallet.",
+	},
+	{
+		"key": "chaotic_good",
+		"short": "CG",
+		"order_label": "Chaotic (Wild)",
+		"moral_label": "Good",
+		"title": "THE LEGEND IN FLIP-FLOPS",
+		"hint": "Wear Wild gear (jersey/shorts/shibshib) & earn >=70% EGP (Wave 2+).",
+	},
+	{
+		"key": "chaotic_neutral",
+		"short": "CN",
+		"order_label": "Chaotic (Wild)",
+		"moral_label": "Neutral",
+		"title": "BOLDLY UNDERDRESSED",
+		"hint": "Wear Wild attire & earn 35%-69% EGP.",
+	},
+	{
+		"key": "chaotic_evil",
+		"short": "CE",
+		"order_label": "Chaotic (Wild)",
+		"moral_label": "Evil",
+		"title": "SALON CATASTROPHE",
+		"hint": "Wear Wild attire (or show up broke with 0 clothes) & <35% EGP.",
+	},
+]
+
 var difficulty: Difficulty = Difficulty.MEDIUM
 var global_time_remaining: float = 270.0
 var overtime_seconds: float = 0.0
@@ -235,6 +310,24 @@ func reset_run(chosen_difficulty: Difficulty = Difficulty.MEDIUM) -> void:
 	egp_earned_changed.emit(total_egp_earned)
 	egp_changed.emit(egp_balance)
 	outfit_changed.emit()
+
+
+func restart_current_run() -> void:
+	reset_run(difficulty)
+
+
+func get_difficulty_short_label() -> String:
+	match difficulty:
+		Difficulty.EASY:
+			return "EASY"
+		Difficulty.MEDIUM:
+			return "MEDIUM"
+		Difficulty.HARD:
+			return "HARD"
+		Difficulty.COZY:
+			return "COZY"
+		_:
+			return "MEDIUM"
 
 
 func is_cozy_mode() -> bool:
@@ -441,6 +534,37 @@ func buy_sweets_box() -> bool:
 	return true
 
 
+func refund_outfit_piece(piece_id: String) -> bool:
+	var remove_idx: int = -1
+	var price: int = 0
+	var slot_name: String = ""
+	for i: int in range(owned_outfit_pieces.size()):
+		if str(owned_outfit_pieces[i].get("id", "")) == piece_id:
+			remove_idx = i
+			price = int(owned_outfit_pieces[i].get("price_egp", 0))
+			slot_name = str(owned_outfit_pieces[i].get("slot", "top"))
+			break
+	if remove_idx < 0:
+		return false
+	owned_outfit_pieces.remove_at(remove_idx)
+	if equipped_slots.get(slot_name, "") == piece_id:
+		equipped_slots.erase(slot_name)
+	egp_balance += price
+	egp_changed.emit(egp_balance)
+	outfit_changed.emit()
+	return true
+
+
+func refund_sweets_box() -> bool:
+	if not has_sweets_box:
+		return false
+	has_sweets_box = false
+	egp_balance += SWEETS_BOX_PRICE
+	egp_changed.emit(egp_balance)
+	outfit_changed.emit()
+	return true
+
+
 func get_egp_percentage() -> float:
 	if is_cozy_mode() or max_possible_egp <= 0:
 		return 100.0
@@ -525,6 +649,13 @@ func record_ending_unlocked(ending_key: String) -> void:
 
 func get_unlocked_ending_count() -> int:
 	return unlocked_endings.size()
+
+
+func reset_unlocked_endings() -> void:
+	unlocked_endings.clear()
+	var cfg := ConfigFile.new()
+	cfg.set_value("endings", "unlocked", unlocked_endings)
+	cfg.save(ENDINGS_SAVE_PATH)
 
 
 func _load_unlocked_endings() -> void:

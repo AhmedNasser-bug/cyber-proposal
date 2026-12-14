@@ -240,13 +240,13 @@ theme_override_constants/margin_bottom = 3
 
 [node name="Row" type="HBoxContainer" parent="RetroHUD/BottomStripPanel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
 [node name="AimModeLabel" type="Label" parent="RetroHUD/BottomStripPanel/Margin/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.133333, 0.827451, 0.933333, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "[AUTO-AIM: ON]"
 
 [node name="ControlsStripLabel" type="Label" parent="RetroHUD/BottomStripPanel/Margin/Row"]
@@ -254,13 +254,31 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 1)
-theme_override_font_sizes/font_size = 13
-text = "WASD MOVE | SPC JUMP | J MELEE | K FIRE | Q BOMB | TAB AIM"
+theme_override_font_sizes/font_size = 12
+text = "WASD | SPC JMP | SHFT DASH | J/LMB | K/RMB | Q BOMB | TAB AIM"
+clip_text = true
+
+[node name="HelpBezelBtn" type="Button" parent="RetroHUD/BottomStripPanel/Margin/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 26)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 12
+text = "[?]"
+
+[node name="PauseBezelBtn" type="Button" parent="RetroHUD/BottomStripPanel/Margin/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 26)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 12
+text = "[Esc] PAUSE"
 
 [node name="ExitBezelBtn" type="Button" parent="RetroHUD/BottomStripPanel/Margin/Row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 26)
+custom_minimum_size = Vector2(120, 26)
 layout_mode = 2
+focus_mode = 0
 theme_override_font_sizes/font_size = 12
 text = "[C] CASH OUT"
 
@@ -338,12 +356,24 @@ theme_override_constants/margin_bottom = 8
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="ForgePromptLabel" type="Label" parent="DraftOverlay/Margin/VBox/ForgePickerPanel/ForgeMargin/ForgeVBox"]
+[node name="ForgeHeaderRow" type="HBoxContainer" parent="DraftOverlay/Margin/VBox/ForgePickerPanel/ForgeMargin/ForgeVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ForgePromptLabel" type="Label" parent="DraftOverlay/Margin/VBox/ForgePickerPanel/ForgeMargin/ForgeVBox/ForgeHeaderRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.28, 0.38, 1)
 theme_override_font_sizes/font_size = 13
 text = "BLOOD FORGE: Select 2 cards to fuse & sacrifice Clothes Wallet EGP!"
+
+[node name="CloseForgeBtn" type="Button" parent="DraftOverlay/Margin/VBox/ForgePickerPanel/ForgeMargin/ForgeVBox/ForgeHeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 26)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "CLOSE FORGE"
 
 [node name="ForgeCardsFlow" type="HFlowContainer" parent="DraftOverlay/Margin/VBox/ForgePickerPanel/ForgeMargin/ForgeVBox"]
 unique_name_in_owner = true
@@ -369,9 +399,15 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "[F] FORGE MERGE (BURN 40 EGP)"
 
-[node name="ConfirmDialog" parent="." instance=ExtResource("4_confirm")]
+[node name="ModalLayer" type="CanvasLayer" parent="."]
+layer = 14
+
+[node name="ConfirmDialog" parent="ModalLayer" instance=ExtResource("4_confirm")]
 unique_name_in_owner = true
-layout_mode = 1
+layout_mode = 3
+anchors_preset = 15
 
 [node name="PauseMenu" parent="." instance=ExtResource("3_pause")]
 unique_name_in_owner = true
+context_help_tab = 2
+is_arcade_scene = true

@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scenes/endings/family_ending.gd" id="1_ending"]
 [ext_resource type="Script" path="res://core/visuals/scene_backdrop_25d.gd" id="2_bg"]
@@ -9,6 +9,9 @@
 [ext_resource type="Texture2D" path="res://assets/art/portraits/portrait_baba.png" id="7_baba"]
 [ext_resource type="Texture2D" path="res://assets/art/portraits/portrait_mama.png" id="8_mama"]
 [ext_resource type="Texture2D" path="res://assets/art/portraits/portrait_farah.png" id="9_farah"]
+[ext_resource type="PackedScene" path="res://ui/pause_menu.tscn" id="10_pause"]
+[ext_resource type="PackedScene" path="res://ui/confirm_dialog.tscn" id="11_confirm"]
+[ext_resource type="PackedScene" path="res://ui/endings_gallery.tscn" id="12_gallery"]
 
 [node name="FamilyEnding" type="Control"]
 layout_mode = 3
@@ -101,120 +104,120 @@ script = ExtResource("4_portrait")
 character = 1
 mirror_x = true
 
-[node name="YoussefCard" type="PanelContainer" parent="SalonStage"]
+[node name="CardsCenter" type="CenterContainer" parent="SalonStage"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 136.0
+offset_bottom = 416.0
+grow_horizontal = 2
+
+[node name="SalonCardsRow" type="HBoxContainer" parent="SalonStage/CardsCenter"]
+layout_mode = 2
+theme_override_constants/separation = 26
+
+[node name="YoussefCard" type="PanelContainer" parent="SalonStage/CardsCenter/SalonCardsRow"]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 104.0
-offset_top = 166.0
-offset_right = 316.0
-offset_bottom = 414.0
+custom_minimum_size = Vector2(212, 248)
+layout_mode = 2
 pivot_offset = Vector2(106, 124)
 
-[node name="VBox" type="VBoxContainer" parent="SalonStage/YoussefCard"]
+[node name="VBox" type="VBoxContainer" parent="SalonStage/CardsCenter/SalonCardsRow/YoussefCard"]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="Tex" type="TextureRect" parent="SalonStage/YoussefCard/VBox"]
+[node name="Tex" type="TextureRect" parent="SalonStage/CardsCenter/SalonCardsRow/YoussefCard/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
 texture = ExtResource("6_youssef")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="NameBg" type="PanelContainer" parent="SalonStage/YoussefCard/VBox"]
+[node name="NameBg" type="PanelContainer" parent="SalonStage/CardsCenter/SalonCardsRow/YoussefCard/VBox"]
 layout_mode = 2
 
-[node name="NameTag" type="Label" parent="SalonStage/YoussefCard/VBox/NameBg"]
+[node name="NameTag" type="Label" parent="SalonStage/CardsCenter/SalonCardsRow/YoussefCard/VBox/NameBg"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.988235, 0.827451, 0.301961, 1)
 theme_override_font_sizes/font_size = 13
 text = "YOUSSEF"
 horizontal_alignment = 1
 
-[node name="BabaCard" type="PanelContainer" parent="SalonStage"]
+[node name="BabaCard" type="PanelContainer" parent="SalonStage/CardsCenter/SalonCardsRow"]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 418.0
-offset_top = 140.0
-offset_right = 630.0
-offset_bottom = 388.0
+custom_minimum_size = Vector2(212, 248)
+layout_mode = 2
 pivot_offset = Vector2(106, 124)
 
-[node name="VBox" type="VBoxContainer" parent="SalonStage/BabaCard"]
+[node name="VBox" type="VBoxContainer" parent="SalonStage/CardsCenter/SalonCardsRow/BabaCard"]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="Tex" type="TextureRect" parent="SalonStage/BabaCard/VBox"]
+[node name="Tex" type="TextureRect" parent="SalonStage/CardsCenter/SalonCardsRow/BabaCard/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
 texture = ExtResource("7_baba")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="NameBg" type="PanelContainer" parent="SalonStage/BabaCard/VBox"]
+[node name="NameBg" type="PanelContainer" parent="SalonStage/CardsCenter/SalonCardsRow/BabaCard/VBox"]
 layout_mode = 2
 
-[node name="NameTag" type="Label" parent="SalonStage/BabaCard/VBox/NameBg"]
+[node name="NameTag" type="Label" parent="SalonStage/CardsCenter/SalonCardsRow/BabaCard/VBox/NameBg"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.988235, 0.827451, 0.301961, 1)
 theme_override_font_sizes/font_size = 13
 text = "BABA"
 horizontal_alignment = 1
 
-[node name="MamaCard" type="PanelContainer" parent="SalonStage"]
+[node name="MamaCard" type="PanelContainer" parent="SalonStage/CardsCenter/SalonCardsRow"]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 648.0
-offset_top = 140.0
-offset_right = 860.0
-offset_bottom = 388.0
+custom_minimum_size = Vector2(212, 248)
+layout_mode = 2
 pivot_offset = Vector2(106, 124)
 
-[node name="VBox" type="VBoxContainer" parent="SalonStage/MamaCard"]
+[node name="VBox" type="VBoxContainer" parent="SalonStage/CardsCenter/SalonCardsRow/MamaCard"]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="Tex" type="TextureRect" parent="SalonStage/MamaCard/VBox"]
+[node name="Tex" type="TextureRect" parent="SalonStage/CardsCenter/SalonCardsRow/MamaCard/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
 texture = ExtResource("8_mama")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="NameBg" type="PanelContainer" parent="SalonStage/MamaCard/VBox"]
+[node name="NameBg" type="PanelContainer" parent="SalonStage/CardsCenter/SalonCardsRow/MamaCard/VBox"]
 layout_mode = 2
 
-[node name="NameTag" type="Label" parent="SalonStage/MamaCard/VBox/NameBg"]
+[node name="NameTag" type="Label" parent="SalonStage/CardsCenter/SalonCardsRow/MamaCard/VBox/NameBg"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.203922, 0.827451, 0.6, 1)
 theme_override_font_sizes/font_size = 13
 text = "MAMA"
 horizontal_alignment = 1
 
-[node name="FarahCard" type="PanelContainer" parent="SalonStage"]
+[node name="FarahCard" type="PanelContainer" parent="SalonStage/CardsCenter/SalonCardsRow"]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 964.0
-offset_top = 166.0
-offset_right = 1176.0
-offset_bottom = 414.0
+custom_minimum_size = Vector2(212, 248)
+layout_mode = 2
 pivot_offset = Vector2(106, 124)
 
-[node name="VBox" type="VBoxContainer" parent="SalonStage/FarahCard"]
+[node name="VBox" type="VBoxContainer" parent="SalonStage/CardsCenter/SalonCardsRow/FarahCard"]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="Tex" type="TextureRect" parent="SalonStage/FarahCard/VBox"]
+[node name="Tex" type="TextureRect" parent="SalonStage/CardsCenter/SalonCardsRow/FarahCard/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
 texture = ExtResource("9_farah")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="NameBg" type="PanelContainer" parent="SalonStage/FarahCard/VBox"]
+[node name="NameBg" type="PanelContainer" parent="SalonStage/CardsCenter/SalonCardsRow/FarahCard/VBox"]
 layout_mode = 2
 
-[node name="NameTag" type="Label" parent="SalonStage/FarahCard/VBox/NameBg"]
+[node name="NameTag" type="Label" parent="SalonStage/CardsCenter/SalonCardsRow/FarahCard/VBox/NameBg"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.219608, 0.741176, 0.972549, 1)
 theme_override_font_sizes/font_size = 13
@@ -226,13 +229,13 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 456.0
+offset_top = 440.0
 grow_horizontal = 2
 grow_vertical = 2
 
 [node name="SummaryCard" type="PanelContainer" parent="CenterContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(740, 0)
+custom_minimum_size = Vector2(880, 0)
 layout_mode = 2
 
 [node name="Margin" type="MarginContainer" parent="CenterContainer/SummaryCard"]
@@ -275,7 +278,7 @@ autowrap_mode = 3
 
 [node name="ActionRow" type="HBoxContainer" parent="CenterContainer/SummaryCard/Margin/VBoxContainer"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="PlayAgainButton" type="Button" parent="CenterContainer/SummaryCard/Margin/VBoxContainer/ActionRow"]
 unique_name_in_owner = true
@@ -291,6 +294,35 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "02 // MAIN MENU"
 
-[node name="CutsceneBox" parent="." instance=ExtResource("3_cutscene")]
+[node name="AlbumButton" type="Button" parent="CenterContainer/SummaryCard/Margin/VBoxContainer/ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "03 // VERDICT ALBUM"
+
+[node name="QuitButton" type="Button" parent="CenterContainer/SummaryCard/Margin/VBoxContainer/ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 44)
+layout_mode = 2
+text = "04 // QUIT"
+
+[node name="CutsceneLayer" type="CanvasLayer" parent="."]
+layer = 8
+
+[node name="CutsceneBox" parent="CutsceneLayer" instance=ExtResource("3_cutscene")]
 unique_name_in_owner = true
 visible = false
+
+[node name="EndingsGallery" parent="." instance=ExtResource("12_gallery")]
+unique_name_in_owner = true
+
+[node name="PauseMenu" parent="." instance=ExtResource("10_pause")]
+unique_name_in_owner = true
+context_help_tab = 0
+
+[node name="ModalLayer" type="CanvasLayer" parent="."]
+layer = 14
+
+[node name="ConfirmDialog" parent="ModalLayer" instance=ExtResource("11_confirm")]
+unique_name_in_owner = true

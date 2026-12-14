@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scenes/menus/main_menu.gd" id="1_menu"]
 [ext_resource type="Texture2D" path="res://assets/art/menu_sunlit_cairo.png" id="2_sunlit"]
@@ -6,6 +6,9 @@
 [ext_resource type="Shader" path="res://assets/shaders/lofi_crt_dither.gdshader" id="4_shader"]
 [ext_resource type="PackedScene" path="res://ui/confirm_dialog.tscn" id="5_confirm"]
 [ext_resource type="Texture2D" path="res://assets/art/logo_cyber_proposal.png" id="6_logo"]
+[ext_resource type="PackedScene" path="res://ui/settings_menu.tscn" id="7_settings"]
+[ext_resource type="PackedScene" path="res://ui/how_to_play_menu.tscn" id="8_help"]
+[ext_resource type="PackedScene" path="res://ui/endings_gallery.tscn" id="9_gallery"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
 shader = ExtResource("4_shader")
@@ -46,21 +49,23 @@ stretch_mode = 6
 [node name="SunlitCard" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
+anchor_bottom = 1.0
 offset_left = 44.0
-offset_top = 48.0
-offset_right = 516.0
-offset_bottom = 668.0
+offset_top = 34.0
+offset_right = 524.0
+offset_bottom = -34.0
+grow_vertical = 2
 
 [node name="Margin" type="MarginContainer" parent="SunlitCard"]
 layout_mode = 2
-theme_override_constants/margin_left = 28
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 28
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_left = 26
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 26
+theme_override_constants/margin_bottom = 20
 
 [node name="VBox" type="VBoxContainer" parent="SunlitCard/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 
 [node name="BrandRow" type="HBoxContainer" parent="SunlitCard/Margin/VBox"]
 layout_mode = 2
@@ -68,7 +73,7 @@ theme_override_constants/separation = 14
 
 [node name="LogoEmblem" type="TextureRect" parent="SunlitCard/Margin/VBox/BrandRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(104, 104)
+custom_minimum_size = Vector2(92, 92)
 layout_mode = 2
 texture = ExtResource("6_logo")
 expand_mode = 1
@@ -88,7 +93,7 @@ text = "CAIRO STREET // EL-SA3ADA"
 [node name="TitleLabel" type="Label" parent="SunlitCard/Margin/VBox/BrandRow/TitleStack"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 36
+theme_override_font_sizes/font_size = 34
 text = "CYBER
 PROPOSAL"
 
@@ -101,30 +106,74 @@ autowrap_mode = 3
 [node name="AlbumBadgeLabel" type="Label" parent="SunlitCard/Margin/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "SALON VERDICTS // 0 OF 9"
+text = "SALON VERDICTS // 0 OF 9 UNLOCKED"
 
 [node name="Spacer" type="Control" parent="SunlitCard/Margin/VBox"]
-custom_minimum_size = Vector2(0, 18)
+custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
 size_flags_vertical = 3
 
 [node name="PlayButton" type="Button" parent="SunlitCard/Margin/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 58)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 text = "01 // START PROPOSAL RUN"
 
 [node name="CozyButton" type="Button" parent="SunlitCard/Margin/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-text = "02 // COZY ENDLESS ARCADE"
+text = "02 // COZY ENDLESS ARCADE · NO CLOCK"
+
+[node name="HowToPlayButton" type="Button" parent="SunlitCard/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "03 // HOW TO PLAY"
+
+[node name="SettingsButton" type="Button" parent="SunlitCard/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "04 // SETTINGS"
+
+[node name="VerdictsButton" type="Button" parent="SunlitCard/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "05 // SALON VERDICTS (0 / 9)"
 
 [node name="ExitButton" type="Button" parent="SunlitCard/Margin/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
-text = "03 // QUIT TO DESKTOP"
+text = "06 // QUIT TO DESKTOP"
+
+[node name="FooterBar" type="HBoxContainer" parent="SunlitCard/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="QuickMuteButton" type="Button" parent="SunlitCard/Margin/VBox/FooterBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(124, 28)
+layout_mode = 2
+text = "AUDIO: ON"
+
+[node name="QuickFlashButton" type="Button" parent="SunlitCard/Margin/VBox/FooterBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(144, 28)
+layout_mode = 2
+text = "FLASHES: ON"
+
+[node name="VersionLabel" type="Label" parent="SunlitCard/Margin/VBox/FooterBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.580392, 0.639216, 0.721569, 1)
+theme_override_font_sizes/font_size = 11
+text = "v2.1.0"
+horizontal_alignment = 2
+vertical_alignment = 1
 
 [node name="HorrorFlashLayer" type="Control" parent="."]
 unique_name_in_owner = true
@@ -188,6 +237,17 @@ theme_override_font_sizes/font_size = 20
 text = "SHATTER THE TOWERS  ·  BURN CLOTHES EGP  ·  DO NOT CHECK THE CLOCK"
 horizontal_alignment = 1
 
-[node name="ConfirmDialog" parent="." instance=ExtResource("5_confirm")]
+[node name="HowToPlayMenu" parent="." instance=ExtResource("8_help")]
 unique_name_in_owner = true
-layout_mode = 1
+
+[node name="SettingsMenu" parent="." instance=ExtResource("7_settings")]
+unique_name_in_owner = true
+
+[node name="EndingsGallery" parent="." instance=ExtResource("9_gallery")]
+unique_name_in_owner = true
+
+[node name="ModalLayer" type="CanvasLayer" parent="."]
+layer = 14
+
+[node name="ConfirmDialog" parent="ModalLayer" instance=ExtResource("5_confirm")]
+unique_name_in_owner = true

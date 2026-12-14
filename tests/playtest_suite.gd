@@ -30,12 +30,13 @@ func _run_all() -> void:
 	_test_card_system_caps_and_forge()
 	await _test_arcade_streaming_combat_and_bosses()
 	await _test_outfit_hunt_and_overtime_ending()
+	await _test_menu_usability_and_settings()
 
-	if _failures.is_empty() and _suites_passed == 6:
-		print("ALL PLAYTEST CHECKS PASSED (6/6 suites)")
+	if _failures.is_empty() and _suites_passed == 7:
+		print("ALL PLAYTEST CHECKS PASSED (7/7 suites)")
 		quit(0)
 	else:
-		print("PLAYTEST FAILURES: ", _failures.size(), " | SUITES PASSED: ", _suites_passed, "/6")
+		print("PLAYTEST FAILURES: ", _failures.size(), " | SUITES PASSED: ", _suites_passed, "/7")
 		for f: String in _failures:
 			print("  - ", f)
 		quit(1)
@@ -246,4 +247,91 @@ func _test_outfit_hunt_and_overtime_ending() -> void:
 	await process_frame
 
 	print("Suite 6 OK: OutfitHunt & FamilyEnding Overtime / Merge-Burn Integration")
+	_suites_passed += 1
+
+
+func _test_menu_usability_and_settings() -> void:
+	# 1. SettingsManager persistence, defaults, and jump key conflict fix
+	var sm: Node = root.get_node_or_null("SettingsManager")
+	_assert_true(sm != null, "SettingsManager autoload missing")
+	if sm != null:
+		sm.reset_to_defaults(false)
+		sm.reduce_flashes = true
+		sm.relaxed_draft_timer = true
+		sm.master_volume = 0.42
+		sm.save_settings()
+		sm.master_volume = 0.99
+		sm.load_settings()
+		_assert_true(sm.reduce_flashes and sm.relaxed_draft_timer, "SettingsManager failed to persist accessibility flags")
+		_assert_true(absf(sm.master_volume - 0.42) < 0.01, "SettingsManager failed to persist master_volume")
+		sm.reset_to_defaults(true)
+
+	var jump_has_w: bool = false
+	for ev: InputEvent in InputMap.action_get_events("jump"):
+		if ev is InputEventKey and int((ev as InputEventKey).physical_keycode) == KEY_W:
+			jump_has_w = true
+	_assert_true(not jump_has_w, "jump action must not bind KEY_W (conflicts with 3D forward movement)")
+
+	# 2. SettingsMenu, HowToPlayMenu, EndingsGallery instantiate & open/close cleanly
+	for overlay_path: String in ["res://ui/settings_menu.tscn", "res://ui/how_to_play_menu.tscn", "res://ui/endings_gallery.tscn"]:
+		var packed: PackedScene = load(overlay_path) as PackedScene
+		_assert_true(packed != null, "Failed to load %s" % overlay_path)
+		var inst: Node = packed.instantiate()
+		root.add_child(inst)
+		await process_frame
+		inst.open()
+		_assert_true(inst.is_open(), "%s failed to open" % overlay_path)
+		inst.close()
+		_assert_true(not inst.is_open(), "%s failed to close" % overlay_path)
+		inst.queue_free()
+		await process_frame
+
+	# 3. PauseMenu coverage across all gameplay/call/ending scenes & no stale Z Undo hint
+	for scene_path: String in [
+		"res://scenes/menus/phone_call.tscn",
+		"res://scenes/overworld/cairo_street_3d.tscn",
+		"res://scenes/arcade/cafe_arcade.tscn",
+		"res://scenes/shop/outfit_hunt.tscn",
+		"res://scenes/endings/family_ending.tscn",
+	]:
+		var sc_packed: PackedScene = load(scene_path) as PackedScene
+		var sc: Node = sc_packed.instantiate()
+		root.add_child(sc)
+		await process_frame
+		var pm: Node = sc.get_node_or_null("PauseMenu")
+		_assert_true(pm != null, "%s must include PauseMenu" % scene_path)
+		if pm != null:
+			_assert_true(not ("Z Undo" in pm.controls_hint.text), "%s PauseMenu still has stale Z Undo hint" % scene_path)
+			if scene_path.ends_with("cafe_arcade.tscn"):
+				_assert_true(pm.menu_root.theme == sc._retro_theme, "CafeArcade must apply _retro_theme to PauseMenu menu_root")
+		sc.queue_free()
+		await process_frame
+
+	# 4. CafeArcade Cash-Out modal preserves staged orbs on Cancel and displays Wipe Summary on defeat
+	var gs: Node = root.get_node("GameState")
+	gs.reset_run(gs.Difficulty.MEDIUM)
+	var arc_packed: PackedScene = load("res://scenes/arcade/cafe_arcade.tscn") as PackedScene
+	var arc: Node = arc_packed.instantiate()
+	root.add_child(arc)
+	await process_frame
+	arc.player.collect_staged_orb(25)
+	arc._request_leave_arcade()
+	_assert_true(arc.confirm_dialog.visible and arc.player.staged_orbs.size() == 1, "Opening Cash-Out modal must NOT drain staged orbs before confirm")
+	arc.confirm_dialog._on_cancel_pressed()
+	_assert_true(not arc.confirm_dialog.visible and arc.player.staged_orbs.size() == 1, "Canceling Cash-Out modal must preserve staged orbs")
+	arc.run_pot_egp = 100
+	arc._on_player_wiped(25)
+	_assert_true(arc._wipe_overlay_visible and arc._wipe_layer.visible, "Player wipe must show Wipe Summary overlay instead of silently changing scenes")
+	_assert_true(gs.egp_balance == 45, "Player wipe must salvage 45% of Run Pot EGP")
+	arc.queue_free()
+	await process_frame
+
+	# 5. GameState outfit refund restores wallet balance without inflating total_egp_earned
+	gs.reset_run(gs.Difficulty.MEDIUM)
+	gs.deposit_arcade_pot(200)
+	_assert_true(gs.buy_outfit_piece("formal_suit"), "Should buy formal_suit")
+	_assert_true(gs.egp_balance == 10 and gs.refund_outfit_piece("formal_suit"), "Should refund formal_suit cleanly")
+	_assert_true(gs.egp_balance == 200 and not gs.has_outfit_piece("formal_suit"), "Refund must restore 190 EGP and remove ownership")
+
+	print("Suite 7 OK: Settings Persistence, Menu Overlays, Pause Coverage, Orb Safety & Wipe Summary")
 	_suites_passed += 1

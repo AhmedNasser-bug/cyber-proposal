@@ -97,6 +97,7 @@ func _ready() -> void:
 	checkout_button.pressed.connect(_on_checkout_pressed)
 	back_button.pressed.connect(func() -> void: SceneRouter.go_to("overworld_3d"))
 	confirm_dialog.confirmed.connect(_on_checkout_confirmed)
+	confirm_dialog.cancelled.connect(func() -> void: checkout_button.grab_focus())
 
 	if not GameState.shop_intro_seen:
 		GameState.shop_intro_seen = true
@@ -104,6 +105,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if get_tree().paused:
+		return
 	if not cutscene_box.visible and not confirm_dialog.visible:
 		GameState.tick_global_clock(delta * 0.5)
 
@@ -188,6 +191,10 @@ func _build_silhouette_panel() -> void:
 
 	for item: Dictionary in all_items:
 		var item_id: String = str(item["id"])
+		var price_val: int = int(item["price_egp"])
+		var item_name_str: String = str(item["name"])
+		var style_tag: String = _style_hint_tag(int(item.get("style", -1)))
+
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
 
@@ -203,8 +210,6 @@ func _build_silhouette_panel() -> void:
 		name_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		name_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_btn.add_theme_font_size_override("font_size", 12)
-		# Genuine Recognition over Recall: match by silhouette shape until found!
-		var style_tag: String = _style_hint_tag(int(item.get("style", -1)))
 		name_btn.text = "??? · %s" % style_tag
 		name_btn.pressed.connect(func() -> void:
 			if item_id != "sweets_box" and GameState.has_outfit_piece(item_id):
@@ -212,12 +217,24 @@ func _build_silhouette_panel() -> void:
 				SfxSynth.play("ui_click", 1.1, -8.0)
 				_refresh_ui()
 		)
+		var hover_cb := func() -> void: _on_panel_row_focus(item_id, item_name_str, style_tag, price_val)
+		name_btn.mouse_entered.connect(hover_cb)
+		name_btn.focus_entered.connect(hover_cb)
 		row.add_child(name_btn)
 
 		var price_lbl := Label.new()
 		price_lbl.add_theme_font_size_override("font_size", 12)
-		price_lbl.text = "%d EGP" % int(item["price_egp"])
+		price_lbl.text = "%d EGP" % price_val
 		row.add_child(price_lbl)
+
+		var refund_btn := Button.new()
+		refund_btn.text = "↩"
+		refund_btn.tooltip_text = "Refund item (+%d EGP)" % price_val
+		refund_btn.custom_minimum_size = Vector2(28, 24)
+		refund_btn.visible = false
+		CyberTheme.style_pill_button(refund_btn, Color("fb7185"), 11)
+		refund_btn.pressed.connect(func() -> void: _on_refund_clicked(item_id, item_name_str, price_val))
+		row.add_child(refund_btn)
 
 		item_list.add_child(row)
 		_panel_rows[item_id] = {
@@ -225,10 +242,30 @@ func _build_silhouette_panel() -> void:
 			"sil": sil,
 			"name": name_btn,
 			"price": price_lbl,
-			"price_egp": int(item["price_egp"]),
-			"item_name": str(item["name"]),
+			"refund": refund_btn,
+			"price_egp": price_val,
+			"item_name": item_name_str,
 			"style_tag": style_tag,
 		}
+
+
+func _on_panel_row_focus(item_id: String, item_name: String, style_tag: String, price: int) -> void:
+	var owned: bool = GameState.has_sweets_box if item_id == "sweets_box" else GameState.has_outfit_piece(item_id)
+	if owned:
+		if item_id == "sweets_box":
+			_popup_label.text = "%s (Owned · Click [↩] to refund +%d EGP)" % [item_name, price]
+		else:
+			_popup_label.text = "%s (%s · Click to Equip/Unequip or [↩] to refund +%d EGP)" % [item_name, style_tag, price]
+	else:
+		_popup_label.text = "%s Item (%d EGP) — Match this silhouette in the shop!" % [style_tag, price]
+
+
+func _on_refund_clicked(item_id: String, item_name: String, price: int) -> void:
+	var ok: bool = GameState.refund_sweets_box() if item_id == "sweets_box" else GameState.refund_outfit_piece(item_id)
+	if ok:
+		SfxSynth.play("ui_click", 0.9, -7.0)
+		_popup_label.text = "Ammo Adel: \"Returned %s — here's your +%d EGP back!\"" % [item_name, price]
+		_refresh_ui()
 
 
 func _style_hint_tag(style_val: int) -> String:
@@ -322,9 +359,12 @@ func _refresh_ui() -> void:
 		var name_btn: Button = info["name"]
 		var price_lbl: Label = info["price"]
 		var sil: SilhouetteIcon = info["sil"]
+		var refund_btn: Button = info["refund"]
 
 		if _scene_buttons.has(item_id):
 			_scene_buttons[item_id].visible = not owned
+		if refund_btn != null:
+			refund_btn.visible = owned
 
 		if owned:
 			row.modulate = Color("6ee7b7") if equipped else Color("cbd5e1")

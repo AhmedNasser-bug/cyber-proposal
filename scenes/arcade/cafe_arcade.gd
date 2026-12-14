@@ -8,6 +8,12 @@ const FAST_DRAFT_DURATION: float = 8.0
 const VIEW_W: float = 600.0
 const VIEW_H: float = 322.0
 
+enum PendingModal {
+	NONE,
+	CASH_OUT,
+	FORGE_CONFIRM,
+}
+
 @onready var crt_frame: PanelContainer = %CRTFrame
 @onready var viewport_container: SubViewportContainer = %ArcadeViewportContainer
 @onready var arcade_viewport: SubViewport = %ArcadeViewport
@@ -26,6 +32,9 @@ const VIEW_H: float = 322.0
 @onready var pager_label: Label = %PagerLabel
 @onready var bottom_strip_panel: PanelContainer = %BottomStripPanel
 @onready var aim_mode_label: Label = %AimModeLabel
+@onready var controls_strip_label: Label = %ControlsStripLabel
+@onready var help_bezel_btn: Button = %HelpBezelBtn
+@onready var pause_bezel_btn: Button = %PauseBezelBtn
 @onready var exit_bezel_btn: Button = %ExitBezelBtn
 
 @onready var draft_overlay: PanelContainer = %DraftOverlay
@@ -35,11 +44,12 @@ const VIEW_H: float = 322.0
 @onready var draft_cards_row: HBoxContainer = %DraftCardsRow
 @onready var forge_picker_panel: PanelContainer = %ForgePickerPanel
 @onready var forge_prompt_label: Label = %ForgePromptLabel
+@onready var close_forge_btn: Button = %CloseForgeBtn
 @onready var forge_cards_flow: HFlowContainer = %ForgeCardsFlow
 @onready var cash_out_button: Button = %CashOutButton
 @onready var forge_button: Button = %ForgeButton
 @onready var confirm_dialog: ConfirmDialog = %ConfirmDialog
-@onready var pause_menu: Node = %PauseMenu
+@onready var pause_menu: PauseMenu = %PauseMenu
 
 var card_system: CardSystem = CardSystem.new()
 var arena: ArenaGenerator = null
@@ -58,6 +68,8 @@ var draft_active: bool = false
 var draft_timer: float = 0.0
 var _draft_options: Array[Dictionary] = []
 var _forge_selected_indices: Array[int] = []
+var _pending_modal: PendingModal = PendingModal.NONE
+var _pending_forge_pair: Array[int] = []
 var _hitstop: float = 0.0
 var _shake_amp: float = 0.0
 var _glitch_pulse: float = 0.0
@@ -65,12 +77,18 @@ var _crt_mat: ShaderMaterial = null
 var _pager_timer: float = 0.0
 var _retro_theme: Theme = null
 
+var _wipe_overlay_visible: bool = false
+var _wipe_layer: CanvasLayer = null
+var _wipe_root: Control = null
+var _wipe_stats_label: Label = null
+var _wipe_retry_btn: Button = null
+var _wipe_exit_btn: Button = null
+
 
 func _ready() -> void:
 	_crt_mat = viewport_container.material as ShaderMaterial
 	_retro_theme = _build_retro_arcade_theme()
 
-	# Physical outer arcade cabinet bezel decorations (marquee, power LED, coin return, rivets)
 	_bezel_decor = _ArcadeCabinetDecor.new()
 	_bezel_decor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bezel_decor.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -87,6 +105,7 @@ func _ready() -> void:
 	crt_frame.add_theme_stylebox_override("panel", tube_sb)
 
 	_apply_retro_ui_styling()
+	_build_wipe_summary_overlay()
 
 	GameState.current_zone_label = "The Café Arcade · Wave 1"
 	GameState.egp_changed.connect(_on_wallet_changed)
@@ -94,14 +113,25 @@ func _ready() -> void:
 	GameState.global_deadline_reached.connect(_on_deadline_pager)
 	GameState.overtime_tier_changed.connect(_on_overtime_tier_pager)
 
+	var sm: Node = _settings()
+	if sm != null and sm.has_signal("settings_changed"):
+		sm.settings_changed.connect(_apply_settings_live)
+
 	_build_arcade_world()
 	_connect_signals()
+	_apply_settings_live()
 	_start_wave(1)
 	_refresh_retro_hud()
 
 
+func _exit_tree() -> void:
+	var sm: Node = _settings()
+	if sm != null and sm.has_signal("settings_changed") and sm.settings_changed.is_connected(_apply_settings_live):
+		sm.settings_changed.disconnect(_apply_settings_live)
+
+
 func _build_retro_arcade_theme() -> Theme:
-	var t := Theme.new()
+	var t: Theme = CyberTheme.get_theme().duplicate(true) as Theme
 	var mono: Font = CyberTheme.get_mono_font()
 	var display: Font = CyberTheme.get_display_font()
 	if mono != null:
@@ -110,7 +140,6 @@ func _build_retro_arcade_theme() -> Theme:
 		t.default_font = display
 	t.default_font_size = 15
 
-	# Crisp sharp 0px dark-fantasy CRT pixel panel
 	var panel_sb := StyleBoxFlat.new()
 	panel_sb.bg_color = Color(0.02, 0.02, 0.032, 0.94)
 	panel_sb.border_color = Color("ff551a")
@@ -165,9 +194,9 @@ func _apply_retro_ui_styling() -> void:
 	retro_hud.theme = _retro_theme
 	draft_overlay.theme = _retro_theme
 	forge_picker_panel.theme = _retro_theme
-	confirm_dialog.theme = _retro_theme
-	if pause_menu is Control:
-		(pause_menu as Control).theme = _retro_theme
+	confirm_dialog.set_theme_override(_retro_theme)
+	if pause_menu != null:
+		pause_menu.apply_theme_override(_retro_theme)
 
 	var hud_box := StyleBoxFlat.new()
 	hud_box.bg_color = Color(0.02, 0.02, 0.03, 0.86)
@@ -244,9 +273,98 @@ func _connect_signals() -> void:
 
 	boss.boss_defeated.connect(_on_boss_defeated)
 
-	cash_out_button.pressed.connect(_on_cash_out_pressed)
+	cash_out_button.pressed.connect(_request_leave_arcade)
 	forge_button.pressed.connect(_on_forge_button_pressed)
+	close_forge_btn.pressed.connect(_on_close_forge_pressed)
 	exit_bezel_btn.pressed.connect(_request_leave_arcade)
+	pause_bezel_btn.pressed.connect(func() -> void: pause_menu.toggle_pause())
+	help_bezel_btn.pressed.connect(func() -> void: pause_menu.open_how_to_play(2))
+
+	confirm_dialog.confirmed.connect(_on_confirm_dialog_accepted)
+	confirm_dialog.cancelled.connect(_on_confirm_dialog_cancelled)
+
+	var sm: Node = _settings()
+	if sm != null and player != null:
+		player.auto_aim_enabled = bool(sm.get("auto_aim_default"))
+		aim_mode_label.text = "[AUTO-AIM: ON]" if player.auto_aim_enabled else "[AIM: MANUAL]"
+
+
+func _build_wipe_summary_overlay() -> void:
+	_wipe_layer = CanvasLayer.new()
+	_wipe_layer.name = "WipeSummaryLayer"
+	_wipe_layer.layer = 9
+	_wipe_layer.visible = false
+	add_child(_wipe_layer)
+
+	_wipe_root = Control.new()
+	_wipe_root.theme = _retro_theme
+	_wipe_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_wipe_layer.add_child(_wipe_root)
+
+	var bg := ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.02, 0.01, 0.02, 0.84)
+	_wipe_root.add_child(bg)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_wipe_root.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(560, 0)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.04, 0.02, 0.03, 0.96)
+	sb.border_color = Color("ff2e63")
+	sb.border_width_left = 6
+	sb.border_width_top = 2
+	sb.border_width_right = 2
+	sb.border_width_bottom = 2
+	sb.set_content_margin_all(24)
+	panel.add_theme_stylebox_override("panel", sb)
+	center.add_child(panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 14)
+	panel.add_child(vbox)
+
+	var hdr := Label.new()
+	hdr.text = "// SIGNAL LOST — ARCADE WIPEOUT"
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hdr.add_theme_color_override("font_color", Color("ff2e63"))
+	hdr.add_theme_font_size_override("font_size", 24)
+	vbox.add_child(hdr)
+
+	_wipe_stats_label = Label.new()
+	_wipe_stats_label.text = "..."
+	_wipe_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_wipe_stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_wipe_stats_label.add_theme_color_override("font_color", Color("f8fafc"))
+	_wipe_stats_label.add_theme_font_size_override("font_size", 15)
+	vbox.add_child(_wipe_stats_label)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 12)
+	vbox.add_child(btn_row)
+
+	_wipe_retry_btn = Button.new()
+	_wipe_retry_btn.text = "[R] RETRY ARCADE"
+	_wipe_retry_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_wipe_retry_btn.custom_minimum_size = Vector2(0, 44)
+	_wipe_retry_btn.pressed.connect(func() -> void:
+		SfxSynth.play("ui_confirm")
+		SceneRouter.reload_current()
+	)
+	btn_row.add_child(_wipe_retry_btn)
+
+	_wipe_exit_btn = Button.new()
+	_wipe_exit_btn.text = "[E] RETURN TO CAFÉ"
+	_wipe_exit_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_wipe_exit_btn.custom_minimum_size = Vector2(0, 44)
+	_wipe_exit_btn.pressed.connect(func() -> void:
+		SfxSynth.play("ui_click")
+		SceneRouter.go_to("overworld_3d")
+	)
+	btn_row.add_child(_wipe_exit_btn)
 
 
 func _start_wave(wave_num: int) -> void:
@@ -270,7 +388,7 @@ func _start_wave(wave_num: int) -> void:
 		boss_name_label.text = "[!] BOSS: %s" % MathArtBosses.BOSS_NAMES[boss_idx]
 		boss_hp_bar.value = 100.0
 		SfxSynth.play("boss_warn", 1.0, -6.0)
-		_glitch_pulse = 0.22
+		_trigger_glitch(0.22)
 	else:
 		if boss.active:
 			boss.dismiss_boss()
@@ -281,7 +399,7 @@ func _start_wave(wave_num: int) -> void:
 
 
 func _process(delta: float) -> void:
-	if get_tree().paused or confirm_dialog.visible:
+	if get_tree().paused or confirm_dialog.visible or _wipe_overlay_visible:
 		return
 
 	if not GameState.is_cozy_mode():
@@ -294,23 +412,30 @@ func _process(delta: float) -> void:
 
 	if _crt_mat != null:
 		_glitch_pulse = maxf(0.0, _glitch_pulse - delta)
-		_crt_mat.set_shader_parameter("glitch_intensity", 0.02 + _glitch_pulse * 0.95)
+		var base_glitch: float = 0.0 if _is_reduce_flashes() or not _is_crt_enabled() else 0.02
+		var pulse_amp: float = 0.0 if _is_reduce_flashes() else _glitch_pulse * 0.95
+		_crt_mat.set_shader_parameter("glitch_intensity", base_glitch + pulse_amp)
 
 	if _bezel_decor != null:
 		_bezel_decor.advance(delta, run_pot_egp, current_wave)
 
 	if draft_active:
-		draft_timer -= delta
-		draft_timer_label.text = "PICK IN %.1fs" % maxf(0.0, draft_timer)
-		if draft_timer <= 0.0 and not _draft_options.is_empty():
-			_pick_draft_card(_draft_options[0])
+		var relaxed: bool = GameState.is_cozy_mode() or _is_relaxed_draft()
+		if relaxed:
+			draft_timer_label.text = "RELAXED · PICK ANYTIME"
+		elif forge_picker_panel.visible:
+			draft_timer_label.text = "FORGE OPEN (PAUSED)"
+		else:
+			draft_timer -= delta
+			draft_timer_label.text = "PICK IN %.1fs" % maxf(0.0, draft_timer)
+			if draft_timer <= 0.0 and not _draft_options.is_empty():
+				_pick_draft_card(_draft_options[0])
 		return
 
 	if _hitstop > 0.0:
 		_hitstop -= delta
 		return
 
-	# Mouse coords mapped into 640x360 SubViewport world coordinates (optional manual override)
 	var vc_rect: Rect2 = viewport_container.get_global_rect()
 	if vc_rect.size.x > 1.0 and vc_rect.size.y > 1.0:
 		var local_mouse: Vector2 = get_viewport().get_mouse_position() - vc_rect.position
@@ -319,15 +444,14 @@ func _process(delta: float) -> void:
 		var world_mouse: Vector2 = camera_2d.position - Vector2(VIEW_W * 0.5, VIEW_H * 0.5) + vp_px
 		player.set_aim_world_pos(world_mouse, vp_uv.x >= 0.0 and vp_uv.x <= 1.0 and vp_uv.y >= 0.0 and vp_uv.y <= 1.0)
 
-	# Smart Auto-Aim target acquisition & lock reticle update
 	var lock_info: Dictionary = entities.get_auto_aim_target(player.global_position, boss)
 	player.set_auto_aim_target(lock_info["pos"] as Vector2, bool(lock_info["valid"]))
 
 	if player.global_position.y > ArenaGenerator.FALL_DEATH_Y:
 		var safe_p: Vector2 = arena.get_nearest_safe_spawn(player.global_position.x)
 		player.force_void_fall_penalty(safe_p)
-		_glitch_pulse = 0.22
-		_shake_amp = 4.5
+		_trigger_glitch(0.22)
+		_add_shake(4.5)
 
 	var build: Dictionary = card_system.compute_build()
 	arena.update_streaming(player.global_position.x, delta)
@@ -336,10 +460,11 @@ func _process(delta: float) -> void:
 	var target_cam_x: float = player.global_position.x + player.facing * 42.0
 	var target_cam_y: float = clampf(player.global_position.y - 16.0, 145.0, 204.0)
 	camera_2d.position = camera_2d.position.lerp(Vector2(target_cam_x, target_cam_y), delta * 7.5)
-	if _shake_amp > 0.1:
+	if _shake_amp > 0.1 and _shake_scale() > 0.01:
 		_shake_amp = lerpf(_shake_amp, 0.0, delta * 14.0)
 		camera_2d.offset = Vector2(randf_range(-_shake_amp, _shake_amp), randf_range(-_shake_amp, _shake_amp))
 	else:
+		_shake_amp = 0.0
 		camera_2d.offset = Vector2.ZERO
 
 	var cam_rect := Rect2(camera_2d.position - Vector2(VIEW_W * 0.5, VIEW_H * 0.5), Vector2(VIEW_W, VIEW_H))
@@ -351,6 +476,19 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if get_tree().paused or confirm_dialog.visible:
+		return
+	if _wipe_overlay_visible:
+		if event is InputEventKey and event.pressed and not event.echo:
+			var wke := event as InputEventKey
+			if wke.keycode == KEY_R:
+				get_viewport().set_input_as_handled()
+				SceneRouter.reload_current()
+			elif wke.keycode == KEY_E:
+				get_viewport().set_input_as_handled()
+				SceneRouter.go_to("overworld_3d")
+		return
+
 	if event is InputEventKey and event.pressed and not event.echo:
 		var ke := event as InputEventKey
 		if ke.keycode == KEY_TAB and not draft_active:
@@ -365,15 +503,15 @@ func _unhandled_input(event: InputEvent) -> void:
 					_pick_draft_card(_draft_options[k_i])
 					get_viewport().set_input_as_handled()
 					return
-			if ke.keycode == KEY_C:
-				_on_cash_out_pressed()
+			if event.is_action_pressed("cash_out") or ke.keycode == KEY_C:
+				_request_leave_arcade()
 				get_viewport().set_input_as_handled()
 				return
 			if ke.keycode == KEY_F:
 				_on_forge_button_pressed()
 				get_viewport().set_input_as_handled()
 				return
-		elif ke.keycode == KEY_C:
+		elif event.is_action_pressed("cash_out") or ke.keycode == KEY_C:
 			_request_leave_arcade()
 			get_viewport().set_input_as_handled()
 
@@ -383,9 +521,9 @@ func _on_player_melee(center: Vector2, radius: float, dir: Vector2, damage: floa
 	var before_hits: int = entities.enemies.size()
 	entities.apply_melee_hit(center, radius, dir, damage, knockback, arena, player, boss, build)
 	_hitstop = 0.026
-	_shake_amp = maxf(_shake_amp, 2.2)
+	_add_shake(2.2)
 	if entities.enemies.size() < before_hits:
-		_glitch_pulse = 0.07
+		_trigger_glitch(0.07)
 
 
 func _on_player_shot(origin: Vector2, aim_dir: Vector2, damage: float, pierce: int) -> void:
@@ -408,10 +546,10 @@ func _on_tower_shattered(egp_banked: int, _was_high: bool, pos: Vector2) -> void
 		var shock_dmg: float = boss.max_hp * 0.30
 		boss.damage_boss(shock_dmg)
 		entities._spawn_popup(pos + Vector2(0.0, -38.0), "RESONANCE SHOCKWAVE!", Color("22d3ee"))
-		_shake_amp = maxf(_shake_amp, 6.2)
+		_add_shake(6.2)
 	else:
-		_shake_amp = maxf(_shake_amp, 4.0)
-	_glitch_pulse = 0.24
+		_add_shake(4.0)
+	_trigger_glitch(0.24)
 	_refresh_retro_hud()
 
 
@@ -430,22 +568,44 @@ func _on_boss_defeated(_idx: int, b_name: String, reward_egp: int) -> void:
 	boss_hud_panel.visible = false
 	entities._spawn_popup(player.global_position + Vector2(0, -28), "%s VANQUISHED +%d EGP!" % [b_name, reward_egp], Color("fde047"))
 	SfxSynth.play("orb_bank", 1.15, -4.0)
-	_glitch_pulse = 0.30
+	_trigger_glitch(0.30)
 	_refresh_retro_hud()
 
 
 func _on_player_hurt(dmg: float, knock_dir: Vector2) -> void:
 	player.take_hit(dmg, knock_dir)
-	_glitch_pulse = 0.22
-	_shake_amp = 3.8
+	_trigger_glitch(0.22)
+	_add_shake(3.8)
 
 
-func _on_player_wiped(_lost_staged: int) -> void:
-	var salvaged: int = int(floor(float(run_pot_egp) * 0.45))
+func _on_player_wiped(lost_staged: int) -> void:
+	if _wipe_overlay_visible:
+		return
+	_wipe_overlay_visible = true
+	draft_active = false
+	draft_overlay.visible = false
+	forge_picker_panel.visible = false
+	confirm_dialog.visible = false
+
+	var pre_wipe_pot: int = run_pot_egp
+	var salvaged: int = int(floor(float(pre_wipe_pot) * 0.45))
+	var lost_pot: int = pre_wipe_pot - salvaged
 	GameState.deposit_arcade_pot(salvaged)
 	GameState.record_arcade_progress(current_wave, bosses_cleared_this_run)
 	run_pot_egp = 0
-	SceneRouter.go_to("overworld_3d")
+	_refresh_retro_hud()
+
+	if _wipe_stats_label != null:
+		_wipe_stats_label.text = (
+			"WAVE REACHED: %d   ·   BOSSES VANQUISHED: %d\n"
+			+ "SALVAGED (45%% POT): +%d EGP BANKED TO WALLET\n"
+			+ "LOST ON WIPE: -%d POT EGP  &  -%d STAGED ORB EGP\n\n"
+			+ "CLOTHES WALLET BALANCE: %d EGP"
+		) % [current_wave, bosses_cleared_this_run, salvaged, lost_pot, lost_staged, GameState.egp_balance]
+	if _wipe_layer != null:
+		_wipe_layer.visible = true
+	if _wipe_retry_btn != null:
+		_wipe_retry_btn.grab_focus()
 
 
 func _on_orb_slots_changed(_staged_count: int, _max_slots: int, _staged_egp: int) -> void:
@@ -501,10 +661,12 @@ func open_wave_draft() -> void:
 	var build: Dictionary = card_system.compute_build()
 	_draft_options = card_system.roll_wave_draft(current_wave, build)
 
+	var cash_key: String = _key("cash_out", "C").to_upper()
 	draft_title_label.text = "WAVE %d CLEARED  //  POT: %d EGP" % [current_wave, run_pot_egp]
 	var next_mult: float = run_streak_mult + 0.25 + float(build.get("streak_bonus_add", 0.0))
-	draft_sub_label.text = "[1..%d] PICK UPGRADE (x%.2f NEXT)   |   [C] CASH OUT   |   [F] FORGE MERGE" % [_draft_options.size(), next_mult]
-	cash_out_button.text = "[C] CASH OUT (+%d EGP)" % run_pot_egp
+	draft_sub_label.text = "[1..%d] PICK UPGRADE (x%.2f NEXT)   |   [%s] CASH OUT   |   [F] FORGE MERGE" % [_draft_options.size(), next_mult, cash_key]
+	cash_out_button.text = "[%s] CASH OUT (+%d EGP)" % [cash_key, run_pot_egp]
+	draft_timer_label.text = "RELAXED · PICK ANYTIME" if (GameState.is_cozy_mode() or _is_relaxed_draft()) else ("PICK IN %.1fs" % draft_timer)
 
 	var merge_cost: int = card_system.get_next_merge_cost()
 	forge_button.text = "[F] FORGE (-%d EGP | %d CARDS)" % [merge_cost, card_system.owned_cards.size()]
@@ -530,6 +692,7 @@ func open_wave_draft() -> void:
 		"CURRENCY": "EGP",
 	}
 
+	var first_btn: Button = null
 	for i: int in range(_draft_options.size()):
 		var card: Dictionary = _draft_options[i]
 		var cat: String = str(card.get("category", "STAT"))
@@ -618,9 +781,13 @@ func open_wave_draft() -> void:
 		var card_copy: Dictionary = card.duplicate(true)
 		btn.pressed.connect(func() -> void: _pick_draft_card(card_copy))
 		draft_cards_row.add_child(btn)
+		if first_btn == null:
+			first_btn = btn
 
 	draft_overlay.visible = true
 	_refresh_retro_hud()
+	if first_btn != null:
+		first_btn.grab_focus()
 
 
 func _pick_draft_card(card: Dictionary) -> void:
@@ -650,8 +817,14 @@ func _on_forge_button_pressed() -> void:
 		return
 	forge_picker_panel.visible = not forge_picker_panel.visible
 	if forge_picker_panel.visible:
-		draft_timer = maxf(draft_timer, 6.5)
 		_rebuild_forge_picker()
+
+
+func _on_close_forge_pressed() -> void:
+	forge_picker_panel.visible = false
+	_forge_selected_indices.clear()
+	if draft_cards_row.get_child_count() > 0:
+		(draft_cards_row.get_child(0) as Control).grab_focus()
 
 
 func _rebuild_forge_picker() -> void:
@@ -675,34 +848,142 @@ func _on_forge_card_clicked(idx: int, btn: Button) -> void:
 		_forge_selected_indices.erase(idx)
 		btn.modulate = Color.WHITE
 		return
+	if _forge_selected_indices.size() >= 2:
+		return
 	_forge_selected_indices.append(idx)
 	btn.modulate = Color("ff3b5c")
 	if _forge_selected_indices.size() == 2:
-		var fused: Dictionary = card_system.forge_merge(_forge_selected_indices[0], _forge_selected_indices[1])
-		if not fused.is_empty():
-			SfxSynth.play("forge_merge", 1.0, -5.0)
-			_glitch_pulse = 0.35
-			forge_picker_panel.visible = false
-			forge_button.text = "[F] FUSED: %s!" % str(fused.get("name", "CORRUPTED"))
-			forge_button.disabled = not card_system.can_forge_merge()
-			player.apply_build(card_system.compute_build(), 0.0, current_wave)
-			_refresh_retro_hud()
+		_pending_forge_pair = [_forge_selected_indices[0], _forge_selected_indices[1]]
+		var cost: int = card_system.get_next_merge_cost()
+		var name_a: String = str(card_system.owned_cards[_pending_forge_pair[0]].get("name", "Card A"))
+		var name_b: String = str(card_system.owned_cards[_pending_forge_pair[1]].get("name", "Card B"))
+		_pending_modal = PendingModal.FORGE_CONFIRM
+		confirm_dialog.open(
+			"BLOOD FORGE: BURN %d EGP?" % cost,
+			"FUSE %s + %s INTO CORRUPTED TIER-II?\nCLOTHES WALLET: %d -> %d EGP" % [name_a, name_b, GameState.egp_balance, GameState.egp_balance - cost],
+			"BURN & FUSE"
+		)
 
 
 func _request_leave_arcade() -> void:
-	var residual: int = player.drain_staged_orbs()
-	var cash: int = run_pot_egp + residual
+	if _wipe_overlay_visible or confirm_dialog.visible:
+		return
+	var staged_preview: int = player.get_staged_egp_total()
+	var cash: int = run_pot_egp + staged_preview
+	_pending_modal = PendingModal.CASH_OUT
 	confirm_dialog.open(
 		"CASH OUT & EXIT RIG?",
 		"BANK +%d EGP INTO CLOTHES WALLET (%d EGP CURRENT)?" % [cash, GameState.egp_balance],
 		"CASH OUT"
 	)
-	if not confirm_dialog.confirmed.is_connected(_confirm_cash_out_leave):
-		confirm_dialog.confirmed.connect(_confirm_cash_out_leave, CONNECT_ONE_SHOT)
 
 
-func _confirm_cash_out_leave() -> void:
-	_on_cash_out_pressed()
+func _on_confirm_dialog_accepted() -> void:
+	var mode: PendingModal = _pending_modal
+	_pending_modal = PendingModal.NONE
+	match mode:
+		PendingModal.CASH_OUT:
+			_on_cash_out_pressed()
+		PendingModal.FORGE_CONFIRM:
+			if _pending_forge_pair.size() == 2:
+				var fused: Dictionary = card_system.forge_merge(_pending_forge_pair[0], _pending_forge_pair[1])
+				_pending_forge_pair.clear()
+				_forge_selected_indices.clear()
+				if not fused.is_empty():
+					SfxSynth.play("forge_merge", 1.0, -5.0)
+					_trigger_glitch(0.35)
+					forge_picker_panel.visible = false
+					forge_button.text = "[F] FUSED: %s!" % str(fused.get("name", "CORRUPTED"))
+					forge_button.disabled = not card_system.can_forge_merge()
+					player.apply_build(card_system.compute_build(), 0.0, current_wave)
+					_refresh_retro_hud()
+			if draft_cards_row.get_child_count() > 0:
+				(draft_cards_row.get_child(0) as Control).grab_focus()
+
+
+func _on_confirm_dialog_cancelled() -> void:
+	var mode: PendingModal = _pending_modal
+	_pending_modal = PendingModal.NONE
+	_pending_forge_pair.clear()
+	if mode == PendingModal.FORGE_CONFIRM:
+		_forge_selected_indices.clear()
+		for ch: Node in forge_cards_flow.get_children():
+			if ch is Control:
+				(ch as Control).modulate = Color.WHITE
+		if forge_picker_panel.visible and forge_cards_flow.get_child_count() > 0:
+			(forge_cards_flow.get_child(0) as Control).grab_focus()
+	elif draft_active and draft_cards_row.get_child_count() > 0:
+		(draft_cards_row.get_child(0) as Control).grab_focus()
+
+
+func _apply_settings_live() -> void:
+	var crt_on: bool = _is_crt_enabled()
+	if _crt_mat != null:
+		_crt_mat.set_shader_parameter("crt_curvature", 0.085 if crt_on else 0.0)
+		_crt_mat.set_shader_parameter("dither_strength", 0.16 if crt_on else 0.0)
+		_crt_mat.set_shader_parameter("aberration_amount", 0.0014 if crt_on else 0.0)
+		_crt_mat.set_shader_parameter("scanline_strength", 0.14 if crt_on else 0.0)
+		if _is_reduce_flashes():
+			_crt_mat.set_shader_parameter("glitch_intensity", 0.0)
+
+	var k_move: String = "%s/%s/%s/%s" % [_key("move_up", "W"), _key("move_left", "A"), _key("move_down", "S"), _key("move_right", "D")]
+	var k_jmp: String = _key("jump", "Space")
+	var k_dsh: String = _key("dash", "Shift")
+	var k_mel: String = _key("melee", "J")
+	var k_sht: String = _key("shoot", "K")
+	var k_bmb: String = _key("throwable", "Q")
+	var k_csh: String = _key("cash_out", "C")
+	var k_pse: String = _key("pause", "Esc")
+	controls_strip_label.text = "%s | %s JMP | %s DSH | %s/LMB | %s/RMB | %s BMB | TAB AIM" % [
+		k_move, k_jmp.to_upper(), k_dsh.to_upper(), k_mel.to_upper(), k_sht.to_upper(), k_bmb.to_upper()
+	]
+	pause_bezel_btn.text = "[%s] PAUSE" % k_pse
+	exit_bezel_btn.text = "[%s] CASH OUT" % k_csh.to_upper()
+
+
+func _trigger_glitch(val: float) -> void:
+	if not _is_reduce_flashes():
+		_glitch_pulse = maxf(_glitch_pulse, val)
+
+
+func _add_shake(val: float) -> void:
+	_shake_amp = maxf(_shake_amp, val * _shake_scale())
+
+
+func _is_reduce_flashes() -> bool:
+	var sm: Node = _settings()
+	return bool(sm.get("reduce_flashes")) if sm != null else false
+
+
+func _is_crt_enabled() -> bool:
+	var sm: Node = _settings()
+	return bool(sm.get("crt_effects_enabled")) if sm != null else true
+
+
+func _is_relaxed_draft() -> bool:
+	var sm: Node = _settings()
+	return bool(sm.get("relaxed_draft_timer")) if sm != null else false
+
+
+func _shake_scale() -> float:
+	var sm: Node = _settings()
+	if sm != null and sm.has_method("get_effective_shake_scale"):
+		return float(sm.get_effective_shake_scale())
+	return 1.0
+
+
+func _key(action_name: String, fallback: String) -> String:
+	var sm: Node = _settings()
+	if sm != null and sm.has_method("get_action_key_label"):
+		return str(sm.get_action_key_label(action_name))
+	return fallback
+
+
+func _settings() -> Node:
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree:
+		return (ml as SceneTree).root.get_node_or_null("SettingsManager")
+	return null
 
 
 func _refresh_retro_hud() -> void:

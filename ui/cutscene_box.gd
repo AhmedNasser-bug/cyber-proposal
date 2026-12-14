@@ -33,6 +33,7 @@ var _active_tween: Tween = null
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_PAUSABLE
 	theme = CyberTheme.get_theme()
 	visible = false
 	box_panel.add_theme_stylebox_override("panel", CyberTheme.create_racing_panel_style(Color("f59e0b"), 0.96, 0.0))
@@ -47,6 +48,17 @@ func _ready() -> void:
 
 	next_button.pressed.connect(_on_next_pressed)
 	skip_button.pressed.connect(_finish)
+	box_panel.gui_input.connect(_on_box_gui_input)
+
+
+func _on_box_gui_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			get_viewport().set_input_as_handled()
+			_on_next_pressed()
 
 
 func _process(delta: float) -> void:
@@ -63,7 +75,12 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event.is_action_pressed("ui_accept") or event.is_action_pressed("arcade_jump"):
+	if event is InputEventKey and event.pressed and not event.echo:
+		if (event as InputEventKey).keycode == KEY_TAB:
+			get_viewport().set_input_as_handled()
+			_finish()
+			return
+	if event.is_action_pressed("ui_accept") or event.is_action_pressed("jump"):
 		get_viewport().set_input_as_handled()
 		_on_next_pressed()
 
@@ -105,9 +122,15 @@ func _show_current_beat() -> void:
 	beat_index_label.text = "%02d / %02d" % [_index + 1, _beats.size()]
 	_full_text = str(beat.get("text", ""))
 	dialogue_label.text = _full_text
-	_reveal_progress = 0.0
-	dialogue_label.visible_ratio = 0.0
-	next_button.text = "Reveal >>"
+	dialogue_label.add_theme_font_size_override("font_size", int(round(18.0 * _text_scale())))
+	if _is_instant_dialogue():
+		_reveal_progress = 1.0
+		dialogue_label.visible_ratio = 1.0
+		next_button.text = "Finish >>" if _index >= _beats.size() - 1 else "Continue >>"
+	else:
+		_reveal_progress = 0.0
+		dialogue_label.visible_ratio = 0.0
+		next_button.text = "Reveal >>"
 
 	if beat.has("sfx"):
 		_play_sfx(str(beat["sfx"]), 1.0, -7.0)
@@ -181,3 +204,21 @@ func _play_sfx(cue: String, pitch: float = 1.0, db: float = -8.0) -> void:
 		var sfx: Node = (ml as SceneTree).root.get_node_or_null("SfxSynth")
 		if sfx != null:
 			sfx.play(cue, pitch, db)
+
+
+func _is_instant_dialogue() -> bool:
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree:
+		var sm: Node = (ml as SceneTree).root.get_node_or_null("SettingsManager")
+		if sm != null:
+			return bool(sm.get("instant_dialogue"))
+	return false
+
+
+func _text_scale() -> float:
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree:
+		var sm: Node = (ml as SceneTree).root.get_node_or_null("SettingsManager")
+		if sm != null and sm.has_method("get_ui_text_scale"):
+			return float(sm.get_ui_text_scale())
+	return 1.0

@@ -1,7 +1,8 @@
 extends Control
 ## Dual-style Main Menu:
 ## Radiantly sunlit hand-painted Cairo morning illustration that creepily flashes
-## into the lo-fi Bayer-dithered dark-fantasy CRT aesthetic for split-second bursts.
+## into the lo-fi Bayer-dithered dark-fantasy CRT aesthetic for split-second bursts
+## (respecting SettingsManager.reduce_flashes for photosensitivity).
 
 const FLASH_PHRASES: Array[String] = [
 	"CYBER PROPOSAL // FEED THE MACHINE",
@@ -18,10 +19,19 @@ const FLASH_PHRASES: Array[String] = [
 @onready var album_badge_label: Label = %AlbumBadgeLabel
 @onready var play_button: Button = %PlayButton
 @onready var cozy_button: Button = %CozyButton
+@onready var how_to_play_button: Button = %HowToPlayButton
+@onready var settings_button: Button = %SettingsButton
+@onready var verdicts_button: Button = %VerdictsButton
 @onready var exit_button: Button = %ExitButton
+@onready var quick_mute_button: Button = %QuickMuteButton
+@onready var quick_flash_button: Button = %QuickFlashButton
+@onready var version_label: Label = %VersionLabel
 @onready var horror_flash_layer: Control = %HorrorFlashLayer
 @onready var horror_title_label: Label = %HorrorTitleLabel
 @onready var horror_sub_label: Label = %HorrorSubLabel
+@onready var how_to_play_menu: HowToPlayMenu = %HowToPlayMenu
+@onready var settings_menu: SettingsMenu = %SettingsMenu
+@onready var endings_gallery: EndingsGallery = %EndingsGallery
 @onready var confirm_dialog: ConfirmDialog = %ConfirmDialog
 
 var _time: float = 0.0
@@ -35,7 +45,7 @@ var _sparkles: _SunlitSparkleOverlay = null
 func _ready() -> void:
 	CyberTheme.attach_vignette_layer(self, 0.36, 0.06, 2)
 	_apply_racing_painterly_theme()
-	album_badge_label.text = "SALON VERDICTS // %d OF 9 UNLOCKED" % GameState.get_unlocked_ending_count()
+	_refresh_verdict_labels()
 
 	_sparkles = _SunlitSparkleOverlay.new()
 	_sparkles.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -44,14 +54,51 @@ func _ready() -> void:
 
 	play_button.pressed.connect(_on_play_pressed)
 	cozy_button.pressed.connect(_on_cozy_pressed)
+	how_to_play_button.pressed.connect(_on_how_to_play_pressed)
+	settings_button.pressed.connect(_on_settings_pressed)
+	verdicts_button.pressed.connect(_on_verdicts_pressed)
 	exit_button.pressed.connect(_on_exit_pressed)
+	quick_mute_button.pressed.connect(_on_quick_mute_pressed)
+	quick_flash_button.pressed.connect(_on_quick_flash_pressed)
+
 	confirm_dialog.confirmed.connect(_on_exit_confirmed)
+	confirm_dialog.cancelled.connect(func() -> void: exit_button.grab_focus())
+	how_to_play_menu.closed.connect(func() -> void: how_to_play_button.grab_focus())
+	settings_menu.closed.connect(func() -> void: settings_button.grab_focus())
+	endings_gallery.closed.connect(func() -> void: verdicts_button.grab_focus())
+	endings_gallery.album_reset.connect(_refresh_verdict_labels)
 
-	for btn: Button in [play_button, cozy_button, exit_button]:
+	for btn: Button in [play_button, cozy_button, how_to_play_button, settings_button, verdicts_button, exit_button]:
 		btn.mouse_entered.connect(_on_button_hover_flicker)
+		btn.focus_entered.connect(_on_button_focus_sfx)
 
+	var sm: Node = _settings()
+	if sm != null:
+		if sm.has_signal("audio_changed"):
+			sm.audio_changed.connect(_sync_quick_toggles)
+		if sm.has_signal("accessibility_changed"):
+			sm.accessibility_changed.connect(_sync_quick_toggles)
+
+	_sync_quick_toggles()
 	horror_flash_layer.visible = false
 	play_button.grab_focus()
+
+
+func _exit_tree() -> void:
+	var sm: Node = _settings()
+	if sm != null:
+		if sm.has_signal("audio_changed") and sm.audio_changed.is_connected(_sync_quick_toggles):
+			sm.audio_changed.disconnect(_sync_quick_toggles)
+		if sm.has_signal("accessibility_changed") and sm.accessibility_changed.is_connected(_sync_quick_toggles):
+			sm.accessibility_changed.disconnect(_sync_quick_toggles)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if settings_menu.is_open() or how_to_play_menu.is_open() or endings_gallery.is_open() or confirm_dialog.visible:
+		return
+	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_on_exit_pressed()
 
 
 func _apply_racing_painterly_theme() -> void:
@@ -65,8 +112,8 @@ func _apply_racing_painterly_theme() -> void:
 		eyebrow_label.add_theme_font_override("font", mono_font)
 		album_badge_label.add_theme_font_override("font", mono_font)
 		horror_sub_label.add_theme_font_override("font", mono_font)
+		version_label.add_theme_font_override("font", mono_font)
 
-	# Consistent Racing Telemetry Sidebar over sunlit Cairo backdrop
 	sunlit_card.add_theme_stylebox_override("panel", CyberTheme.create_racing_panel_style(Color("f59e0b"), 0.91, 0.0))
 
 	eyebrow_label.add_theme_color_override("font_color", Color("22d3ee"))
@@ -75,25 +122,56 @@ func _apply_racing_painterly_theme() -> void:
 	subtitle_label.add_theme_color_override("font_color", Color("cbd5e1"))
 	subtitle_label.add_theme_font_size_override("font_size", 13)
 	album_badge_label.add_theme_color_override("font_color", Color("fbbf24"))
-	album_badge_label.add_theme_font_size_override("font_size", 13)
+	album_badge_label.add_theme_font_size_override("font_size", 12)
 
 	CyberTheme.style_racing_button(play_button, Color("f59e0b"), true, 17)
-	CyberTheme.style_racing_button(cozy_button, Color("22d3ee"), false, 15)
+	CyberTheme.style_racing_button(cozy_button, Color("22d3ee"), false, 14)
+	CyberTheme.style_racing_button(how_to_play_button, Color("38bdf8"), false, 14)
+	CyberTheme.style_racing_button(settings_button, Color("a78bfa"), false, 14)
+	CyberTheme.style_racing_button(verdicts_button, Color("fbbf24"), false, 14)
 	CyberTheme.style_racing_button(exit_button, Color("fb7185"), false, 14)
+	CyberTheme.style_pill_button(quick_mute_button, Color("22d3ee"), 11)
+	CyberTheme.style_pill_button(quick_flash_button, Color("f59e0b"), 11)
+
+
+func _refresh_verdict_labels() -> void:
+	var count: int = GameState.get_unlocked_ending_count()
+	album_badge_label.text = "SALON VERDICTS // %d OF 9 UNLOCKED" % count
+	verdicts_button.text = "05 // SALON VERDICTS (%d / 9)" % count
+
+
+func _sync_quick_toggles() -> void:
+	quick_mute_button.text = "AUDIO: MUTED" if SfxSynth.muted else "AUDIO: ON"
+	CyberTheme.style_pill_button(quick_mute_button, Color("fb7185") if SfxSynth.muted else Color("22d3ee"), 11)
+
+	var reduced: bool = _is_reduce_flashes()
+	quick_flash_button.text = "FLASHES: OFF" if reduced else "FLASHES: ON"
+	CyberTheme.style_pill_button(quick_flash_button, Color("64748b") if reduced else Color("f59e0b"), 11)
+	if reduced and not _capture_locked_flash:
+		_flash_remaining = 0.0
+		_double_blink_queued = false
+		horror_flash_layer.visible = false
+		horror_flash_layer.position = Vector2.ZERO
+		sunlit_art.scale = Vector2.ONE
 
 
 func _process(delta: float) -> void:
 	_time += delta
-	# Gentle sunlit painterly breathing motion
+	var reduced: bool = _is_reduce_flashes()
 	if not _capture_locked_flash:
 		sunlit_art.pivot_offset = sunlit_art.size * 0.5
-		var breathe: float = 1.015 + sin(_time * 0.45) * 0.012
-		sunlit_art.scale = Vector2(breathe, breathe)
+		if reduced:
+			sunlit_art.scale = Vector2.ONE
+		else:
+			var breathe: float = 1.015 + sin(_time * 0.45) * 0.012
+			sunlit_art.scale = Vector2(breathe, breathe)
 
 	if _sparkles != null:
-		_sparkles.advance(_time)
+		_sparkles.visible = not reduced
+		if not reduced:
+			_sparkles.advance(_time)
 
-	if _capture_locked_flash:
+	if _capture_locked_flash or reduced:
 		return
 
 	if _flash_remaining > 0.0:
@@ -114,7 +192,7 @@ func _process(delta: float) -> void:
 
 
 func _trigger_split_second_flash(duration: float, queue_double_blink: bool = false) -> void:
-	if confirm_dialog.visible:
+	if _is_reduce_flashes() or confirm_dialog.visible or settings_menu.is_open() or how_to_play_menu.is_open() or endings_gallery.is_open():
 		return
 	var phrase_idx: int = randi() % FLASH_PHRASES.size()
 	horror_title_label.text = FLASH_PHRASES[phrase_idx]
@@ -126,8 +204,12 @@ func _trigger_split_second_flash(duration: float, queue_double_blink: bool = fal
 
 func _on_button_hover_flicker() -> void:
 	SfxSynth.play("ui_click", 1.15, -12.0)
-	if not _capture_locked_flash and _flash_remaining <= 0.0 and randf() < 0.30:
+	if not _capture_locked_flash and not _is_reduce_flashes() and _flash_remaining <= 0.0 and randf() < 0.30:
 		_trigger_split_second_flash(0.075, false)
+
+
+func _on_button_focus_sfx() -> void:
+	SfxSynth.play("ui_click", 1.05, -14.0)
 
 
 ## Helper used by automated verification & visual capture harnesses to freeze onto CRT flash state.
@@ -150,12 +232,56 @@ func _on_cozy_pressed() -> void:
 	SceneRouter.go_to("overworld_3d")
 
 
+func _on_how_to_play_pressed() -> void:
+	how_to_play_menu.open(0)
+
+
+func _on_settings_pressed() -> void:
+	settings_menu.open(0)
+
+
+func _on_verdicts_pressed() -> void:
+	endings_gallery.open()
+
+
+func _on_quick_mute_pressed() -> void:
+	SfxSynth.set_muted(not SfxSynth.muted)
+	_sync_quick_toggles()
+	if not SfxSynth.muted:
+		SfxSynth.play("ui_click", 1.0, -7.0)
+
+
+func _on_quick_flash_pressed() -> void:
+	var sm: Node = _settings()
+	if sm != null:
+		sm.reduce_flashes = not bool(sm.get("reduce_flashes"))
+		sm.accessibility_changed.emit()
+		sm.settings_changed.emit()
+		sm.save_settings()
+	SfxSynth.play("ui_click", 1.0, -8.0)
+	_sync_quick_toggles()
+
+
 func _on_exit_pressed() -> void:
 	confirm_dialog.open("Exit Game?", "Are you sure you want to close Cyber Proposal?", "Exit")
 
 
 func _on_exit_confirmed() -> void:
 	get_tree().quit()
+
+
+func _is_reduce_flashes() -> bool:
+	var sm: Node = _settings()
+	if sm != null:
+		return bool(sm.get("reduce_flashes"))
+	return false
+
+
+func _settings() -> Node:
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree:
+		return (ml as SceneTree).root.get_node_or_null("SettingsManager")
+	return null
 
 
 class _SunlitSparkleOverlay extends Control:
@@ -168,7 +294,6 @@ class _SunlitSparkleOverlay extends Control:
 	func _draw() -> void:
 		if size.x <= 10.0:
 			return
-		# Airy painterly sunbeam flecks drifting slowly in warm golden light
 		for i: int in range(18):
 			var fi: float = float(i)
 			var px: float = fposmod(0.08 * size.x + fi * 71.0 + sin(_t * 0.4 + fi) * 26.0, size.x)

@@ -9,7 +9,7 @@ const ENDINGS: Dictionary[String, Dictionary] = {
 		"baba_emo": PortraitRig.Emotion.PROUD,
 		"mama_emo": PortraitRig.Emotion.HAPPY,
 		"farah_emo": PortraitRig.Emotion.EXCITED,
-		"baba": "Mashallah, Youssef! Tailored navy suit, crisp collar, and Ammo Sayed called singing your praises across the whole café.",
+		"baba": "Mashallah, Youssef! Tailored navy suit, crisp collar, and Ammo Sayed said you shattered every CRT wave in El-Sa3ada.",
 		"mama": "Look at him, Farah! Respectful, hardworking, and dressed like a true ibn el-nas — ahlan ya ibni, welcome to the family!",
 		"farah": "(Slides him a steaming cup of ahwa mazbout) I knew you'd pull it off! Say yes already, Baba!",
 	},
@@ -27,17 +27,17 @@ const ENDINGS: Dictionary[String, Dictionary] = {
 		"baba_emo": PortraitRig.Emotion.SKEPTICAL,
 		"mama_emo": PortraitRig.Emotion.NERVOUS,
 		"farah_emo": PortraitRig.Emotion.SHOCKED,
-		"baba": "Nice collar, Youssef... though you dipped out on the cyber gigs so early Ammo Sayed's phone is still ringing off the hook.",
-		"mama": "Crisp sleeves can't hide an empty gig ledger, son — finish your commitments before coming back for the fatiha.",
-		"farah": "(Sighs, tapping his ahwa cup) Why did you bail on half the café?! Clear those stations next time and come back properly!",
+		"baba": "Nice collar, Youssef... though you cashed out of the CRT cabinet so early Ammo Sayed thought the power tripped.",
+		"mama": "Crisp sleeves can't hide an empty Arcade Pot, son — clear a few real waves before coming back for the fatiha.",
+		"farah": "(Sighs, tapping his ahwa cup) Why did you bail on Wave 1?! Shatter a Crystal Tower next time and come back properly!",
 	},
 	"neutral_good": {
 		"title": "WARM & AUTHENTIC (Neutral Good)",
 		"baba_emo": PortraitRig.Emotion.HAPPY,
 		"mama_emo": PortraitRig.Emotion.PROUD,
 		"farah_emo": PortraitRig.Emotion.EXCITED,
-		"baba": "Smart casual, zero pretense, and you aced the neighborhood's gigs in record time. I respect a man who delivers.",
-		"mama": "He looks comfortable, genuine, and everyone at El-Sa3ada bragged about him — Mabrouk, my dear!",
+		"baba": "Smart casual, zero pretense, and you conquered the Café Arcade's waves in record time. I respect a man who delivers.",
+		"mama": "He looks comfortable, genuine, and everyone at El-Sa3ada bragged about his run — Mabrouk, my dear!",
 		"farah": "(Grinning ear-to-ear while serving ahwa mazbout) See Baba?! No stiff tuxedo needed when his work speaks first!",
 	},
 	"neutral_neutral": {
@@ -54,18 +54,18 @@ const ENDINGS: Dictionary[String, Dictionary] = {
 		"baba_emo": PortraitRig.Emotion.SKEPTICAL,
 		"mama_emo": PortraitRig.Emotion.NERVOUS,
 		"farah_emo": PortraitRig.Emotion.NERVOUS,
-		"baba": "The blazer is fine, ya ibni... until we ask why you rage-quit half the cyber café desks before five o'clock.",
-		"mama": "Checking your watch won't help, Youssef. Finish what you start before asking for my daughter's hand.",
-		"farah": "(Passes extra-bitter dark ahwa) Look, I'm rooting for you, habibi... just finish the gigs before dinner next time!",
+		"baba": "The blazer is fine, ya ibni... until we ask why you quit the arcade rig half-empty before dinner.",
+		"mama": "Checking your watch won't help, Youssef. Finish your arcade waves before asking for my daughter's hand.",
+		"farah": "(Passes extra-bitter dark ahwa) Look, I'm rooting for you, habibi... just earn a proper pot before dinner next time!",
 	},
 	"chaotic_good": {
 		"title": "THE LEGEND IN FLIP-FLOPS (Chaotic Good)",
 		"baba_emo": PortraitRig.Emotion.SHOCKED,
 		"mama_emo": PortraitRig.Emotion.EXCITED,
 		"farah_emo": PortraitRig.Emotion.HAPPY,
-		"baba": "Did you seriously walk into my salon wearing an Ahly jersey and orange shibshib?! ...Wait, you saved the WHOLE street's servers?!",
+		"baba": "Did you seriously walk into my salon wearing an Ahly jersey and orange shibshib?! ...Wait, you beat the Math-Art Bosses in THOSE?!",
 		"mama": "Hahaha! Baba is stunned, Youssef — completely shameless outfit, golden heart, and somehow it works!",
-		"farah": "(Crying laughing behind her hands) Baba, he literally saved six regulars' deadlines in beach sandals — honestly I respect it!",
+		"farah": "(Crying laughing behind her hands) Baba, he literally cleared the Café Arcade in beach sandals — honestly I respect it!",
 	},
 	"chaotic_neutral": {
 		"title": "BOLDLY UNDERDRESSED (Chaotic Neutral)",
@@ -81,7 +81,7 @@ const ENDINGS: Dictionary[String, Dictionary] = {
 		"baba_emo": PortraitRig.Emotion.PANICKED,
 		"mama_emo": PortraitRig.Emotion.SHOCKED,
 		"farah_emo": PortraitRig.Emotion.PANICKED,
-		"baba": "Plastic shibshib, neon jersey, barely a gig finished, AND late for the basbousa?! Door's behind you, ya fandem!",
+		"baba": "Plastic shibshib, neon jersey, barely an orb banked, AND late for the basbousa?! Door's behind you, ya fandem!",
 		"mama": "Youssef!! Not even a miracle lint roller could save tonight — head back to the café and try again tomorrow!",
 		"farah": "(Hands him his coffee cup and whispers) I put three spoons of salt in that ahwa. Run!!",
 	},
@@ -110,6 +110,10 @@ const ALIGNMENT_LABELS: Array[Dictionary] = [
 @onready var album_grid_label: Label = %AlbumGridLabel
 @onready var play_again_button: Button = %PlayAgainButton
 @onready var main_menu_button: Button = %MainMenuButton
+@onready var album_button: Button = %AlbumButton
+@onready var quit_button: Button = %QuitButton
+@onready var endings_gallery: EndingsGallery = %EndingsGallery
+@onready var confirm_dialog: ConfirmDialog = %ConfirmDialog
 
 
 func _ready() -> void:
@@ -123,8 +127,10 @@ func _ready() -> void:
 		if nb != null:
 			nb.add_theme_stylebox_override("panel", plate_sb)
 	summary_card.add_theme_stylebox_override("panel", CyberTheme.create_racing_panel_style(Color("f59e0b"), 0.94, 0.0))
-	CyberTheme.style_racing_button(play_again_button, Color("22d3ee"), true, 16)
+	CyberTheme.style_racing_button(play_again_button, Color("22d3ee"), true, 15)
 	CyberTheme.style_racing_button(main_menu_button, Color("f59e0b"), false, 15)
+	CyberTheme.style_racing_button(album_button, Color("a78bfa"), false, 15)
+	CyberTheme.style_racing_button(quit_button, Color("fb7185"), false, 14)
 	backdrop.show_sweets_box = GameState.has_sweets_box
 	summary_card.visible = false
 	cutscene_box.show_portraits = false
@@ -137,6 +143,14 @@ func _ready() -> void:
 		SfxSynth.play("ui_click")
 		SceneRouter.go_to("main_menu")
 	)
+	album_button.pressed.connect(func() -> void: endings_gallery.open())
+	quit_button.pressed.connect(func() -> void:
+		confirm_dialog.open("Exit Game?", "Are you sure you want to close Cyber Proposal?", "Exit")
+	)
+	endings_gallery.closed.connect(func() -> void: album_button.grab_focus())
+	endings_gallery.album_reset.connect(_refresh_album_label)
+	confirm_dialog.confirmed.connect(func() -> void: get_tree().quit())
+	confirm_dialog.cancelled.connect(func() -> void: quit_button.grab_focus())
 	cutscene_box.cutscene_finished.connect(_on_ending_cutscene_finished)
 	cutscene_box.beat_shown.connect(_on_beat_shown)
 
@@ -305,6 +319,12 @@ func _on_ending_cutscene_finished() -> void:
 		GameState.egp_burned_on_merges,
 		"Included!" if GameState.has_sweets_box else "None",
 	]
+	_refresh_album_label()
+	summary_card.visible = true
+	play_again_button.grab_focus()
+
+
+func _refresh_album_label() -> void:
 	if album_grid_label != null:
 		var stamps: Array[String] = []
 		for al: Dictionary in ALIGNMENT_LABELS:
@@ -312,5 +332,3 @@ func _on_ending_cutscene_finished() -> void:
 			var short_code: String = str(al["short"])
 			stamps.append("[%s ✓]" % short_code if GameState.unlocked_endings.has(ak) else "[ %s ]" % short_code)
 		album_grid_label.text = "Salon Verdict Album (%d / 9):  %s" % [GameState.get_unlocked_ending_count(), "  ".join(stamps)]
-	summary_card.visible = true
-	play_again_button.grab_focus()

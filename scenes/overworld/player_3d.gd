@@ -107,8 +107,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			_dragging_cam = mb.pressed
 	elif event is InputEventMouseMotion and _dragging_cam:
 		var mm := event as InputEventMouseMotion
-		_yaw -= mm.relative.x * 0.0045
-		_pitch = clampf(_pitch - mm.relative.y * 0.0035, -0.78, -0.08)
+		var sens: float = 1.0
+		var y_sign: float = -1.0
+		var ml: MainLoop = Engine.get_main_loop()
+		if ml is SceneTree:
+			var sm: Node = (ml as SceneTree).root.get_node_or_null("SettingsManager")
+			if sm != null:
+				sens = float(sm.get("mouse_sensitivity"))
+				if bool(sm.get("invert_y")):
+					y_sign = 1.0
+		_yaw -= mm.relative.x * 0.0045 * sens
+		_pitch = clampf(_pitch + mm.relative.y * 0.0035 * sens * y_sign, -0.78, -0.08)
 		_apply_camera_angles()
 
 

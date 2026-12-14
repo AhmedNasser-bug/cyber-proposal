@@ -11,6 +11,7 @@ anchors_preset = 10
 anchor_right = 1.0
 offset_bottom = 58.0
 grow_horizontal = 2
+mouse_filter = 2
 theme_override_constants/margin_left = 14
 theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 14
@@ -19,17 +20,20 @@ theme_override_constants/margin_bottom = 4
 [node name="BarPanel" type="PanelContainer" parent="MarginContainer"]
 unique_name_in_owner = true
 layout_mode = 2
+mouse_filter = 2
 
 [node name="InnerMargin" type="MarginContainer" parent="MarginContainer/BarPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 18
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 18
-theme_override_constants/margin_bottom = 8
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 6
 
 [node name="TopBar" type="HBoxContainer" parent="MarginContainer/BarPanel/InnerMargin"]
 layout_mode = 2
-theme_override_constants/separation = 20
+mouse_filter = 2
+theme_override_constants/separation = 16
 
 [node name="GlobalClockLabel" type="Label" parent="MarginContainer/BarPanel/InnerMargin/TopBar"]
 unique_name_in_owner = true
@@ -62,8 +66,16 @@ theme_override_colors/font_color = Color(0.368627, 0.917647, 0.831373, 1)
 text = "Zone: Cyber Café"
 clip_text = true
 
-[node name="PauseHintLabel" type="Label" parent="MarginContainer/BarPanel/InnerMargin/TopBar"]
+[node name="HelpButton" type="Button" parent="MarginContainer/BarPanel/InnerMargin/TopBar"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(82, 26)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.580392, 0.639216, 0.721569, 1)
-text = "[Esc] Pause"
+focus_mode = 0
+text = "[?] HELP"
+
+[node name="PauseButton" type="Button" parent="MarginContainer/BarPanel/InnerMargin/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 26)
+layout_mode = 2
+focus_mode = 0
+text = "[Esc] PAUSE"

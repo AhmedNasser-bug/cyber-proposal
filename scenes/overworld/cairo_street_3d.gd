@@ -4,9 +4,12 @@ extends Node3D
 ## Takes ~10s to sprint/dash from street spawn straight inside to the glowing Arcade Cabinet!
 
 @onready var props_root: Node3D = $PropsRoot
+@onready var sun_light: DirectionalLight3D = $SunLight
+@onready var world_env: WorldEnvironment = $WorldEnvironment
 @onready var prompt_banner: PanelContainer = %PromptBanner
 @onready var prompt_label: Label = %PromptLabel
 @onready var controls_hint: PanelContainer = %ControlsHint
+@onready var controls_label: Label = %ControlsLabel
 @onready var shared_hud: SharedHUD = %SharedHUD
 @onready var cutscene_box: CutsceneBox = %CutsceneBox
 
@@ -30,6 +33,15 @@ func _ready() -> void:
 	_build_cairo_street_and_cafe()
 	_spawn_player()
 	_register_interactables()
+	_apply_graphics_settings()
+	_refresh_controls_hint()
+
+	var sm: Node = _settings()
+	if sm != null:
+		if sm.has_signal("graphics_changed"):
+			sm.graphics_changed.connect(_apply_graphics_settings)
+		if sm.has_signal("controls_changed"):
+			sm.controls_changed.connect(_refresh_controls_hint)
 
 	if not GameState.street_intro_seen:
 		GameState.street_intro_seen = true
@@ -37,6 +49,55 @@ func _ready() -> void:
 			shared_hud.show_farah_chat("Cozy Raincheck active! Walk straight into Cyber El-Sa3ada & grind endless waves.", "cozy_intro")
 		else:
 			shared_hud.show_farah_chat("Head inside Cyber El-Sa3ada Café ahead -> win EGP on the CRT rig -> buy your outfit next door!", "street_intro")
+
+
+func _exit_tree() -> void:
+	var sm: Node = _settings()
+	if sm != null:
+		if sm.has_signal("graphics_changed") and sm.graphics_changed.is_connected(_apply_graphics_settings):
+			sm.graphics_changed.disconnect(_apply_graphics_settings)
+		if sm.has_signal("controls_changed") and sm.controls_changed.is_connected(_refresh_controls_hint):
+			sm.controls_changed.disconnect(_refresh_controls_hint)
+
+
+func _apply_graphics_settings() -> void:
+	var sm: Node = _settings()
+	if sm == null:
+		return
+	if sun_light != null:
+		sun_light.shadow_enabled = bool(sm.get("shadows_enabled"))
+	if world_env != null and world_env.environment != null:
+		world_env.environment.glow_enabled = bool(sm.get("bloom_enabled"))
+
+
+func _refresh_controls_hint() -> void:
+	if controls_label == null:
+		return
+	var k_up: String = _key("move_up", "W")
+	var k_lt: String = _key("move_left", "A")
+	var k_dn: String = _key("move_down", "S")
+	var k_rt: String = _key("move_right", "D")
+	var k_jmp: String = _key("jump", "Space")
+	var k_dsh: String = _key("dash", "Shift")
+	var k_int: String = _key("interact", "E")
+	var k_pse: String = _key("pause", "Esc")
+	controls_label.text = "[%s/%s/%s/%s] Move  |  [%s] Jump  |  [%s] Dash  |  [RMB] Camera  |  [%s] Interact  |  [%s] Pause" % [
+		k_up, k_lt, k_dn, k_rt, k_jmp, k_dsh, k_int, k_pse
+	]
+
+
+func _key(action_name: String, fallback: String) -> String:
+	var sm: Node = _settings()
+	if sm != null and sm.has_method("get_action_key_label"):
+		return str(sm.get_action_key_label(action_name))
+	return fallback
+
+
+func _settings() -> Node:
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree:
+		return (ml as SceneTree).root.get_node_or_null("SettingsManager")
+	return null
 
 
 func _spawn_player() -> void:

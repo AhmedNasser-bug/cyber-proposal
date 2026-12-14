@@ -78,7 +78,7 @@ unique_name_in_owner = true
 anchors_preset = 0
 offset_left = 18.0
 offset_top = 64.0
-offset_right = 472.0
+offset_right = 640.0
 offset_bottom = 98.0
 
 [node name="Margin" type="MarginContainer" parent="OverlayUI/ControlsHint"]
@@ -89,16 +89,21 @@ theme_override_constants/margin_right = 14
 theme_override_constants/margin_bottom = 6
 
 [node name="ControlsLabel" type="Label" parent="OverlayUI/ControlsHint/Margin"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.8, 0.9, 1, 1)
 theme_override_font_sizes/font_size = 12
-text = "[WASD] Move  |  [Space] Jump  |  [Shift] Dash  |  [E] Interact"
+text = "[WASD] Move  |  [Space] Jump  |  [Shift] Dash  |  [RMB] Camera  |  [E] Interact"
 
 [node name="SharedHUD" parent="." instance=ExtResource("2_hud")]
 unique_name_in_owner = true
 
-[node name="CutsceneBox" parent="." instance=ExtResource("4_cutscene")]
+[node name="CutsceneLayer" type="CanvasLayer" parent="."]
+layer = 8
+
+[node name="CutsceneBox" parent="CutsceneLayer" instance=ExtResource("4_cutscene")]
 unique_name_in_owner = true
 
 [node name="PauseMenu" parent="." instance=ExtResource("3_pause")]
 unique_name_in_owner = true
+context_help_tab = 1

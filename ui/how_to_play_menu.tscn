@@ -1,0 +1,173 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/how_to_play_menu.gd" id="1_help"]
+
+[node name="HowToPlayMenu" type="CanvasLayer"]
+process_mode = 3
+layer = 12
+script = ExtResource("1_help")
+
+[node name="MenuRoot" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Backdrop" type="ColorRect" parent="MenuRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.015, 0.025, 0.055, 0.82)
+
+[node name="CenterContainer" type="CenterContainer" parent="MenuRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MainPanel" type="PanelContainer" parent="MenuRoot/CenterContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(840, 560)
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="MenuRoot/CenterContainer/MainPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 18
+
+[node name="VBox" type="VBoxContainer" parent="MenuRoot/CenterContainer/MainPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderRow" type="HBoxContainer" parent="MenuRoot/CenterContainer/MainPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="MenuRoot/CenterContainer/MainPanel/Margin/VBox/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.988235, 0.827451, 0.301961, 1)
+theme_override_font_sizes/font_size = 24
+text = "HOW TO PLAY // FIELD MANUAL"
+
+[node name="VersionLabel" type="Label" parent="MenuRoot/CenterContainer/MainPanel/Margin/VBox/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.133333, 0.827451, 0.933333, 1)
+theme_override_font_sizes/font_size = 12
+text = "CYBER PROPOSAL v2.1.0"
+vertical_alignment = 1
+
+[node name="Tabs" type="TabContainer" parent="MenuRoot/CenterContainer/MainPanel/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+current_tab = 0
+
+[node name="GAME LOOP" type="ScrollContainer" parent="MenuRoot/CenterContainer/MainPanel/Margin/VBox/Tabs"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 0
+
+[node name="Margin" type="MarginContainer" parent="MenuRoot/CenterContainer/MainPanel/Margin/VBox/Tabs/GAME LOOP"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 6
+
+[node name="LoopVBox" type="VBoxContainer" parent="MenuRoot/CenterContainer/MainPanel/Margin/VBox/Tabs/GAME LOOP/Margin"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="3D OVERWORLD" type="ScrollContainer" parent="MenuRoot/CenterContainer/MainPanel/Margin/VBox/Tabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 1
+
+[node name="Margin" type="MarginContainer" parent="MenuRoot/CenterContainer/MainPanel/Margin/VBox/Tabs/3D OVERWORLD"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 6
+
+[node name="OverworldVBox" type="VBoxContainer" parent="MenuRoot/CenterContainer/MainPanel/Margin/VBox/Tabs/3D OVERWORLD/Margin"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="CAFE ARCADE" type="ScrollContainer" parent="MenuRoot/CenterContainer/MainPanel/Margin/VBox/Tabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 2
+
+[node name="Margin" type="MarginContainer" parent="MenuRoot/CenterContainer/MainPanel/Margin/VBox/Tabs/CAFE ARCADE"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 6
+
+[node name="ArcadeVBox" type="VBoxContainer" parent="MenuRoot/CenterContainer/MainPanel/Margin/VBox/Tabs/CAFE ARCADE/Margin"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="SHOP & ENDINGS" type="ScrollContainer" parent="MenuRoot/CenterContainer/MainPanel/Margin/VBox/Tabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 3
+
+[node name="Margin" type="MarginContainer" parent="MenuRoot/CenterContainer/MainPanel/Margin/VBox/Tabs/SHOP & ENDINGS"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 6
+
+[node name="ShopVBox" type="VBoxContainer" parent="MenuRoot/CenterContainer/MainPanel/Margin/VBox/Tabs/SHOP & ENDINGS/Margin"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="FooterRow" type="HBoxContainer" parent="MenuRoot/CenterContainer/MainPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="FooterTip" type="Label" parent="MenuRoot/CenterContainer/MainPanel/Margin/VBox/FooterRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.580392, 0.639216, 0.721569, 1)
+theme_override_font_sizes/font_size = 12
+text = "KEYCAPS REFLECT YOUR ACTIVE CONTROLS BINDINGS"
+vertical_alignment = 1
+
+[node name="CloseButton" type="Button" parent="MenuRoot/CenterContainer/MainPanel/Margin/VBox/FooterRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 42)
+layout_mode = 2
+text = "CLOSE [Esc]"

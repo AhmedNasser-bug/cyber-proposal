@@ -1,7 +1,8 @@
 class_name SharedHUD
 extends CanvasLayer
-## Persistent status HUD shared across 3D Overworld, Café Arcade bezel, and Outfit Shop:
-## Proposal Clock / Overtime +LATE, Wave/Zone metric, Lifetime Score, Clothes Wallet EGP, and Farah SMS.
+## Persistent status HUD shared across 3D Overworld and Outfit Shop:
+## Proposal Clock / Overtime +LATE, Lifetime Score, Clothes Wallet EGP, Farah SMS,
+## and clickable Help / Pause buttons.
 
 var _pending_gig_egp: int = 0
 var _score_syncing: bool = false
@@ -15,7 +16,8 @@ var _chat_timer: float = 0.0
 @onready var earned_label: Label = %EarnedLabel
 @onready var wallet_label: Label = %WalletLabel
 @onready var zone_label: Label = %ZoneLabel
-@onready var pause_hint_label: Label = %PauseHintLabel
+@onready var help_button: Button = %HelpButton
+@onready var pause_button: Button = %PauseButton
 
 
 func _ready() -> void:
@@ -25,13 +27,55 @@ func _ready() -> void:
 	if mono != null:
 		for lbl: Label in [global_clock_label, minigame_timer_label, earned_label, wallet_label]:
 			lbl.add_theme_font_override("font", mono)
+
+	CyberTheme.style_pill_button(help_button, Color("f59e0b"), 12)
+	CyberTheme.style_pill_button(pause_button, Color("22d3ee"), 12)
+	help_button.pressed.connect(_on_help_pressed)
+	pause_button.pressed.connect(_on_pause_pressed)
+
 	GameState.egp_earned_changed.connect(_on_egp_earned_changed)
 	GameState.egp_changed.connect(_on_wallet_changed)
 	GameState.clock_updated.connect(_on_clock_updated)
 	GameState.global_deadline_reached.connect(_on_global_deadline_reached)
 	GameState.overtime_tier_changed.connect(_on_overtime_tier_changed)
+
+	var sm: Node = _settings()
+	if sm != null:
+		if sm.has_signal("controls_changed"):
+			sm.controls_changed.connect(_sync_settings_labels)
+		if sm.has_signal("accessibility_changed"):
+			sm.accessibility_changed.connect(_sync_settings_labels)
+
 	_build_farah_chat_pill()
+	_sync_settings_labels()
 	refresh_all()
+
+
+func _exit_tree() -> void:
+	var sm: Node = _settings()
+	if sm != null:
+		if sm.has_signal("controls_changed") and sm.controls_changed.is_connected(_sync_settings_labels):
+			sm.controls_changed.disconnect(_sync_settings_labels)
+		if sm.has_signal("accessibility_changed") and sm.accessibility_changed.is_connected(_sync_settings_labels):
+			sm.accessibility_changed.disconnect(_sync_settings_labels)
+
+
+func _sync_settings_labels() -> void:
+	var sm: Node = _settings()
+	var pause_key: String = "Esc"
+	var text_scale: float = 1.0
+	if sm != null:
+		if sm.has_method("get_action_key_label"):
+			pause_key = str(sm.get_action_key_label("pause"))
+		if sm.has_method("get_ui_text_scale"):
+			text_scale = float(sm.get_ui_text_scale())
+
+	pause_button.text = "[%s] PAUSE" % pause_key
+	var scaled_px: int = int(round(14.0 * text_scale))
+	for lbl: Label in [global_clock_label, minigame_timer_label, earned_label, wallet_label, zone_label]:
+		lbl.add_theme_font_size_override("font_size", scaled_px)
+	if _chat_label != null:
+		_chat_label.add_theme_font_size_override("font_size", int(round(12.0 * text_scale)))
 
 
 func _process(delta: float) -> void:
@@ -124,6 +168,31 @@ func set_minigame_timer_visible(is_visible: bool) -> void:
 
 func set_zone_text(zone_name: String) -> void:
 	zone_label.text = "Zone: %s" % zone_name
+
+
+func _on_help_pressed() -> void:
+	var pm: Node = _find_pause_menu()
+	if pm != null and pm.has_method("open_how_to_play"):
+		pm.open_how_to_play()
+
+
+func _on_pause_pressed() -> void:
+	var pm: Node = _find_pause_menu()
+	if pm != null and pm.has_method("toggle_pause"):
+		pm.toggle_pause()
+
+
+func _find_pause_menu() -> Node:
+	if not is_inside_tree():
+		return null
+	return get_tree().get_first_node_in_group("pause_menu")
+
+
+func _settings() -> Node:
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree:
+		return (ml as SceneTree).root.get_node_or_null("SettingsManager")
+	return null
 
 
 func _on_clock_updated(seconds_remaining: float) -> void:

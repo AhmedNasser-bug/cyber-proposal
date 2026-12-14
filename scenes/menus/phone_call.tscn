@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scenes/menus/phone_call.gd" id="1_phone"]
 [ext_resource type="Script" path="res://core/visuals/scene_backdrop_25d.gd" id="2_bg"]
 [ext_resource type="PackedScene" path="res://ui/cutscene_box.tscn" id="3_cutscene"]
 [ext_resource type="Texture2D" path="res://assets/art/portraits/portrait_farah.png" id="4_farah"]
+[ext_resource type="PackedScene" path="res://ui/pause_menu.tscn" id="5_pause"]
 
 [node name="PhoneCall" type="Control"]
 layout_mode = 3
@@ -40,7 +41,7 @@ theme_override_constants/margin_bottom = 24
 
 [node name="VBox" type="VBoxContainer" parent="CenterContainer/RingCard/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 14
 
 [node name="CallerRow" type="HBoxContainer" parent="CenterContainer/RingCard/Margin/VBox"]
 layout_mode = 2
@@ -76,6 +77,12 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 text = "01 // ANSWER CALL"
+
+[node name="RingBackButton" type="Button" parent="CenterContainer/RingCard/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "<< BACK TO MENU"
 
 [node name="ChoiceCard" type="PanelContainer" parent="CenterContainer"]
 unique_name_in_owner = true
@@ -138,5 +145,11 @@ custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 text = "<< BACK TO MENU"
 
-[node name="CutsceneBox" parent="." instance=ExtResource("3_cutscene")]
+[node name="CutsceneLayer" type="CanvasLayer" parent="."]
+layer = 8
+
+[node name="CutsceneBox" parent="CutsceneLayer" instance=ExtResource("3_cutscene")]
+unique_name_in_owner = true
+
+[node name="PauseMenu" parent="." instance=ExtResource("5_pause")]
 unique_name_in_owner = true

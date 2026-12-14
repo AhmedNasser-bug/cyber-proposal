@@ -66,6 +66,76 @@ static func get_theme() -> Theme:
 	t.set_stylebox("background", "ProgressBar", bar_bg)
 	t.set_stylebox("fill", "ProgressBar", bar_fill)
 
+	# TabContainer styling
+	var tab_panel: StyleBoxFlat = create_racing_panel_style(Color("334155"), 0.96, 0.0)
+	tab_panel.set_content_margin_all(14)
+	var tab_sel: StyleBoxFlat = _make_button_sb(Color(0.11, 0.20, 0.30, 0.98), Color("22d3ee"), 6, 0.0)
+	tab_sel.set_content_margin_all(8)
+	tab_sel.content_margin_left = 14
+	tab_sel.content_margin_right = 14
+	var tab_unsel: StyleBoxFlat = _make_button_sb(Color(0.055, 0.075, 0.12, 0.90), Color("334155"), 3, 0.0)
+	tab_unsel.set_content_margin_all(8)
+	tab_unsel.content_margin_left = 14
+	tab_unsel.content_margin_right = 14
+	var tab_hov: StyleBoxFlat = _make_button_sb(Color(0.085, 0.14, 0.22, 0.96), Color("f59e0b"), 5, 0.0)
+	tab_hov.set_content_margin_all(8)
+	tab_hov.content_margin_left = 14
+	tab_hov.content_margin_right = 14
+
+	t.set_stylebox("panel", "TabContainer", tab_panel)
+	t.set_stylebox("tab_selected", "TabContainer", tab_sel)
+	t.set_stylebox("tab_unselected", "TabContainer", tab_unsel)
+	t.set_stylebox("tab_hovered", "TabContainer", tab_hov)
+	t.set_stylebox("tab_focus", "TabContainer", tab_sel)
+	t.set_color("font_selected_color", "TabContainer", Color("ffffff"))
+	t.set_color("font_unselected_color", "TabContainer", Color("94a3b8"))
+	t.set_color("font_hovered_color", "TabContainer", Color("fef08a"))
+	t.set_font_size("font_size", "TabContainer", 13)
+	if display_font != null:
+		t.set_font("font", "TabContainer", display_font)
+
+	# HSlider styling
+	var slider_track := StyleBoxFlat.new()
+	slider_track.bg_color = Color("0f172a")
+	slider_track.border_color = Color("334155")
+	slider_track.set_border_width_all(1)
+	slider_track.content_margin_top = 4
+	slider_track.content_margin_bottom = 4
+	var slider_fill := StyleBoxFlat.new()
+	slider_fill.bg_color = Color("22d3ee")
+	slider_fill.content_margin_top = 4
+	slider_fill.content_margin_bottom = 4
+	var slider_hi := StyleBoxFlat.new()
+	slider_hi.bg_color = Color("fbbf24")
+	slider_hi.content_margin_top = 4
+	slider_hi.content_margin_bottom = 4
+	t.set_stylebox("slider", "HSlider", slider_track)
+	t.set_stylebox("grabber_area", "HSlider", slider_fill)
+	t.set_stylebox("grabber_area_highlight", "HSlider", slider_hi)
+
+	# CheckButton & CheckBox styling
+	for chk_type: String in ["CheckButton", "CheckBox"]:
+		t.set_stylebox("normal", chk_type, _make_button_sb(Color(0.06, 0.085, 0.14, 0.90), Color("334155"), 4, 0.0))
+		t.set_stylebox("hover", chk_type, _make_button_sb(Color(0.09, 0.16, 0.25, 0.96), Color("22d3ee"), 6, 0.0))
+		t.set_stylebox("focus", chk_type, _make_button_sb(Color(0.09, 0.16, 0.25, 0.96), Color("22d3ee"), 6, 0.0))
+		t.set_stylebox("pressed", chk_type, _make_button_sb(Color(0.11, 0.20, 0.30, 0.98), Color("f59e0b"), 6, 0.0))
+		t.set_color("font_color", chk_type, Color("e2e8f0"))
+		t.set_color("font_hover_color", chk_type, Color("ffffff"))
+		t.set_color("font_pressed_color", chk_type, Color("fef08a"))
+
+	# OptionButton & PopupMenu styling
+	t.set_stylebox("normal", "OptionButton", _make_button_sb(Color(0.075, 0.10, 0.16, 0.95), Color("22d3ee"), 5, 0.0))
+	t.set_stylebox("hover", "OptionButton", _make_button_sb(Color(0.11, 0.20, 0.30, 0.98), Color("fbbf24"), 7, 0.0))
+	t.set_stylebox("focus", "OptionButton", _make_button_sb(Color(0.11, 0.20, 0.30, 0.98), Color("22d3ee"), 7, 0.0))
+	var pop_panel: StyleBoxFlat = create_racing_panel_style(Color("22d3ee"), 0.98, 0.0)
+	pop_panel.set_content_margin_all(6)
+	var pop_hov := StyleBoxFlat.new()
+	pop_hov.bg_color = Color(0.14, 0.26, 0.38, 1.0)
+	t.set_stylebox("panel", "PopupMenu", pop_panel)
+	t.set_stylebox("hover", "PopupMenu", pop_hov)
+	t.set_color("font_color", "PopupMenu", Color("e2e8f0"))
+	t.set_color("font_hover_color", "PopupMenu", Color("ffffff"))
+
 	_cached_theme = t
 	return _cached_theme
 
@@ -110,12 +180,39 @@ static func style_racing_button(btn: Button, accent: Color = Color("22d3ee"), pr
 		btn.add_theme_font_override("font", display_font)
 
 
+static func style_pill_button(btn: Button, accent: Color = Color("22d3ee"), font_size: int = 12) -> void:
+	var normal: StyleBoxFlat = _make_button_sb(Color(0.07, 0.095, 0.15, 0.94), accent, 4, 0.0)
+	normal.set_content_margin_all(4)
+	normal.content_margin_left = 10
+	normal.content_margin_right = 10
+	var hover: StyleBoxFlat = _make_button_sb(accent.darkened(0.62), Color("ffffff").lerp(accent, 0.3), 6, 0.0)
+	hover.set_content_margin_all(4)
+	hover.content_margin_left = 10
+	hover.content_margin_right = 10
+	var pressed: StyleBoxFlat = _make_button_sb(accent.darkened(0.45), Color("fbbf24"), 6, 0.0)
+	pressed.set_content_margin_all(4)
+	pressed.content_margin_left = 10
+	pressed.content_margin_right = 10
+
+	btn.add_theme_stylebox_override("normal", normal)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("focus", hover)
+	btn.add_theme_stylebox_override("pressed", pressed)
+	btn.add_theme_color_override("font_color", Color("e2e8f0"))
+	btn.add_theme_color_override("font_hover_color", Color("ffffff"))
+	btn.add_theme_color_override("font_focus_color", Color("ffffff"))
+	btn.add_theme_font_size_override("font_size", font_size)
+	var mono_font: Font = get_mono_font()
+	if mono_font != null:
+		btn.add_theme_font_override("font", mono_font)
+
+
 static func attach_vignette_layer(parent: Node, intensity: float = 0.44, amber_warmth: float = 0.03, layer_idx: int = 8) -> CanvasLayer:
 	var existing: Node = parent.get_node_or_null("ScreenVignetteLayer")
 	if existing is CanvasLayer:
 		return existing as CanvasLayer
 
-	var layer := CanvasLayer.new()
+	var layer := _VignetteLayer.new()
 	layer.name = "ScreenVignetteLayer"
 	layer.layer = layer_idx
 	parent.add_child(layer)
@@ -177,3 +274,27 @@ static func _load_font(path: String) -> Font:
 	if ResourceLoader.exists(path):
 		return ResourceLoader.load(path) as Font
 	return null
+
+
+class _VignetteLayer extends CanvasLayer:
+	func _ready() -> void:
+		_sync()
+		var sm: Node = _settings()
+		if sm != null and sm.has_signal("graphics_changed"):
+			sm.graphics_changed.connect(_sync)
+
+	func _exit_tree() -> void:
+		var sm: Node = _settings()
+		if sm != null and sm.has_signal("graphics_changed") and sm.graphics_changed.is_connected(_sync):
+			sm.graphics_changed.disconnect(_sync)
+
+	func _sync() -> void:
+		var sm: Node = _settings()
+		if sm != null:
+			visible = bool(sm.get("vignette_enabled"))
+
+	func _settings() -> Node:
+		var ml: MainLoop = Engine.get_main_loop()
+		if ml is SceneTree:
+			return (ml as SceneTree).root.get_node_or_null("SettingsManager")
+		return null

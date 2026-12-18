@@ -58,6 +58,22 @@ func _ready() -> void:
 	CyberTheme.style_racing_button(exit_button, Color("fb7185"), false, 15)
 	CyberTheme.style_racing_button(mute_button, Color("94a3b8"), false, 14)
 
+	var lang_btn := Button.new()
+	lang_btn.name = "PauseLangButton"
+	lang_btn.text = Loc.bi("LANGUAGE: EN / عربي", "اللغة: عربي / EN")
+	CyberTheme.style_racing_button(lang_btn, Color("22c55e"), false, 13)
+	lang_btn.pressed.connect(func() -> void:
+		var sm_l: Node = _settings()
+		if sm_l != null and sm_l.has_method("set_language"):
+			sm_l.call("set_language", "en" if Loc.is_ar() else "ar")
+		else:
+			Loc.toggle_lang()
+		lang_btn.text = Loc.bi("LANGUAGE: EN / عربي", "اللغة: عربي / EN")
+		SfxSynth.play("ui_click", 1.15, -8.0)
+	)
+	if mute_button.get_parent() != null:
+		mute_button.get_parent().add_child(lang_btn)
+
 	resume_button.pressed.connect(resume_game)
 	how_to_play_button.pressed.connect(func() -> void: open_how_to_play(context_help_tab))
 	settings_button.pressed.connect(_on_settings_pressed)
@@ -192,6 +208,7 @@ func toggle_pause() -> void:
 
 
 func pause_game() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_sync_restart_buttons()
 	_refresh_telemetry()
 	_sync_mute_label()
@@ -214,6 +231,7 @@ func resume_game() -> void:
 
 
 func open_how_to_play(tab_override: int = -1) -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var target_tab: int = context_help_tab if tab_override < 0 else tab_override
 	if not menu_root.visible:
 		_unpause_on_help_close = not get_tree().paused

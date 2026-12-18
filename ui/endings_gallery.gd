@@ -45,6 +45,7 @@ func _input(event: InputEvent) -> void:
 
 
 func open() -> void:
+	visible = true
 	refresh()
 	menu_root.visible = true
 	_play_sfx("ui_click", 1.05, -8.0)
@@ -116,11 +117,23 @@ func refresh() -> void:
 		top_row.add_child(badge_lbl)
 
 		var title_lbl := Label.new()
-		title_lbl.text = str(meta.get("title", "UNKNOWN")) if is_unlocked else "??? // UNDISCOVERED"
+		var t_en: String = str(meta.get("title", "UNKNOWN"))
+		var t_ar: String = str(meta.get("title_ar", t_en))
+		title_lbl.text = Loc.bi(t_en, t_ar) if is_unlocked else Loc.bi("??? // UNDISCOVERED", "؟؟؟ // نهاية سرية")
 		title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		title_lbl.add_theme_color_override("font_color", Color("fef08a") if is_unlocked else Color("94a3b8"))
-		title_lbl.add_theme_font_size_override("font_size", 15)
+		title_lbl.add_theme_font_size_override("font_size", 14)
 		vbox.add_child(title_lbl)
+
+		if is_unlocked:
+			var art_p: String = str(meta.get("art", ""))
+			if not art_p.is_empty() and ResourceLoader.exists(art_p):
+				var thumb := TextureRect.new()
+				thumb.custom_minimum_size = Vector2(0, 72)
+				thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+				thumb.texture = ResourceLoader.load(art_p) as Texture2D
+				vbox.add_child(thumb)
 
 		var hint_lbl := Label.new()
 		hint_lbl.text = str(meta.get("hint", ""))

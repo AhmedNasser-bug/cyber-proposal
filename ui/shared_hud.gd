@@ -7,13 +7,21 @@ extends CanvasLayer
 var _pending_gig_egp: int = 0
 var _score_syncing: bool = false
 var _chat_panel: PanelContainer = null
+var _chat_badge: Label = null
 var _chat_label: Label = null
 var _chat_timer: float = 0.0
+var _task_panel: PanelContainer = null
+var _task_title: Label = null
+var _task_body: Label = null
+var _task_list_enabled: bool = false
+var _task_collapsed: bool = false
+var _task_refresh_accum: float = 0.0
 
 @onready var bar_panel: PanelContainer = %BarPanel
 @onready var global_clock_label: Label = %GlobalClockLabel
 @onready var minigame_timer_label: Label = %MinigameTimerLabel
 @onready var earned_label: Label = %EarnedLabel
+@onready var wallet_pill: PanelContainer = %WalletPill
 @onready var wallet_label: Label = %WalletLabel
 @onready var zone_label: Label = %ZoneLabel
 @onready var help_button: Button = %HelpButton
@@ -24,9 +32,38 @@ func _ready() -> void:
 	bar_panel.theme = CyberTheme.get_theme()
 	bar_panel.add_theme_stylebox_override("panel", CyberTheme.create_racing_panel_style(Color("f59e0b"), 0.92, 0.0))
 	var mono: Font = CyberTheme.get_mono_font()
+	var disp: Font = CyberTheme.get_display_font()
 	if mono != null:
-		for lbl: Label in [global_clock_label, minigame_timer_label, earned_label, wallet_label]:
+		for lbl: Label in [global_clock_label, minigame_timer_label]:
 			lbl.add_theme_font_override("font", mono)
+	if disp != null:
+		earned_label.add_theme_font_override("font", disp)
+		wallet_label.add_theme_font_override("font", disp)
+	global_clock_label.add_theme_color_override("font_color", Color("f1f5f9"))
+	zone_label.add_theme_color_override("font_color", Color("94a3b8"))
+
+	if wallet_pill != null:
+		var wp_sb := StyleBoxFlat.new()
+		wp_sb.bg_color = Color(0.04, 0.14, 0.09, 0.94)
+		wp_sb.border_color = Color("facc15")
+		wp_sb.border_width_left = 3
+		wp_sb.border_width_top = 1
+		wp_sb.border_width_right = 1
+		wp_sb.border_width_bottom = 1
+		wp_sb.set_corner_radius_all(3)
+		wp_sb.content_margin_left = 8
+		wp_sb.content_margin_right = 9
+		wp_sb.content_margin_top = 2
+		wp_sb.content_margin_bottom = 2
+		wallet_pill.add_theme_stylebox_override("panel", wp_sb)
+		var wrow: HBoxContainer = wallet_pill.get_node_or_null("WalletRow") as HBoxContainer
+		if wrow != null:
+			var coin := _EgpCoinBadge.new()
+			coin.custom_minimum_size = Vector2(18, 18)
+			coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			wrow.add_child(coin)
+			wrow.move_child(coin, 0)
 
 	CyberTheme.style_pill_button(help_button, Color("f59e0b"), 12)
 	CyberTheme.style_pill_button(pause_button, Color("22d3ee"), 12)
@@ -47,11 +84,16 @@ func _ready() -> void:
 			sm.accessibility_changed.connect(_sync_settings_labels)
 
 	_build_farah_chat_pill()
+	_build_task_list_card()
+	if Loc != null:
+		Loc.language_changed.connect(_on_lang_changed)
 	_sync_settings_labels()
 	refresh_all()
 
 
 func _exit_tree() -> void:
+	if Loc != null and Loc.language_changed.is_connected(_on_lang_changed):
+		Loc.language_changed.disconnect(_on_lang_changed)
 	var sm: Node = _settings()
 	if sm != null:
 		if sm.has_signal("controls_changed") and sm.controls_changed.is_connected(_sync_settings_labels):
@@ -72,8 +114,9 @@ func _sync_settings_labels() -> void:
 
 	pause_button.text = "[%s] PAUSE" % pause_key
 	var scaled_px: int = int(round(14.0 * text_scale))
-	for lbl: Label in [global_clock_label, minigame_timer_label, earned_label, wallet_label, zone_label]:
+	for lbl: Label in [global_clock_label, minigame_timer_label, earned_label, zone_label]:
 		lbl.add_theme_font_size_override("font_size", scaled_px)
+	wallet_label.add_theme_font_size_override("font_size", int(round(16.0 * text_scale)))
 	if _chat_label != null:
 		_chat_label.add_theme_font_size_override("font_size", int(round(12.0 * text_scale)))
 
@@ -85,6 +128,88 @@ func _process(delta: float) -> void:
 			_chat_panel.modulate.a = clampf(_chat_timer / 0.5, 0.0, 1.0) if _chat_timer < 0.5 else 1.0
 			if _chat_timer <= 0.0:
 				_chat_panel.visible = false
+	if _task_list_enabled and _task_panel != null and _task_panel.visible:
+		_task_refresh_accum += delta
+		if _task_refresh_accum >= 0.4:
+			_task_refresh_accum = 0.0
+			_refresh_task_list()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _task_list_enabled and event is InputEventKey:
+		var ke := event as InputEventKey
+		if ke.pressed and not ke.echo and ke.keycode == KEY_T:
+			_task_collapsed = not _task_collapsed
+			if _task_body != null:
+				_task_body.visible = not _task_collapsed
+			_refresh_task_list()
+			SfxSynth.play("ui_click", 1.1, -10.0)
+
+
+func set_task_list_visible(is_vis: bool) -> void:
+	_task_list_enabled = is_vis
+	if _task_panel != null:
+		_task_panel.visible = is_vis
+		if is_vis:
+			_refresh_task_list()
+
+
+func _on_lang_changed(_code: String) -> void:
+	_sync_settings_labels()
+	refresh_all()
+	if _task_list_enabled:
+		_refresh_task_list()
+
+
+func _build_task_list_card() -> void:
+	_task_panel = PanelContainer.new()
+	_task_panel.name = "OverworldTaskList"
+	_task_panel.visible = false
+	_task_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_task_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_task_panel.offset_left = 14.0
+	_task_panel.offset_top = 108.0
+	_task_panel.offset_right = 310.0
+	var sb: StyleBoxFlat = CyberTheme.create_racing_panel_style(Color("22d3ee"), 0.88, 0.0)
+	sb.border_width_left = 4
+	sb.set_content_margin_all(8)
+	_task_panel.add_theme_stylebox_override("panel", sb)
+
+	var vbox := VBoxContainer.new()
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_theme_constant_override("separation", 3)
+	_task_panel.add_child(vbox)
+
+	_task_title = Label.new()
+	_task_title.text = Loc.t("tasks_title")
+	_task_title.add_theme_color_override("font_color", Color("22d3ee"))
+	_task_title.add_theme_font_size_override("font_size", 11)
+	vbox.add_child(_task_title)
+
+	_task_body = Label.new()
+	_task_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_task_body.add_theme_color_override("font_color", Color("e2e8f0"))
+	_task_body.add_theme_font_size_override("font_size", 11)
+	vbox.add_child(_task_body)
+	add_child(_task_panel)
+
+
+func _refresh_task_list() -> void:
+	if _task_title == null or _task_body == null:
+		return
+	_task_title.text = Loc.t("tasks_title")
+	var done_cafe: bool = GameState.arcade_runs_played > 0 or GameState.net_cafe_visited
+	var has_cash: bool = GameState.egp_balance >= 90 or not GameState.owned_outfit_pieces.is_empty()
+	var has_outfit: bool = not GameState.owned_outfit_pieces.is_empty()
+	var lines: Array[String] = [
+		"%s %s" % ["[✓]" if done_cafe else "[▶]", Loc.t("task_cafe")],
+		"%s %s" % ["[✓]" if has_cash else "[·]", Loc.t("task_earn", [GameState.egp_balance, 190])],
+		"%s %s" % ["[✓]" if has_outfit else "[·]", Loc.t("task_boutique")],
+		"%s %s" % ["[▶]" if has_outfit and not GameState.is_cozy_mode() else "[·]", Loc.t("task_propose")],
+		"%s %s" % ["[★]" if GameState.discovered_alley_dealer else "[?]", Loc.t("task_dealer_done" if GameState.discovered_alley_dealer else "task_dealer_hidden")],
+	]
+	_task_body.text = "\n".join(lines)
+	_task_body.text_direction = Control.TEXT_DIRECTION_RTL if Loc.is_ar() else Control.TEXT_DIRECTION_AUTO
 
 
 func _build_farah_chat_pill() -> void:
@@ -105,11 +230,11 @@ func _build_farah_chat_pill() -> void:
 	hbox.add_theme_constant_override("separation", 8)
 	_chat_panel.add_child(hbox)
 
-	var badge := Label.new()
-	badge.text = "● FARAH SMS"
-	badge.add_theme_color_override("font_color", Color("4ade80"))
-	badge.add_theme_font_size_override("font_size", 11)
-	hbox.add_child(badge)
+	_chat_badge = Label.new()
+	_chat_badge.text = Loc.t("farah_sms")
+	_chat_badge.add_theme_color_override("font_color", Color("4ade80"))
+	_chat_badge.add_theme_font_size_override("font_size", 11)
+	hbox.add_child(_chat_badge)
 
 	_chat_label = Label.new()
 	_chat_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -122,18 +247,22 @@ func _build_farah_chat_pill() -> void:
 	add_child(_chat_panel)
 
 
-func show_farah_chat(message: String, chat_id: String = "") -> void:
+func show_farah_chat(message: String, chat_id: String = "", sender_label: String = "", voice_char: int = 1) -> void:
 	if not chat_id.is_empty():
 		if GameState.shown_farah_chats.has(chat_id):
 			return
 		GameState.shown_farah_chats.append(chat_id)
 	if _chat_panel == null or _chat_label == null:
 		return
+	if _chat_badge != null:
+		_chat_badge.text = sender_label if not sender_label.is_empty() else Loc.t("farah_sms")
 	_chat_label.text = message
+	_chat_label.text_direction = Control.TEXT_DIRECTION_RTL if Loc.is_ar() else Control.TEXT_DIRECTION_AUTO
 	_chat_panel.visible = true
 	_chat_panel.modulate.a = 1.0
 	_chat_timer = 5.2
 	SfxSynth.play("phone_ping", 1.0, -7.0)
+	SfxSynth.play_npc_voice(voice_char, 1, message.length())
 
 
 func refresh_all() -> void:
@@ -167,7 +296,7 @@ func set_minigame_timer_visible(is_visible: bool) -> void:
 
 
 func set_zone_text(zone_name: String) -> void:
-	zone_label.text = "Zone: %s" % zone_name
+	zone_label.text = zone_name
 
 
 func _on_help_pressed() -> void:
@@ -211,7 +340,7 @@ func _on_clock_updated(seconds_remaining: float) -> void:
 	if total_sec <= 60:
 		global_clock_label.add_theme_color_override("font_color", Color("fb923c"))
 	else:
-		global_clock_label.add_theme_color_override("font_color", Color("fde68a"))
+		global_clock_label.add_theme_color_override("font_color", Color("f1f5f9"))
 
 
 func _on_global_deadline_reached() -> void:
@@ -228,15 +357,29 @@ func _on_overtime_tier_changed(new_tier: GameState.LateTier) -> void:
 
 func _on_egp_earned_changed(new_total: int) -> void:
 	if _score_syncing:
-		earned_label.text = "Pot Sync..."
+		earned_label.text = "POT SYNC..."
 		earned_label.add_theme_color_override("font_color", Color("94a3b8"))
 		return
-	earned_label.add_theme_color_override("font_color", Color("f59e0b"))
+	earned_label.add_theme_color_override("font_color", Color("fde047"))
 	if _pending_gig_egp > 0:
-		earned_label.text = "Run Pot: %d EGP" % _pending_gig_egp
+		earned_label.text = "RUN POT %d EGP" % _pending_gig_egp
+	elif GameState.has_clock() and GameState.max_possible_egp > 0:
+		var pct: int = int(round(clampf(float(new_total) / float(GameState.max_possible_egp), 0.0, 2.0) * 100.0))
+		earned_label.text = "EARNED %d · %d%%" % [new_total, pct]
 	else:
-		earned_label.text = "Total Won: %d EGP" % new_total
+		earned_label.text = "EARNED %d EGP" % new_total
 
 
 func _on_wallet_changed(new_balance: int) -> void:
-	wallet_label.text = "Clothes EGP: %d" % new_balance
+	wallet_label.text = "%d EGP" % new_balance
+
+
+class _EgpCoinBadge extends Control:
+	func _draw() -> void:
+		var c: Vector2 = size * 0.5
+		var r: float = minf(size.x, size.y) * 0.44
+		draw_circle(c, r, Color("f59e0b"))
+		draw_circle(c, r - 1.5, Color("fde047"))
+		draw_arc(c + Vector2(-r * 0.16, -r * 0.16), r * 0.52, PI * 1.05, PI * 1.68, 8, Color("ffffff"), 1.4)
+		var fnt: Font = ThemeDB.fallback_font
+		draw_string(fnt, Vector2(0.0, c.y + 4.0), "E", HORIZONTAL_ALIGNMENT_CENTER, int(size.x), int(maxf(8.0, r * 1.1)), Color("78350f"))

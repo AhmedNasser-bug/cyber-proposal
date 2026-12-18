@@ -17,6 +17,11 @@ const PORTRAIT_PATHS: Dictionary[int, String] = {
 
 static var _cached_theme: Theme = null
 static var _cached_vignette_shader: Shader = null
+static var _cached_fonts: Dictionary[String, Font] = {}
+
+
+static func clear_cache() -> void:
+	_cached_theme = null
 
 
 static func get_theme() -> Theme:
@@ -251,7 +256,16 @@ static func get_mono_font() -> Font:
 
 
 static func get_display_font() -> Font:
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree:
+		var loc_n: Node = (ml as SceneTree).root.get_node_or_null("Loc")
+		if loc_n != null and loc_n.has_method("is_ar") and bool(loc_n.call("is_ar")):
+			return _load_font("res://assets/fonts/Cairo-Bold.ttf")
 	return _load_font("res://assets/fonts/ChakraPetch-Bold.ttf")
+
+
+static func get_arabic_font() -> Font:
+	return _load_font("res://assets/fonts/Cairo-Bold.ttf")
 
 
 static func _make_button_sb(bg: Color, accent: Color, left_w: int, skew_x: float) -> StyleBoxFlat:
@@ -271,8 +285,19 @@ static func _make_button_sb(bg: Color, accent: Color, left_w: int, skew_x: float
 
 
 static func _load_font(path: String) -> Font:
+	if _cached_fonts.has(path):
+		return _cached_fonts[path]
 	if ResourceLoader.exists(path):
-		return ResourceLoader.load(path) as Font
+		var loaded: Font = ResourceLoader.load(path) as Font
+		if loaded is FontFile and path != "res://assets/fonts/Cairo-Bold.ttf" and ResourceLoader.exists("res://assets/fonts/Cairo-Bold.ttf"):
+			var cairo_fb: Font = _load_font("res://assets/fonts/Cairo-Bold.ttf")
+			if cairo_fb != null:
+				var ff := loaded as FontFile
+				if ff.fallbacks.is_empty():
+					var fb_arr: Array[Font] = [cairo_fb]
+					ff.fallbacks = fb_arr
+		_cached_fonts[path] = loaded
+		return loaded
 	return null
 
 

@@ -93,7 +93,7 @@ func _input(event: InputEvent) -> void:
 			if ke.pressed and not ke.echo:
 				get_viewport().set_input_as_handled()
 				var code: Key = ke.physical_keycode if ke.physical_keycode != KEY_NONE else ke.keycode
-				if code == KEY_ESCAPE:
+				if code == KEY_ESCAPE and _capturing_action != "pause":
 					_cancel_capture()
 					return
 				var sm: Node = _settings()
@@ -419,7 +419,23 @@ func _build_accessibility_tab() -> void:
 			s.settings_changed.emit()
 			s.save_settings()
 	)
-	access_vbox.add_child(_make_setting_row("Relaxed Wave Draft Timer", "Removes the 8-second auto-pick countdown between Café Arcade waves", _relaxed_draft_chk))
+	access_vbox.add_child(_make_setting_row("Relaxed Wave Draft Timer", "Removes the 12s / 18s auto-pick countdown between Café Arcade waves", _relaxed_draft_chk))
+
+	var lang_opt := OptionButton.new()
+	lang_opt.add_item("English (EN)", 0)
+	lang_opt.add_item("العربية (Arabic)", 1)
+	lang_opt.custom_minimum_size = Vector2(240, 36)
+	lang_opt.selected = 1 if Loc.is_ar() else 0
+	lang_opt.item_selected.connect(func(idx: int) -> void:
+		if _syncing_ui:
+			return
+		var s: Node = _settings()
+		if s != null and s.has_method("set_language"):
+			s.call("set_language", "ar" if idx == 1 else "en")
+		else:
+			Loc.set_lang("ar" if idx == 1 else "en")
+	)
+	access_vbox.add_child(_make_setting_row("Language / اللغة", "Switch UI, cutscenes & task list between English and Arabic", lang_opt))
 
 	_instant_dialogue_chk = _make_toggle(func(on: bool) -> void:
 		var s: Node = _settings()

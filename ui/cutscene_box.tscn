@@ -29,7 +29,7 @@ anchor_right = 1.0
 offset_bottom = 64.0
 grow_horizontal = 2
 mouse_filter = 2
-color = Color(0.02, 0.022, 0.03, 0.96)
+color = Color(0.02, 0.022, 0.03, 1)
 
 [node name="BottomLetterboxBar" type="ColorRect" parent="."]
 unique_name_in_owner = true
@@ -42,40 +42,7 @@ offset_top = -36.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
-color = Color(0.02, 0.022, 0.03, 0.96)
-
-[node name="LeftPortrait" type="Control" parent="."]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 72.0
-offset_top = -470.0
-offset_right = 312.0
-offset_bottom = -215.0
-grow_vertical = 0
-script = ExtResource("2_portrait")
-
-[node name="RightPortrait" type="Control" parent="."]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -312.0
-offset_top = -470.0
-offset_right = -72.0
-offset_bottom = -215.0
-grow_horizontal = 0
-grow_vertical = 0
-script = ExtResource("2_portrait")
-character = 1
-mirror_x = true
+color = Color(0.02, 0.022, 0.03, 1)
 
 [node name="LeftFrame" type="PanelContainer" parent="."]
 unique_name_in_owner = true
@@ -90,11 +57,10 @@ offset_bottom = -236.0
 grow_vertical = 0
 pivot_offset = Vector2(118, 236)
 
-[node name="LeftPortraitTex" type="TextureRect" parent="LeftFrame"]
+[node name="LeftPortrait" type="Control" parent="LeftFrame"]
 unique_name_in_owner = true
 layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
+script = ExtResource("2_portrait")
 
 [node name="RightFrame" type="PanelContainer" parent="."]
 unique_name_in_owner = true
@@ -112,11 +78,12 @@ grow_horizontal = 0
 grow_vertical = 0
 pivot_offset = Vector2(118, 236)
 
-[node name="RightPortraitTex" type="TextureRect" parent="RightFrame"]
+[node name="RightPortrait" type="Control" parent="RightFrame"]
 unique_name_in_owner = true
 layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
+script = ExtResource("2_portrait")
+character = 1
+mirror_x = true
 
 [node name="BoxPanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true

@@ -38,12 +38,37 @@ const UI_CUES: Array[String] = [
 	"doorbell",
 	"card_pick",
 	"slot_warn",
+	"voice_blip",
+	"voice_youssef",
+	"voice_farah",
+	"voice_ammo",
+	"voice_tailor",
+	"voice_baba",
+	"voice_mama",
+	"voice_dealer",
+	"objection_slam",
+	"dealer_dice",
 ]
 
 var _streams: Dictionary[String, AudioStream] = {}
 var _pool: Array[AudioStreamPlayer] = []
 var _pool_cursor: int = 0
+var _pulse_player: AudioStreamPlayer = null
+var _pulse_stream: AudioStreamWAV = null
+var _pulse_mode: String = "off"
 var muted: bool = false
+var _last_cue_msec: Dictionary = {}
+var _last_voice_msec: int = 0
+const THROTTLED_CUES: Array[String] = ["melee_hit", "shoot", "orb_pickup", "chain_boom", "explosion", "ui_click"]
+const VOICE_CUE_MAP: Array[String] = [
+	"voice_youssef",
+	"voice_farah",
+	"voice_ammo",
+	"voice_tailor",
+	"voice_baba",
+	"voice_mama",
+	"voice_dealer",
+]
 
 
 func _ready() -> void:
@@ -53,6 +78,10 @@ func _ready() -> void:
 		player.bus = &"Master"
 		add_child(player)
 		_pool.append(player)
+	_pulse_player = AudioStreamPlayer.new()
+	_pulse_player.bus = &"Master"
+	_pulse_player.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(_pulse_player)
 	_build_all_streams()
 	var sm: Node = _settings_manager()
 	if sm != null:
@@ -73,6 +102,83 @@ func set_muted(is_muted: bool) -> void:
 		sm.muted = is_muted
 		sm.apply_audio()
 		sm.save_settings()
+	_refresh_pulse_playback()
+
+
+func start_arcade_pulse() -> void:
+	set_arcade_pulse_state("normal")
+
+
+func stop_arcade_pulse() -> void:
+	set_arcade_pulse_state("off")
+
+
+func set_arcade_pulse_state(mode: String) -> void:
+	if mode == _pulse_mode and (_pulse_player != null and (_pulse_player.playing or mode == "off")):
+		return
+	_pulse_mode = mode
+	_refresh_pulse_playback()
+
+
+func refresh_audio_settings() -> void:
+	_refresh_pulse_playback()
+
+
+func play_npc_voice(char_id: int, emotion_id: int = 0, char_code: int = 0) -> void:
+	if muted:
+		return
+	var now_ms: int = Time.get_ticks_msec()
+	if now_ms - _last_voice_msec < 55:
+		return
+	_last_voice_msec = now_ms
+	var idx: int = clampi(char_id, 0, VOICE_CUE_MAP.size() - 1)
+	var cue: String = VOICE_CUE_MAP[idx]
+	var emo_pitch: float = 1.0
+	match emotion_id:
+		1:
+			emo_pitch = 1.14
+		2:
+			emo_pitch = 0.88
+		3:
+			emo_pitch = 1.24
+		4:
+			emo_pitch = 0.92
+		_:
+			emo_pitch = 1.0
+	var jitter: float = float((char_code * 17 + now_ms) % 19 - 9) * 0.015
+	_play_now(cue, clampf(emo_pitch + jitter, 0.72, 1.48), -10.5)
+
+
+func _refresh_pulse_playback() -> void:
+	if _pulse_player == null or _pulse_stream == null:
+		return
+	var sm: Node = _settings_manager()
+	var sfx_vol: float = 1.0
+	if sm != null:
+		if bool(sm.get("muted")):
+			_pulse_player.stop()
+			return
+		sfx_vol = float(sm.get("sfx_volume"))
+	if muted or _pulse_mode == "off" or sfx_vol <= 0.01:
+		_pulse_player.stop()
+		return
+	if _pulse_player.stream != _pulse_stream:
+		_pulse_player.stream = _pulse_stream
+	match _pulse_mode:
+		"draft":
+			_pulse_player.volume_db = -25.0 + linear_to_db(sfx_vol)
+			_pulse_player.pitch_scale = 0.96
+		"boss":
+			_pulse_player.volume_db = -17.0 + linear_to_db(sfx_vol)
+			_pulse_player.pitch_scale = 1.06
+		"fever":
+			_pulse_player.volume_db = -16.5 + linear_to_db(sfx_vol)
+			_pulse_player.pitch_scale = 1.12
+		_:
+			_pulse_player.volume_db = -19.5 + linear_to_db(sfx_vol)
+			_pulse_player.pitch_scale = 1.0
+	if not _pulse_player.playing:
+		_pulse_player.play()
 
 
 ## Plays a named SFX clip immediately or after `delay_sec` seconds.
@@ -95,6 +201,11 @@ func _play_delayed(sfx_name: String, pitch_scale: float, volume_db: float, delay
 func _play_now(sfx_name: String, pitch_scale: float, volume_db: float) -> void:
 	if _pool.is_empty():
 		return
+	if THROTTLED_CUES.has(sfx_name):
+		var now_ms: int = Time.get_ticks_msec()
+		if now_ms - int(_last_cue_msec.get(sfx_name, 0)) < 40:
+			return
+		_last_cue_msec[sfx_name] = now_ms
 	var category_vol: float = 1.0
 	var sm: Node = _settings_manager()
 	if sm != null:
@@ -127,11 +238,23 @@ func _build_all_streams() -> void:
 	_streams["doorbell"] = _make_arpeggio([659.25, 523.25], 0.16, "sine", 0.35)
 	_streams["victory"] = _make_arpeggio([523.25, 659.25, 783.99, 1046.5], 0.08, "triangle", 0.36)
 	_streams["voice_blip"] = _make_sweep(420.0, 460.0, 0.030, "sine", 0.16)
+	_streams["voice_youssef"] = _make_sweep(310.0, 385.0, 0.044, "triangle", 0.24)
+	_streams["voice_farah"] = _make_sweep(540.0, 665.0, 0.040, "sine", 0.22)
+	_streams["voice_ammo"] = _make_sweep(195.0, 238.0, 0.052, "saw", 0.20)
+	_streams["voice_tailor"] = _make_sweep(355.0, 460.0, 0.044, "square", 0.18)
+	_streams["voice_baba"] = _make_sweep(132.0, 168.0, 0.058, "saw", 0.24)
+	_streams["voice_mama"] = _make_sweep(405.0, 485.0, 0.046, "triangle", 0.22)
+	_streams["voice_dealer"] = _make_arpeggio([210.0, 315.0, 185.0], 0.022, "square", 0.19)
+	_streams["objection_slam"] = _make_hit_punch(190.0, 42.0, 0.26)
+	_streams["weapon_pickup"] = _make_arpeggio([440.0, 659.25, 880.0, 1318.5], 0.042, "triangle", 0.34)
+	_streams["arrow_shot"] = _make_sweep(980.0, 420.0, 0.068, "triangle", 0.24)
+	_streams["dealer_dice"] = _make_arpeggio([330.0, 495.0, 392.0, 587.33], 0.048, "square", 0.26)
 	_streams["sonar_ping"] = _make_sweep(1320.0, 980.0, 0.22, "sine", 0.30)
 	_streams["chat_pop"] = _make_arpeggio([740.0, 987.77], 0.04, "sine", 0.28)
 	_streams["pod_alarm"] = _make_alarm(440.0, 310.0, 0.24)
 	_streams["chain_boom"] = _make_hit_punch(240.0, 55.0, 0.20)
 	_streams["shield_break"] = _make_arpeggio([523.25, 659.25, 987.77], 0.045, "triangle", 0.36)
+	_pulse_stream = _make_arcade_pulse()
 
 	for fallback_key: String in OGG_MAP.keys():
 		if not _streams.has(fallback_key):
@@ -245,3 +368,28 @@ func _make_phone_ring() -> AudioStreamWAV:
 		var env: float = (1.0 - t * 0.3) * minf(1.0, t * 16.0)
 		samples[i] = ((sin(p1) + sin(p2)) * 0.5) * pulse * env * 0.28
 	return _pack_wav(samples)
+
+
+func _make_arcade_pulse() -> AudioStreamWAV:
+	var step_sec: float = 0.15
+	var bass_notes: Array[float] = [110.0, 110.0, 130.81, 146.83, 110.0, 110.0, 164.81, 146.83, 98.0, 98.0, 110.0, 130.81, 146.83, 130.81, 110.0, 123.47]
+	var total_sec: float = step_sec * float(bass_notes.size())
+	var count: int = int(total_sec * SAMPLE_RATE)
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var p_bass: float = 0.0
+	var p_arp: float = 0.0
+	for i: int in range(count):
+		var t_sec: float = float(i) / float(SAMPLE_RATE)
+		var step_i: int = mini(bass_notes.size() - 1, int(floor(t_sec / step_sec)))
+		var local_t: float = fmod(t_sec, step_sec) / step_sec
+		var f_b: float = bass_notes[step_i]
+		p_bass += TAU * f_b / float(SAMPLE_RATE)
+		p_arp += TAU * (f_b * 2.0) / float(SAMPLE_RATE)
+		var env: float = minf(1.0, local_t * 10.0) * (1.0 - local_t * 0.65)
+		samples[i] = (_osc_sample("triangle", p_bass) * 0.14 + sin(p_arp) * 0.06) * env
+	var wav := _pack_wav(samples)
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = count
+	return wav

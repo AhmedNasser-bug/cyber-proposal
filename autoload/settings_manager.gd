@@ -8,6 +8,7 @@ signal graphics_changed
 signal audio_changed
 signal accessibility_changed
 signal controls_changed
+signal language_changed(locale: String)
 
 const SETTINGS_SAVE_PATH: String = "user://settings.cfg"
 
@@ -29,8 +30,8 @@ const REBINDABLE_ACTIONS: Array[Dictionary] = [
 	{"action": "dash", "label": "Dash", "default_key": KEY_SHIFT},
 	{"action": "interact", "label": "Interact (3D)", "default_key": KEY_E},
 	{"action": "melee", "label": "Melee Attack", "default_key": KEY_J},
-	{"action": "shoot", "label": "Firearm Shot", "default_key": KEY_K},
-	{"action": "throwable", "label": "Void Bomb / Cam Nudge", "default_key": KEY_Q},
+	{"action": "shoot", "label": "Heavy Signature / Weapon Fire", "default_key": KEY_K},
+	{"action": "throwable", "label": "Weapon Throw / Void Bomb", "default_key": KEY_Q},
 	{"action": "cash_out", "label": "Cash Out (Arcade)", "default_key": KEY_C},
 	{"action": "pause", "label": "Pause Menu", "default_key": KEY_ESCAPE},
 ]
@@ -56,6 +57,7 @@ var screen_shake_scale: float = 1.0
 var relaxed_draft_timer: bool = false
 var instant_dialogue: bool = false
 var ui_text_scale_index: int = 0
+var language: String = "en"
 
 # Controls
 var auto_aim_default: bool = true
@@ -71,6 +73,48 @@ func _ready() -> void:
 	_snapshot_default_inputs()
 	load_settings()
 	apply_all()
+
+
+func _input(event: InputEvent) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if event is InputEventKey:
+		var ke := event as InputEventKey
+		if ke.pressed and not ke.echo:
+			var toggle_fs: bool = (ke.keycode == KEY_F11) or (ke.keycode == KEY_ENTER and ke.alt_pressed)
+			if toggle_fs:
+				window_mode = 1 if window_mode == 0 else 0
+				apply_graphics()
+				save_settings()
+				var ml: MainLoop = Engine.get_main_loop()
+				if ml is SceneTree:
+					var sfx: Node = (ml as SceneTree).root.get_node_or_null("SfxSynth")
+					if sfx != null and sfx.has_method("play"):
+						sfx.call("play", "ui_click", 1.1, -9.0)
+				get_viewport().set_input_as_handled()
+
+
+func toggle_fullscreen() -> void:
+	window_mode = 1 if window_mode == 0 else 0
+	apply_graphics()
+	save_settings()
+
+
+func set_language(code: String, save_now: bool = true) -> void:
+	language = "ar" if code == "ar" else "en"
+	_sync_loc_autoload()
+	language_changed.emit(language)
+	settings_changed.emit()
+	if save_now:
+		save_settings()
+
+
+func _sync_loc_autoload() -> void:
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree:
+		var loc_n: Node = (ml as SceneTree).root.get_node_or_null("Loc")
+		if loc_n != null and loc_n.has_method("set_lang"):
+			loc_n.call("set_lang", language)
 
 
 func _snapshot_default_inputs() -> void:
@@ -108,6 +152,7 @@ func load_settings() -> void:
 	relaxed_draft_timer = bool(cfg.get_value("accessibility", "relaxed_draft_timer", false))
 	instant_dialogue = bool(cfg.get_value("accessibility", "instant_dialogue", false))
 	ui_text_scale_index = clampi(int(cfg.get_value("accessibility", "ui_text_scale_index", 0)), 0, TEXT_SCALES.size() - 1)
+	language = "ar" if str(cfg.get_value("accessibility", "language", "en")) == "ar" else "en"
 
 	auto_aim_default = bool(cfg.get_value("controls", "auto_aim_default", true))
 	mouse_sensitivity = clampf(float(cfg.get_value("controls", "mouse_sensitivity", 1.0)), 0.25, 2.5)
@@ -141,6 +186,7 @@ func save_settings() -> void:
 	cfg.set_value("accessibility", "relaxed_draft_timer", relaxed_draft_timer)
 	cfg.set_value("accessibility", "instant_dialogue", instant_dialogue)
 	cfg.set_value("accessibility", "ui_text_scale_index", ui_text_scale_index)
+	cfg.set_value("accessibility", "language", language)
 
 	cfg.set_value("controls", "auto_aim_default", auto_aim_default)
 	cfg.set_value("controls", "mouse_sensitivity", mouse_sensitivity)
@@ -171,6 +217,7 @@ func reset_to_defaults(save_now: bool = true) -> void:
 	relaxed_draft_timer = false
 	instant_dialogue = false
 	ui_text_scale_index = 0
+	language = "en"
 
 	reset_controls_to_defaults(false)
 	apply_all()
@@ -191,9 +238,11 @@ func reset_controls_to_defaults(save_now: bool = true) -> void:
 
 
 func apply_all() -> void:
+	_sync_loc_autoload()
 	apply_graphics()
 	apply_audio()
 	apply_controls()
+	language_changed.emit(language)
 	accessibility_changed.emit()
 	settings_changed.emit()
 
@@ -231,6 +280,8 @@ func apply_audio() -> void:
 		var sfx: Node = (ml as SceneTree).root.get_node_or_null("SfxSynth")
 		if sfx != null:
 			sfx.muted = muted
+			if sfx.has_method("refresh_audio_settings"):
+				sfx.call("refresh_audio_settings")
 
 	audio_changed.emit()
 	settings_changed.emit()

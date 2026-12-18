@@ -22,6 +22,7 @@ enum Mode {
 		queue_redraw()
 
 var _time: float = 0.0
+var _redraw_accum: float = 0.0
 var _stars: Array[Dictionary] = []
 var _motes: Array[Dictionary] = []
 
@@ -67,7 +68,10 @@ func _process(delta: float) -> void:
 			mx = 20.0
 		mote["x"] = mx
 		mote["y"] = my
-	queue_redraw()
+	_redraw_accum += delta
+	if _redraw_accum >= (1.0 / 30.0):
+		_redraw_accum = fmod(_redraw_accum, 1.0 / 30.0)
+		queue_redraw()
 
 
 func _draw() -> void:

@@ -1,0 +1,213 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scenes/overworld/family_salon_3d.gd" id="1_salon"]
+[ext_resource type="PackedScene" path="res://ui/shared_hud.tscn" id="2_hud"]
+[ext_resource type="PackedScene" path="res://ui/pause_menu.tscn" id="3_pause"]
+[ext_resource type="PackedScene" path="res://ui/cutscene_box.tscn" id="4_cutscene"]
+[ext_resource type="PackedScene" path="res://ui/confirm_dialog.tscn" id="5_confirm"]
+[ext_resource type="PackedScene" path="res://ui/endings_gallery.tscn" id="6_gallery"]
+
+[sub_resource type="Environment" id="Environment_salon"]
+background_mode = 1
+background_color = Color(0.11, 0.07, 0.14, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1.0, 0.88, 0.72, 1)
+ambient_light_energy = 0.65
+tonemap_mode = 2
+tonemap_white = 1.15
+glow_enabled = true
+glow_levels/1 = 0.30
+glow_levels/2 = 0.50
+glow_levels/3 = 0.0
+glow_intensity = 0.60
+glow_strength = 0.85
+glow_bloom = 0.22
+glow_hdr_threshold = 1.05
+fog_enabled = false
+
+[node name="FamilySalon3D" type="Node3D"]
+script = ExtResource("1_salon")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_salon")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 4, 10, 6)
+light_color = Color(1.0, 0.90, 0.74, 1)
+light_energy = 0.75
+shadow_enabled = false
+
+[node name="PropsRoot" type="Node3D" parent="."]
+
+[node name="CinematicCamera" type="Camera3D" parent="."]
+unique_name_in_owner = true
+position = Vector3(0, 2.35, 3.6)
+fov = 58.0
+
+[node name="OverlayUI" type="CanvasLayer" parent="."]
+layer = 6
+
+[node name="PromptBanner" type="PanelContainer" parent="OverlayUI"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -280.0
+offset_top = -84.0
+offset_right = 280.0
+offset_bottom = -22.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Margin" type="MarginContainer" parent="OverlayUI/PromptBanner"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 10
+
+[node name="PromptLabel" type="Label" parent="OverlayUI/PromptBanner/Margin"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.992157, 0.878431, 0.278431, 1)
+theme_override_font_sizes/font_size = 18
+text = "[E] PRESENT YOURSELF & PROPOSE"
+horizontal_alignment = 1
+
+[node name="ControlsHint" type="PanelContainer" parent="OverlayUI"]
+unique_name_in_owner = true
+anchors_preset = 0
+offset_left = 18.0
+offset_top = 64.0
+offset_right = 670.0
+offset_bottom = 98.0
+
+[node name="Margin" type="MarginContainer" parent="OverlayUI/ControlsHint"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 6
+
+[node name="ControlsLabel" type="Label" parent="OverlayUI/ControlsHint/Margin"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "[WASD] Walk to the Proposal Rug  |  [E] Propose to Farah & Family"
+
+[node name="SharedHUD" parent="." instance=ExtResource("2_hud")]
+unique_name_in_owner = true
+
+[node name="CutsceneLayer" type="CanvasLayer" parent="."]
+layer = 8
+
+[node name="CutsceneBox" parent="CutsceneLayer" instance=ExtResource("4_cutscene")]
+unique_name_in_owner = true
+
+[node name="VerdictLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="SummaryCard" type="PanelContainer" parent="VerdictLayer"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -410.0
+offset_top = -170.0
+offset_right = 410.0
+offset_bottom = 170.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="VerdictLayer/SummaryCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 26
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 26
+theme_override_constants/margin_bottom = 20
+
+[node name="VBox" type="VBoxContainer" parent="VerdictLayer/SummaryCard/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="VerdictTitle" type="Label" parent="VerdictLayer/SummaryCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.992157, 0.878431, 0.278431, 1)
+theme_override_font_sizes/font_size = 14
+text = "CAIRO FAMILY PROPOSAL // 3x3 ALIGNMENT VERDICT"
+horizontal_alignment = 1
+
+[node name="EndingLabel" type="Label" parent="VerdictLayer/SummaryCard/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.99, 1.0, 1)
+theme_override_font_sizes/font_size = 24
+text = "THE GOLDEN GROOM (Lawful Good)"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="StatsLabel" type="Label" parent="VerdictLayer/SummaryCard/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.90, 0.97, 1)
+theme_override_font_sizes/font_size = 14
+text = "Alignment stats..."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="AlbumGridLabel" type="Label" parent="VerdictLayer/SummaryCard/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.95, 0.85, 1)
+theme_override_font_sizes/font_size = 13
+text = "Salon Verdict Album (0 / 9)"
+horizontal_alignment = 1
+
+[node name="BtnRow" type="HBoxContainer" parent="VerdictLayer/SummaryCard/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="PlayAgainButton" type="Button" parent="VerdictLayer/SummaryCard/Margin/VBox/BtnRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Play Again"
+
+[node name="AlbumButton" type="Button" parent="VerdictLayer/SummaryCard/Margin/VBox/BtnRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Endings Album"
+
+[node name="MainMenuButton" type="Button" parent="VerdictLayer/SummaryCard/Margin/VBox/BtnRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Main Menu"
+
+[node name="QuitButton" type="Button" parent="VerdictLayer/SummaryCard/Margin/VBox/BtnRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 44)
+layout_mode = 2
+text = "Quit"
+
+[node name="EndingsGallery" parent="." instance=ExtResource("6_gallery")]
+unique_name_in_owner = true
+
+[node name="ConfirmDialog" parent="VerdictLayer" instance=ExtResource("5_confirm")]
+unique_name_in_owner = true
+visible = false
+
+[node name="PauseMenu" parent="." instance=ExtResource("3_pause")]
+unique_name_in_owner = true
+context_help_tab = 1

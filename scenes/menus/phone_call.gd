@@ -17,6 +17,8 @@ var _phone_frame: _PhoneFrameOverlay = null
 var _call_timer_lbl: Label = null
 
 @onready var ring_card: PanelContainer = %RingCard
+@onready var caller_frame: PanelContainer = %CallerFrame
+@onready var caller_avatar_rig: PortraitRig = %CallerAvatarRig
 @onready var answer_button: Button = %AnswerButton
 @onready var ring_back_button: Button = %RingBackButton
 @onready var choice_card: PanelContainer = %ChoiceCard
@@ -32,6 +34,7 @@ func _ready() -> void:
 	theme = CyberTheme.get_theme()
 	CyberTheme.attach_vignette_layer(self, 0.44, 0.03, 4)
 	ring_card.add_theme_stylebox_override("panel", CyberTheme.create_racing_panel_style(Color("34d399"), 0.95, 0.0))
+	caller_frame.add_theme_stylebox_override("panel", CyberTheme.create_racing_panel_style(Color("22d3ee"), 0.96, 0.0))
 	choice_card.add_theme_stylebox_override("panel", CyberTheme.create_racing_panel_style(Color("f59e0b"), 0.95, 0.0))
 	CyberTheme.style_racing_button(answer_button, Color("34d399"), true, 16)
 	CyberTheme.style_racing_button(ring_back_button, Color("64748b"), false, 14)
@@ -81,7 +84,10 @@ func _build_smartphone_frame() -> void:
 func _process(delta: float) -> void:
 	if _stage == Stage.RINGING:
 		_ring_timer += delta
-		ring_card.rotation = sin(_ring_timer * 24.0) * 0.015 if fposmod(_ring_timer, 1.8) < 0.45 else 0.0
+		var ringing_burst: bool = _ring_timer < 0.45
+		ring_card.rotation = sin(_ring_timer * 24.0) * 0.015 if ringing_burst else 0.0
+		if caller_avatar_rig != null:
+			caller_avatar_rig.is_talking = ringing_burst
 		if _ring_timer >= 2.2:
 			_ring_timer = 0.0
 			SfxSynth.play("phone_ring", 1.0, -9.0)

@@ -49,20 +49,38 @@ text = "Gig: 60s"
 [node name="EarnedLabel" type="Label" parent="MarginContainer/BarPanel/InnerMargin/TopBar"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.960784, 0.619608, 0.0431373, 1)
-text = "Earned: 0 EGP"
+theme_override_colors/font_color = Color(0.992157, 0.878431, 0.278431, 1)
+text = "EARNED 0 EGP"
 
-[node name="WalletLabel" type="Label" parent="MarginContainer/BarPanel/InnerMargin/TopBar"]
+[node name="WalletPill" type="PanelContainer" parent="MarginContainer/BarPanel/InnerMargin/TopBar"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.203922, 0.827451, 0.6, 1)
-text = "Wallet: 0 EGP"
+mouse_filter = 2
+
+[node name="WalletRow" type="HBoxContainer" parent="MarginContainer/BarPanel/InnerMargin/TopBar/WalletPill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="WalletTag" type="Label" parent="MarginContainer/BarPanel/InnerMargin/TopBar/WalletPill/WalletRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.992157, 0.878431, 0.278431, 1)
+theme_override_font_sizes/font_size = 10
+text = "WALLET"
+vertical_alignment = 1
+
+[node name="WalletLabel" type="Label" parent="MarginContainer/BarPanel/InnerMargin/TopBar/WalletPill/WalletRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.290196, 0.870588, 0.501961, 1)
+theme_override_font_sizes/font_size = 16
+text = "0 EGP"
 
 [node name="ZoneLabel" type="Label" parent="MarginContainer/BarPanel/InnerMargin/TopBar"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.368627, 0.917647, 0.831373, 1)
+theme_override_colors/font_color = Color(0.580392, 0.639216, 0.721569, 1)
 text = "Zone: Cyber Café"
 clip_text = true
 

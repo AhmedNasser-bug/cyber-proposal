@@ -69,6 +69,12 @@ func _ready() -> void:
 	var rp: PanelContainer = shop_ui.get_node_or_null("RightPanel") as PanelContainer
 	if rp != null:
 		rp.add_theme_stylebox_override("panel", CyberTheme.create_racing_panel_style(Color("22d3ee"), 0.94, 0.0))
+	var hb: PanelContainer = shop_ui.get_node_or_null("%HeaderBanner") as PanelContainer
+	if hb != null:
+		hb.add_theme_stylebox_override("panel", CyberTheme.create_racing_panel_style(Color("f59e0b"), 0.92, 0.0))
+	var pf: PanelContainer = shop_ui.get_node_or_null("%PreviewFrame") as PanelContainer
+	if pf != null:
+		pf.add_theme_stylebox_override("panel", CyberTheme.create_racing_panel_style(Color("22d3ee"), 0.96, 0.0))
 	CyberTheme.style_racing_button(hint_button, Color("f59e0b"), false, 14)
 	CyberTheme.style_racing_button(back_button, Color("64748b"), false, 14)
 	CyberTheme.style_racing_button(checkout_button, Color("22c55e"), true, 16)
@@ -81,13 +87,21 @@ func _ready() -> void:
 	_hint_drawer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	scene_canvas.add_child(_hint_drawer)
 
+	var quip_bar := PanelContainer.new()
+	quip_bar.position = Vector2(14, 586)
+	quip_bar.custom_minimum_size = Vector2(832, 42)
+	quip_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var qb_sb: StyleBoxFlat = CyberTheme.create_racing_panel_style(Color("f59e0b"), 0.90, 0.0)
+	qb_sb.set_content_margin_all(8)
+	quip_bar.add_theme_stylebox_override("panel", qb_sb)
+	scene_canvas.add_child(quip_bar)
+
 	_popup_label = Label.new()
-	_popup_label.position = Vector2(24, 598)
-	_popup_label.custom_minimum_size = Vector2(820, 0)
 	_popup_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_popup_label.add_theme_font_size_override("font_size", 15)
+	_popup_label.add_theme_font_size_override("font_size", 14)
 	_popup_label.add_theme_color_override("font_color", Color("fef08a"))
-	scene_canvas.add_child(_popup_label)
+	_popup_label.text = "Ammo Adel: \"Welcome! Spot a silhouette on the right to see your look update live!\""
+	quip_bar.add_child(_popup_label)
 
 	_spawn_scene_objects()
 	_build_silhouette_panel()
@@ -95,7 +109,7 @@ func _ready() -> void:
 
 	hint_button.pressed.connect(_trigger_hint)
 	checkout_button.pressed.connect(_on_checkout_pressed)
-	back_button.pressed.connect(func() -> void: SceneRouter.go_to("overworld_3d"))
+	back_button.pressed.connect(func() -> void: SceneRouter.go_to("boutique_3d"))
 	confirm_dialog.confirmed.connect(_on_checkout_confirmed)
 	confirm_dialog.cancelled.connect(func() -> void: checkout_button.grab_focus())
 
@@ -134,6 +148,7 @@ func _spawn_scene_objects() -> void:
 		var btn := Button.new()
 		btn.position = Vector2(decoy["pos"])
 		btn.custom_minimum_size = Vector2(48, 48)
+		btn.pivot_offset = btn.custom_minimum_size * 0.5
 		btn.flat = true
 		var prop_draw := _DecoyPropDraw.new(int(decoy["kind"]), Color(decoy["color"]))
 		prop_draw.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -162,6 +177,7 @@ func _spawn_scene_objects() -> void:
 		var btn := Button.new()
 		btn.position = ITEM_PLACEMENTS.get(item_id, Vector2(300, 300))
 		btn.custom_minimum_size = Vector2(54, 54)
+		btn.pivot_offset = btn.custom_minimum_size * 0.5
 		btn.flat = true
 
 		var icon := SilhouetteIcon.new()
@@ -216,6 +232,12 @@ func _build_silhouette_panel() -> void:
 				GameState.toggle_equip_piece(item_id)
 				SfxSynth.play("ui_click", 1.1, -8.0)
 				_refresh_ui()
+			elif item_id == "sweets_box" and GameState.has_sweets_box:
+				SfxSynth.play("ui_click", 1.0, -9.0)
+				_popup_label.text = "El-Abd Sweets Box is packed and ready for Mama!"
+			else:
+				SfxSynth.play("ui_click", 0.9, -11.0)
+				_popup_label.text = "Match the %s silhouette (%d EGP) in Ammo Adel's shop! Need a hand? Press HINT." % [style_tag, price_val]
 		)
 		var hover_cb := func() -> void: _on_panel_row_focus(item_id, item_name_str, style_tag, price_val)
 		name_btn.mouse_entered.connect(hover_cb)
@@ -317,35 +339,37 @@ func _on_scene_item_clicked(item_id: String) -> void:
 func _trigger_hint() -> void:
 	if _hint_cooldown > 0.0:
 		return
-	var candidate: String = ""
+	var affordable: Array[String] = []
 	for item_id: String in _panel_rows.keys():
 		var owned: bool = GameState.has_sweets_box if item_id == "sweets_box" else GameState.has_outfit_piece(item_id)
 		var price: int = int(_panel_rows[item_id]["price_egp"])
 		if not owned and GameState.egp_balance >= price:
-			candidate = item_id
-			break
-	if candidate.is_empty():
-		_popup_label.text = "No affordable hidden items left — ready for checkout!"
+			affordable.append(item_id)
+	if affordable.is_empty():
+		_popup_label.text = Loc.bi("No affordable hidden items left — ready for checkout!", "مفيش قطع تانية في ميزانيتك — جاهز للخروج!")
 		SfxSynth.play("ui_click")
 		return
+	var prev_idx: int = affordable.find(_hint_target_id)
+	var candidate: String = affordable[(prev_idx + 1) % affordable.size()]
 
 	_hint_target_id = candidate
 	_hint_ring_timer = 3.2
 	_hint_cooldown = GameState.get_hint_cooldown()
 	SfxSynth.play("ui_confirm", 1.2, -7.0)
-	_popup_label.text = "Sherlock Spotlight: Find & Click!"
+	_popup_label.text = Loc.bi("Sherlock Spotlight: Find & Click!", "عدسة شيرلوك: دور واضغط!")
 
 
 func _refresh_ui() -> void:
 	shared_hud.refresh_all()
 	hero_preview.queue_redraw()
 
-	var style_name: String = "Smart Casual (Neutral)"
-	match GameState.get_order_axis():
-		GameState.OrderAxis.LAWFUL:
-			style_name = "Formal (Lawful)"
-		GameState.OrderAxis.CHAOTIC:
-			style_name = "Wild (Chaotic)"
+	var style_name: String = "Default Streetwear (Broke -> Chaotic)" if (GameState.owned_outfit_pieces.is_empty() and GameState.egp_balance <= 0) else "Smart Casual (Neutral)"
+	if not GameState.owned_outfit_pieces.is_empty():
+		match GameState.get_order_axis():
+			GameState.OrderAxis.LAWFUL:
+				style_name = "Formal (Lawful)"
+			GameState.OrderAxis.CHAOTIC:
+				style_name = "Wild (Chaotic)"
 	style_badge.text = "Look: %s | Sweets: %s" % [
 		style_name, "Yes" if GameState.has_sweets_box else "No"
 	]
@@ -395,16 +419,17 @@ func _current_style_clean_name() -> String:
 
 func _on_checkout_pressed() -> void:
 	confirm_dialog.open(
-		"Confirm Outfit & Head to Farah's House?",
-		"Outfit Style: %s · Sweets Box: %s\nOnce you leave El-Anaqa Boutique, the family sees what you're wearing!" % [
+		"Wear Outfit & Walk to Farah's Building?",
+		"Outfit Style: %s · Sweets Box: %s\nStep outside onto Cairo Street and navigate north to Farah's family home!" % [
 			_current_style_clean_name(), "El-Abd Box Included" if GameState.has_sweets_box else "None"
 		],
-		"Go Propose!"
+		"Suit Up & Walk!"
 	)
 
 
 func _on_checkout_confirmed() -> void:
-	SceneRouter.go_to("family_ending")
+	GameState.overworld_spawn_id = "from_boutique"
+	SceneRouter.go_to("overworld_3d")
 
 
 func _play_shop_intro() -> void:

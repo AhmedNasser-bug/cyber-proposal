@@ -171,6 +171,7 @@ const OUTFIT_CATALOG: Array[Dictionary] = [
 	},
 ]
 
+const APP_VERSION: String = "4.0.0"
 const ENDINGS_SAVE_PATH: String = "user://endings.cfg"
 
 const ENDING_ALBUM_META: Array[Dictionary] = [
@@ -180,6 +181,8 @@ const ENDING_ALBUM_META: Array[Dictionary] = [
 		"order_label": "Lawful (Formal)",
 		"moral_label": "Good",
 		"title": "THE GOLDEN GROOM",
+		"title_ar": "العريس الذهبي",
+		"art": "res://assets/art/endings/ending_lawful_good.png",
 		"hint": "Wear Formal attire & earn >=70% EGP (reach Wave 2+).",
 	},
 	{
@@ -188,6 +191,8 @@ const ENDING_ALBUM_META: Array[Dictionary] = [
 		"order_label": "Lawful (Formal)",
 		"moral_label": "Neutral",
 		"title": "POLISHED & EARNEST",
+		"title_ar": "أنيق وجاد",
+		"art": "res://assets/art/endings/ending_lawful_neutral.png",
 		"hint": "Wear Formal attire & earn 35%-69% EGP (or Cozy mode).",
 	},
 	{
@@ -196,6 +201,8 @@ const ENDING_ALBUM_META: Array[Dictionary] = [
 		"order_label": "Lawful (Formal)",
 		"moral_label": "Evil",
 		"title": "EMPTY-WALLET TAILORING",
+		"title_ar": "بدلة على الحديدة",
+		"art": "res://assets/art/endings/ending_lawful_evil.png",
 		"hint": "Wear Formal attire with <35% EGP earned.",
 	},
 	{
@@ -204,6 +211,8 @@ const ENDING_ALBUM_META: Array[Dictionary] = [
 		"order_label": "Neutral (Smart Casual)",
 		"moral_label": "Good",
 		"title": "WARM & AUTHENTIC",
+		"title_ar": "طيب وأصيل",
+		"art": "res://assets/art/endings/ending_neutral_good.png",
 		"hint": "Wear Smart Casual attire & earn >=70% EGP (Wave 2+).",
 	},
 	{
@@ -212,6 +221,8 @@ const ENDING_ALBUM_META: Array[Dictionary] = [
 		"order_label": "Neutral (Smart Casual)",
 		"moral_label": "Neutral",
 		"title": "THE HONEST EFFORT",
+		"title_ar": "محاولة صادقة",
+		"art": "res://assets/art/endings/ending_neutral_neutral.png",
 		"hint": "Wear Smart Casual attire & earn 35%-69% EGP.",
 	},
 	{
@@ -220,6 +231,8 @@ const ENDING_ALBUM_META: Array[Dictionary] = [
 		"order_label": "Neutral (Smart Casual)",
 		"moral_label": "Evil",
 		"title": "HALF-BROKE & FLAKY",
+		"title_ar": "نص مفلس وتايه",
+		"art": "res://assets/art/endings/ending_neutral_evil.png",
 		"hint": "Wear Smart Casual (or bare) with <35% EGP & unspent wallet.",
 	},
 	{
@@ -228,6 +241,8 @@ const ENDING_ALBUM_META: Array[Dictionary] = [
 		"order_label": "Chaotic (Wild)",
 		"moral_label": "Good",
 		"title": "THE LEGEND IN FLIP-FLOPS",
+		"title_ar": "الأسطورة بالشبشب",
+		"art": "res://assets/art/endings/ending_chaotic_good.png",
 		"hint": "Wear Wild gear (jersey/shorts/shibshib) & earn >=70% EGP (Wave 2+).",
 	},
 	{
@@ -236,6 +251,8 @@ const ENDING_ALBUM_META: Array[Dictionary] = [
 		"order_label": "Chaotic (Wild)",
 		"moral_label": "Neutral",
 		"title": "BOLDLY UNDERDRESSED",
+		"title_ar": "جريء زيادة عن اللزوم",
+		"art": "res://assets/art/endings/ending_chaotic_neutral.png",
 		"hint": "Wear Wild attire & earn 35%-69% EGP.",
 	},
 	{
@@ -244,6 +261,8 @@ const ENDING_ALBUM_META: Array[Dictionary] = [
 		"order_label": "Chaotic (Wild)",
 		"moral_label": "Evil",
 		"title": "SALON CATASTROPHE",
+		"title_ar": "كارثة الصالون",
+		"art": "res://assets/art/endings/ending_chaotic_evil.png",
 		"hint": "Wear Wild attire (or show up broke with 0 clothes) & <35% EGP.",
 	},
 ]
@@ -259,7 +278,14 @@ var max_possible_egp: int = 1200
 var best_wave_reached: int = 0
 var bosses_defeated: int = 0
 var arcade_runs_played: int = 0
+var best_wave_record: int = 0
+var best_pot_record: int = 0
+var best_streak_record: int = 0
 var return_to_cabinet_spawn: bool = false
+var overworld_spawn_id: String = "start"
+var net_cafe_visited: bool = false
+var boutique_visited: bool = false
+var controls_hint_learned: bool = false
 
 var owned_outfit_pieces: Array[Dictionary] = []
 var equipped_slots: Dictionary[String, String] = {}
@@ -268,10 +294,15 @@ var has_sweets_box: bool = false
 var current_zone_label: String = "Cairo Dusk Street"
 var street_intro_seen: bool = false
 var shop_intro_seen: bool = false
+var arcade_tutorial_done: bool = false
 var arrived_late: bool = false
 var _deadline_fired: bool = false
 var shown_farah_chats: Array[String] = []
 var unlocked_endings: Array[String] = []
+var discovered_alley_dealer: bool = false
+var dealer_espresso_buff: bool = false
+var dealer_fake_label_owned: bool = false
+var dealer_dice_played: bool = false
 
 
 func _ready() -> void:
@@ -294,6 +325,10 @@ func reset_run(chosen_difficulty: Difficulty = Difficulty.MEDIUM) -> void:
 	bosses_defeated = 0
 	arcade_runs_played = 0
 	return_to_cabinet_spawn = false
+	overworld_spawn_id = "start"
+	net_cafe_visited = false
+	boutique_visited = false
+	controls_hint_learned = false
 	owned_outfit_pieces.clear()
 	equipped_slots.clear()
 	_explicit_equip_touched = false
@@ -301,6 +336,10 @@ func reset_run(chosen_difficulty: Difficulty = Difficulty.MEDIUM) -> void:
 	street_intro_seen = false
 	shop_intro_seen = false
 	arrived_late = false
+	discovered_alley_dealer = false
+	dealer_espresso_buff = false
+	dealer_fake_label_owned = false
+	dealer_dice_played = false
 	_deadline_fired = false
 	shown_farah_chats.clear()
 	current_zone_label = "Cozy Raincheck · Endless" if is_cozy_mode() else "Cairo Dusk Street"
@@ -587,7 +626,7 @@ func get_dominant_style() -> OutfitStyle:
 	if active_pieces.is_empty():
 		return OutfitStyle.SMART_CASUAL
 
-	var formal_count: int = 0
+	var formal_count: int = 1 if dealer_fake_label_owned else 0
 	var smart_count: int = 0
 	var wild_count: int = 0
 
@@ -637,14 +676,58 @@ func get_ending_key() -> String:
 	return "%s_%s" % [order_str, moral_str]
 
 
+func record_arcade_records(wave_reached: int, pot_egp: int, streak_kills: int) -> bool:
+	var broke_any: bool = false
+	if wave_reached > best_wave_record:
+		best_wave_record = wave_reached
+		broke_any = true
+	if pot_egp > best_pot_record:
+		best_pot_record = pot_egp
+		broke_any = true
+	if streak_kills > best_streak_record:
+		best_streak_record = streak_kills
+		broke_any = true
+	if broke_any:
+		_save_persistent_profile()
+	return broke_any
+
+
+func get_next_outfit_milestone(projected_egp: int) -> Dictionary:
+	var rem_sweets: int = 0 if has_sweets_box else SWEETS_BOX_PRICE
+	var rem_wild: int = 0
+	if not has_outfit_piece("wild_shorts"):
+		rem_wild += 30
+	if not has_outfit_piece("wild_jersey"):
+		rem_wild += 35
+	var rem_suit: int = 0 if has_outfit_piece("formal_suit") else 190
+	var rem_casual: int = (0 if has_outfit_piece("casual_blazer") else 130) + (0 if has_outfit_piece("casual_jeans") else 120)
+	var rem_formal: int = (0 if has_outfit_piece("formal_suit") else 190) + (0 if has_outfit_piece("formal_tie") else 110) + (0 if has_outfit_piece("formal_shoes") else 140)
+	var landmarks: Array[Dictionary] = [
+		{"name": "El-Abd Sweets", "cost": SWEETS_BOX_PRICE, "rem_cost": rem_sweets, "owned": rem_sweets == 0},
+		{"name": "Wild Outfit", "cost": 90, "rem_cost": rem_wild, "owned": rem_wild == 0},
+		{"name": "Tailored Suit", "cost": 190, "rem_cost": rem_suit, "owned": rem_suit == 0},
+		{"name": "Smart Casual Set", "cost": 250, "rem_cost": rem_casual, "owned": rem_casual == 0},
+		{"name": "Full Formal Set", "cost": 440, "rem_cost": rem_formal, "owned": rem_formal == 0},
+		{"name": "Formal + Sweets", "cost": 500, "rem_cost": rem_formal + rem_sweets, "owned": rem_formal == 0 and rem_sweets == 0},
+	]
+	for lm: Dictionary in landmarks:
+		if not bool(lm["owned"]):
+			var needed: int = int(lm["rem_cost"])
+			return {
+				"name": str(lm["name"]),
+				"target": int(lm["cost"]),
+				"remaining": maxi(0, needed - projected_egp),
+				"reached": projected_egp >= needed,
+			}
+	return {"name": "All Outfits Unlocked", "target": 0, "remaining": 0, "reached": true}
+
+
 func record_ending_unlocked(ending_key: String) -> void:
 	if ending_key.is_empty():
 		return
 	if not unlocked_endings.has(ending_key):
 		unlocked_endings.append(ending_key)
-		var cfg := ConfigFile.new()
-		cfg.set_value("endings", "unlocked", unlocked_endings)
-		cfg.save(ENDINGS_SAVE_PATH)
+		_save_persistent_profile()
 
 
 func get_unlocked_ending_count() -> int:
@@ -653,13 +736,23 @@ func get_unlocked_ending_count() -> int:
 
 func reset_unlocked_endings() -> void:
 	unlocked_endings.clear()
+	_save_persistent_profile()
+
+
+func _save_persistent_profile() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("endings", "unlocked", unlocked_endings)
+	cfg.set_value("arcade_records", "best_wave", best_wave_record)
+	cfg.set_value("arcade_records", "best_pot", best_pot_record)
+	cfg.set_value("arcade_records", "best_streak", best_streak_record)
 	cfg.save(ENDINGS_SAVE_PATH)
 
 
 func _load_unlocked_endings() -> void:
 	unlocked_endings.clear()
+	best_wave_record = 0
+	best_pot_record = 0
+	best_streak_record = 0
 	var cfg := ConfigFile.new()
 	if cfg.load(ENDINGS_SAVE_PATH) == OK:
 		var saved: Variant = cfg.get_value("endings", "unlocked", [])
@@ -668,3 +761,6 @@ func _load_unlocked_endings() -> void:
 				var s: String = str(item)
 				if not s.is_empty() and not unlocked_endings.has(s):
 					unlocked_endings.append(s)
+		best_wave_record = int(cfg.get_value("arcade_records", "best_wave", 0))
+		best_pot_record = int(cfg.get_value("arcade_records", "best_pot", 0))
+		best_streak_record = int(cfg.get_value("arcade_records", "best_streak", 0))

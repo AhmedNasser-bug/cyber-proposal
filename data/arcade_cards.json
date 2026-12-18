@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "llm_generation_note": "Standardized schema for static JSON decks and future local tiny-LLM procedural card generation.",
   "categories": [
     "PLAYER_STATS",
@@ -12,97 +12,217 @@
   "cards": [
     {
       "id": "overclock_boots",
-      "name": "Overclocked Soles",
+      "name": "Sprint & Air Speed",
+      "icon": "boots_speed",
       "category": "PLAYER_STATS",
       "glyph": ">>",
-      "chip": "+18% SPD & AIR",
+      "chip": "+12% SPD & AIR",
       "rarity": "COMMON",
       "projectile_budget": false,
-      "stats": { "move_speed_mult": 0.18, "air_control_bonus": 0.15 }
+      "stats": { "move_speed_mult": 0.12, "air_control_bonus": 0.12 }
     },
     {
       "id": "adrenaline_heart",
-      "name": "Ahwa Espresso Core",
+      "name": "Max Health & Heal",
+      "icon": "heart_plus",
       "category": "PLAYER_STATS",
       "glyph": "+HP",
-      "chip": "+35 MAX HP & HEAL",
+      "chip": "+25 MAX HP & HEAL",
       "rarity": "COMMON",
       "projectile_budget": false,
-      "stats": { "max_hp_add": 35, "heal_add": 35 }
+      "stats": { "max_hp_add": 25, "heal_add": 25 }
     },
     {
       "id": "aegis_capacitor",
-      "name": "Aegis Phosphor Cell",
+      "name": "Shield & Kill Siphon",
+      "icon": "shield_siphon",
       "category": "PLAYER_STATS",
       "glyph": "SHD",
-      "chip": "+25 SHIELD & +2.5 SIPHON",
+      "chip": "+18 SHIELD & +1.5 SIPHON",
       "rarity": "UNCOMMON",
       "projectile_budget": false,
-      "stats": { "shield_add": 25, "siphon_add": 2.5 }
+      "stats": { "shield_add": 18, "siphon_add": 1.5 }
     },
     {
       "id": "heavy_knuckles",
-      "name": "Cyber Brass Knuckles",
+      "name": "Heavy Punch Gloves",
+      "icon": "boxing_fist",
       "category": "PLAYER_STATS",
       "glyph": "DMG",
-      "chip": "+35% MELEE DMG",
+      "chip": "+20% PUNCH & +12% KB",
       "rarity": "COMMON",
       "projectile_budget": false,
-      "stats": { "melee_damage_mult": 0.35, "knockback_mult": 0.18 }
+      "stats": { "melee_damage_mult": 0.20, "knockback_mult": 0.12 }
+    },
+    {
+      "id": "titan_gauntlets",
+      "name": "Long-Reach Knockback Fist",
+      "icon": "titan_fist",
+      "category": "PLAYER_STATS",
+      "glyph": "K.O.",
+      "chip": "+26% PUNCH +18% KB +REACH",
+      "rarity": "RARE",
+      "projectile_budget": false,
+      "stats": { "melee_damage_mult": 0.26, "knockback_mult": 0.18, "melee_reach_mult": 0.12 }
+    },
+    {
+      "id": "haymaker_core",
+      "name": "Critical Punch Lens",
+      "icon": "crit_star",
+      "category": "PLAYER_STATS",
+      "glyph": "CRIT",
+      "chip": "+10% CRIT & +18% PUNCH",
+      "rarity": "UNCOMMON",
+      "projectile_budget": false,
+      "stats": { "crit_chance_add": 0.10, "melee_damage_mult": 0.18 }
+    },
+    {
+      "id": "meteor_boot",
+      "name": "Wall-Splat Impact",
+      "icon": "wall_splat",
+      "category": "PLAYER_STATS",
+      "glyph": "SPLT",
+      "chip": "+30% WALL SPLAT & KB",
+      "rarity": "UNCOMMON",
+      "projectile_budget": false,
+      "stats": { "wall_splat_mult": 0.30, "knockback_mult": 0.15 }
     },
     {
       "id": "hyper_reflex",
-      "name": "Frame-Zero Reflex",
+      "name": "Rapid Attack Speed",
+      "icon": "speed_clock",
       "category": "PLAYER_STATS",
       "glyph": "ATK",
-      "chip": "+25% ATTACK SPD",
+      "chip": "+14% ATTACK SPD",
       "rarity": "UNCOMMON",
       "projectile_budget": true,
-      "stats": { "attack_speed_mult": 0.25 }
+      "stats": { "attack_speed_mult": 0.14 }
+    },
+    {
+      "id": "combo_accelerator",
+      "name": "Fast Punch Combo",
+      "icon": "combo_fists",
+      "category": "PLAYER_STATS",
+      "glyph": "CMB",
+      "chip": "+12% ATK SPD & +15% PUNCH",
+      "rarity": "RARE",
+      "projectile_budget": false,
+      "stats": { "attack_speed_mult": 0.12, "melee_damage_mult": 0.15 }
     },
     {
       "id": "double_spring",
-      "name": "Pneumatic Ankles",
+      "name": "High Jump & Quick Dash",
+      "icon": "jump_spring",
       "category": "PLAYER_STATS",
       "glyph": "JMP",
-      "chip": "+14% JUMP + 1 DASH",
+      "chip": "+12% JUMP & -16% DASH CD",
       "rarity": "UNCOMMON",
       "projectile_budget": false,
-      "stats": { "jump_mult": 0.14, "dash_cooldown_mult": -0.22 }
+      "stats": { "jump_mult": 0.12, "dash_cooldown_mult": -0.16 }
+    },
+    {
+      "id": "double_thruster",
+      "name": "Extra Air Jump",
+      "icon": "wing_jump",
+      "category": "PLAYER_STATS",
+      "glyph": "^+1",
+      "chip": "+1 AIR JUMP & +10% AIR",
+      "rarity": "RARE",
+      "projectile_budget": false,
+      "stats": { "extra_air_jumps_add": 1, "air_control_bonus": 0.10 }
+    },
+    {
+      "id": "phase_dash_coil",
+      "name": "Fast Dash Cooldown",
+      "icon": "dash_trail",
+      "category": "PLAYER_STATS",
+      "glyph": "~>",
+      "chip": "+10% SPD & -18% DASH CD",
+      "rarity": "COMMON",
+      "projectile_budget": false,
+      "stats": { "move_speed_mult": 0.10, "dash_cooldown_mult": -0.18 }
     },
     {
       "id": "scatter_chamber",
-      "name": "Scatter Chamber",
+      "name": "Multi-Shot Spread",
+      "icon": "multishot",
       "category": "ARSENAL",
       "glyph": "///",
-      "chip": "+1 SHOT SPREAD",
+      "chip": "+1 SHOT SPREAD & +10% GUN",
       "rarity": "UNCOMMON",
       "projectile_budget": true,
-      "stats": { "multishot_add": 1, "firearm_damage_mult": 0.12 }
+      "stats": { "multishot_add": 1, "firearm_damage_mult": 0.10 }
     },
     {
       "id": "rail_barrel",
-      "name": "Overvoltage Barrel",
+      "name": "Piercing Rail Shots",
+      "icon": "pierce_arrow",
       "category": "ARSENAL",
       "glyph": "==>",
-      "chip": "PIERCE + 40% GUN",
+      "chip": "+1 PIERCE & +22% GUN",
       "rarity": "UNCOMMON",
       "projectile_budget": true,
-      "stats": { "firearm_pierce_add": 1, "firearm_damage_mult": 0.40 }
+      "stats": { "firearm_pierce_add": 1, "firearm_damage_mult": 0.22 }
+    },
+    {
+      "id": "caliber_mk2",
+      "name": "Gun Tier Upgrade",
+      "icon": "gun_upgrade",
+      "category": "ARSENAL",
+      "glyph": "TI+",
+      "chip": "+1 GUN TIER & +20% GUN",
+      "rarity": "RARE",
+      "projectile_budget": false,
+      "stats": { "gun_tier_add": 1, "firearm_damage_mult": 0.20 }
+    },
+    {
+      "id": "ricochet_prism",
+      "name": "Bouncing Ricochet Shots",
+      "icon": "ricochet",
+      "category": "ARSENAL",
+      "glyph": "/\\/",
+      "chip": "+1 WALL BOUNCE & +15% GUN",
+      "rarity": "UNCOMMON",
+      "projectile_budget": false,
+      "stats": { "firearm_ricochet_add": 1, "firearm_damage_mult": 0.15 }
+    },
+    {
+      "id": "rail_overcharge",
+      "name": "Rapid Piercing Fire",
+      "icon": "rapid_pierce",
+      "category": "ARSENAL",
+      "glyph": ">>>",
+      "chip": "+1 PIERCE & +12% FIRE RATE",
+      "rarity": "RARE",
+      "projectile_budget": true,
+      "stats": { "firearm_pierce_add": 1, "attack_speed_mult": 0.12 }
+    },
+    {
+      "id": "heavy_plasma_core",
+      "name": "Heavy Cannon Tier",
+      "icon": "heavy_cannon",
+      "category": "ARSENAL",
+      "glyph": "[GUN]",
+      "chip": "+1 GUN TIER & +26% GUN",
+      "rarity": "RARE",
+      "projectile_budget": true,
+      "stats": { "gun_tier_add": 1, "firearm_damage_mult": 0.26 }
     },
     {
       "id": "void_grenadier",
-      "name": "Void Bomb Cluster",
+      "name": "Mega Void Bombs",
+      "icon": "void_bomb",
       "category": "ARSENAL",
       "glyph": "(O)",
-      "chip": "+55% BOMB RADIUS",
+      "chip": "+35% BOMB DMG & RADIUS",
       "rarity": "UNCOMMON",
       "projectile_budget": false,
-      "stats": { "throwable_damage_mult": 0.50, "throwable_radius_mult": 0.45 }
+      "stats": { "throwable_damage_mult": 0.35, "throwable_radius_mult": 0.30 }
     },
     {
       "id": "orbit_blades",
-      "name": "Orbital Saw Ring",
+      "name": "Spinning Orbit Blades",
+      "icon": "orbit_blades",
       "category": "ARSENAL",
       "glyph": "[*]",
       "chip": "+1 ORBITING BLADE",
@@ -112,7 +232,8 @@
     },
     {
       "id": "wall_lightning",
-      "name": "Static Wall-Arc",
+      "name": "Wall-Jump Lightning",
+      "icon": "wall_zap",
       "category": "ARSENAL",
       "glyph": "/\\",
       "chip": "ZAP ON WALL-JUMP",
@@ -122,7 +243,8 @@
     },
     {
       "id": "dash_afterburn",
-      "name": "Phosphor Flame Trail",
+      "name": "Dash Fire Trail",
+      "icon": "flame_trail",
       "category": "ARSENAL",
       "glyph": "~~~",
       "chip": "BURN TRAIL ON DASH",
@@ -131,134 +253,147 @@
       "stats": { "burn_trail_level": 1 }
     },
     {
+      "id": "vanguard_aura",
+      "name": "Shockwave Push Aura",
+      "icon": "shock_aura",
+      "category": "ARSENAL",
+      "glyph": "((!))",
+      "chip": "AUTO PUSH PULSE AURA",
+      "rarity": "RARE",
+      "projectile_budget": false,
+      "stats": { "aura_pulse_level": 1 }
+    },
+    {
       "id": "deep_pockets",
-      "name": "Deep Cargo Satchel",
+      "name": "Extra Orb Slots",
+      "icon": "orb_bag",
       "category": "STAGING",
       "glyph": "[+]",
-      "chip": "+3 ORB SLOTS",
+      "chip": "+2 ORB SLOTS & +20 MAGNET",
       "rarity": "COMMON",
       "projectile_budget": false,
-      "stats": { "orb_slots_add": 3, "magnet_radius_add": 24.0 }
+      "stats": { "orb_slots_add": 2, "magnet_radius_add": 20.0 }
     },
     {
       "id": "attractor_coil",
-      "name": "Orb Vacuum Coil",
+      "name": "Wide Orb Magnet",
+      "icon": "magnet_u",
       "category": "STAGING",
       "glyph": "((o))",
-      "chip": "+60% MAGNET RANGE",
+      "chip": "+55 MAGNET & +1 SLOT",
       "rarity": "COMMON",
       "projectile_budget": false,
-      "stats": { "magnet_radius_add": 65.0, "orb_slots_add": 1 }
+      "stats": { "magnet_radius_add": 55.0, "orb_slots_add": 1 }
     },
     {
       "id": "bank_interest",
-      "name": "Crypto Safehouse",
+      "name": "Tower Bank Bonus",
+      "icon": "bank_vault",
       "category": "STAGING",
       "glyph": "BNK",
-      "chip": "+25% TOWER BANK",
+      "chip": "+20% TOWER BANK",
       "rarity": "UNCOMMON",
       "projectile_budget": false,
-      "stats": { "bank_bonus_mult": 0.25 }
+      "stats": { "bank_bonus_mult": 0.20 }
     },
     {
       "id": "resonance_breaker",
-      "name": "Shatter Hammer",
+      "name": "Tower Shatter Hammer",
+      "icon": "tower_hammer",
       "category": "TOWER_MOD",
       "glyph": "T_X",
-      "chip": "+65% TOWER DMG",
+      "chip": "+40% TOWER DMG",
       "rarity": "COMMON",
       "projectile_budget": false,
-      "stats": { "tower_damage_mult": 0.65 }
+      "stats": { "tower_damage_mult": 0.40 }
     },
     {
       "id": "signal_jammer",
-      "name": "Tower Signal Jammer",
+      "name": "Slow Tower Spawns",
+      "icon": "spawn_jammer",
       "category": "TOWER_MOD",
       "glyph": "JAM",
-      "chip": "-25% TOWER SPAWNS",
+      "chip": "-22% TOWER SPAWNS",
       "rarity": "UNCOMMON",
       "projectile_budget": false,
-      "stats": { "tower_spawn_slow": 0.25 }
+      "stats": { "tower_spawn_slow": 0.22 }
     },
     {
       "id": "rich_vein",
-      "name": "Dense Crystal Vein",
+      "name": "Jackpot Tower Orbs",
+      "icon": "crystal_gems",
       "category": "TOWER_MOD",
       "glyph": "<>",
       "chip": "+2 ORBS ON SHATTER",
       "rarity": "UNCOMMON",
       "projectile_budget": false,
-      "stats": { "tower_jackpot_orbs": 2, "tower_damage_mult": 0.25 }
+      "stats": { "tower_jackpot_orbs": 2, "tower_damage_mult": 0.18 }
     },
     {
       "id": "low_gravity_sector",
-      "name": "Moonlight Gravity",
+      "name": "Low-Gravity Jump Pads",
+      "icon": "low_grav",
       "category": "ENV_MUTATOR",
       "glyph": "^v",
-      "chip": "-18% GRAVITY + PAD",
+      "chip": "-15% GRAVITY + PAD",
       "rarity": "COMMON",
       "projectile_budget": false,
-      "stats": { "gravity_mult": -0.18, "jump_pad_boost": 0.22 }
+      "stats": { "gravity_mult": -0.15, "jump_pad_boost": 0.20 }
     },
     {
       "id": "rich_archipelago",
-      "name": "Crystal Pocket Boom",
+      "name": "More Crystal Islands",
+      "icon": "crystal_island",
       "category": "ENV_MUTATOR",
       "glyph": "###",
-      "chip": "+CRYSTAL ISLANDS",
+      "chip": "+CRYSTAL ISLANDS & +12% BANK",
       "rarity": "RARE",
       "projectile_budget": false,
-      "stats": { "crystal_zone_chance": 0.28, "bank_bonus_mult": 0.15 }
+      "stats": { "crystal_zone_chance": 0.24, "bank_bonus_mult": 0.12 }
     },
     {
       "id": "knockout_wind",
-      "name": "Void Ring-Out Gale",
+      "name": "Ring-Out Knockback Gale",
+      "icon": "kb_wind",
       "category": "ENV_MUTATOR",
       "glyph": ">>>",
-      "chip": "+40% KNOCKBACK",
+      "chip": "+28% KNOCKBACK",
       "rarity": "UNCOMMON",
       "projectile_budget": false,
-      "stats": { "knockback_mult": 0.40 }
+      "stats": { "knockback_mult": 0.28 }
     },
     {
       "id": "street_hustle",
-      "name": "Cairo Hustle Rate",
+      "name": "Bonus EGP Payout",
+      "icon": "egp_coins",
       "category": "CURRENCY",
       "glyph": "EGP",
-      "chip": "+25% EGP PAYOUT",
+      "chip": "+18% EGP PAYOUT",
       "rarity": "COMMON",
       "projectile_budget": false,
-      "stats": { "egp_mult_add": 0.25 }
+      "stats": { "egp_mult_add": 0.18 }
     },
     {
       "id": "double_odds",
-      "name": "High-Roller Ante",
+      "name": "Streak EGP Multiplier",
+      "icon": "streak_mult",
       "category": "CURRENCY",
       "glyph": "x2!",
-      "chip": "+35% STREAK PAYOUT",
+      "chip": "+22% EGP & +12% STREAK",
       "rarity": "RARE",
       "projectile_budget": false,
-      "stats": { "egp_mult_add": 0.35, "streak_bonus_add": 0.15 }
+      "stats": { "egp_mult_add": 0.22, "streak_bonus_add": 0.12 }
     },
     {
       "id": "blood_dividend",
-      "name": "Void Ring-Out Bounty",
+      "name": "High-Value Kill Orbs",
+      "icon": "gold_orb",
       "category": "CURRENCY",
       "glyph": "$$$",
-      "chip": "+50% KILL ORB VALUE",
+      "chip": "+30% KILL ORB VALUE",
       "rarity": "UNCOMMON",
       "projectile_budget": false,
-      "stats": { "orb_value_mult": 0.50 }
-    },
-    {
-      "id": "vanguard_aura",
-      "name": "Streak Shock Aura",
-      "category": "ARSENAL",
-      "glyph": "((!))",
-      "chip": "AUTO PULSE AURA",
-      "rarity": "RARE",
-      "projectile_budget": false,
-      "stats": { "aura_pulse_level": 1 }
+      "stats": { "orb_value_mult": 0.30 }
     }
   ]
 }

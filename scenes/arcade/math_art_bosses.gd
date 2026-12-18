@@ -39,6 +39,8 @@ var _stepped_time: float = 0.0
 var _step_accum: float = 0.0
 var _attack_timer: float = 3.2
 var _telegraph_progress: float = 0.0
+var _telegraph_locked: bool = false
+var _telegraph_targets: Array[Dictionary] = []
 var _attack_index: int = 0
 var _hit_flash: float = 0.0
 var _attractor_pts: PackedVector2Array = PackedVector2Array()
@@ -58,6 +60,8 @@ func spawn_boss(boss_idx: int, wave_num: int, center_pos: Vector2) -> void:
 	active_hazards.clear()
 	_attack_timer = 3.2
 	_telegraph_progress = 0.0
+	_telegraph_locked = false
+	_telegraph_targets.clear()
 	_attack_index = 0
 	_hit_flash = 0.0
 	visible = true
@@ -67,6 +71,8 @@ func spawn_boss(boss_idx: int, wave_num: int, center_pos: Vector2) -> void:
 func dismiss_boss() -> void:
 	active = false
 	active_hazards.clear()
+	_telegraph_locked = false
+	_telegraph_targets.clear()
 	visible = false
 	queue_redraw()
 
@@ -79,10 +85,8 @@ func damage_boss(amount: float) -> void:
 	if hp <= 0.0:
 		var defeated_idx: int = int(current_type)
 		var defeated_name: String = BOSS_NAMES[defeated_idx]
-		var ml: MainLoop = Engine.get_main_loop()
-		var gs: Node = (ml as SceneTree).root.get_node_or_null("GameState") if ml is SceneTree else null
-		var mult: float = float(gs.get_egp_multiplier()) if gs != null else 1.0
-		var reward: int = int(round((140.0 + float(arena_wave) * 35.0) * mult))
+		# Base reward returned here; CafeArcade._on_boss_defeated applies streak * GameState.get_egp_multiplier() once!
+		var reward: int = int(round(90.0 + float(arena_wave) * 25.0))
 		dismiss_boss()
 		boss_defeated.emit(defeated_idx, defeated_name, reward)
 
@@ -113,15 +117,20 @@ func step_boss(delta: float, focus_center: Vector2) -> void:
 		_stepped_time = _anim_time
 		queue_redraw()
 
-	# Update live telegraphing + attack emission (generous 1.55s warning telegraph)
-	_attack_timer -= delta
+	# Update live telegraphing + attack emission (generous 1.55s warning, locked 0.68s before firing!)
+	var phase2: bool = hp <= max_hp * 0.5
+	_attack_timer -= delta * (1.22 if phase2 else 1.0)
 	if _attack_timer <= 1.55 and _attack_timer > 0.0:
 		_telegraph_progress = clampf(1.0 - (_attack_timer / 1.55), 0.0, 1.0)
+		if _attack_timer <= 0.68 and not _telegraph_locked:
+			_lock_telegraph_targets()
 	elif _attack_timer <= 0.0:
 		_fire_procedural_attack()
 		_attack_index += 1
 		_telegraph_progress = 0.0
-		_attack_timer = maxf(2.25, 3.85 - float(arena_wave) * 0.07)
+		_telegraph_locked = false
+		_telegraph_targets.clear()
+		_attack_timer = maxf(1.95 if phase2 else 2.25, (3.25 if phase2 else 3.85) - float(arena_wave) * 0.07)
 
 	# Advance & cull active foreground hazard beams/sweeps
 	var remaining: Array[Dictionary] = []
@@ -133,100 +142,125 @@ func step_boss(delta: float, focus_center: Vector2) -> void:
 		if float(h["life"]) > 0.0:
 			remaining.append(h)
 	active_hazards = remaining
+	if not active_hazards.is_empty() or _telegraph_progress > 0.0:
+		queue_redraw()
+
+
+func _compute_preview_targets() -> Array[Dictionary]:
+	var c: Vector2 = camera_center
+	var origin_top: Vector2 = get_boss_anchor()
+	var out: Array[Dictionary] = []
+	var phase2: bool = hp <= max_hp * 0.5
+	match current_type:
+		BossType.GOLDEN_BLOOM:
+			# Downward-biased rotating spiral volley (Phase 2 adds counter-ring!)
+			var petals: int = mini(12, 5 + arena_wave)
+			var base_a: float = 0.14 * PI + sin(_stepped_time * 0.9) * 0.18
+			for i: int in range(petals):
+				var frac: float = float(i) / float(maxi(1, petals - 1))
+				var ang: float = lerpf(base_a, PI - 0.14 * PI, frac)
+				out.append({
+					"kind": "orb",
+					"pos": origin_top + Vector2(0.0, 16.0),
+					"vel": Vector2.from_angle(ang) * (82.0 + float(arena_wave) * 5.0),
+					"radius": 5.2,
+					"life": 3.8,
+					"warm": 0.65,
+				})
+				if phase2 and i % 2 == 0:
+					out.append({
+						"kind": "orb",
+						"pos": origin_top + Vector2(0.0, 16.0),
+						"vel": Vector2.from_angle(ang + 0.12) * (112.0 + float(arena_wave) * 4.0),
+						"radius": 4.2,
+						"life": 3.4,
+						"warm": 0.95,
+					})
+		BossType.STRANGE_DRIFT:
+			# Cross-pattern Lorenz pocket sweeps
+			var lane_y: float = c.y + float((_attack_index % 3) - 1) * 62.0
+			var dir_x: float = 1.0 if (_attack_index % 2 == 0) else -1.0
+			var start_x: float = c.x - dir_x * 330.0
+			out.append({
+				"kind": "orb",
+				"pos": Vector2(start_x, lane_y),
+				"vel": Vector2(dir_x * (148.0 + float(arena_wave) * 6.0), 0.0),
+				"radius": 8.0,
+				"life": 4.2,
+				"warm": 1.0,
+				"lane_x0": c.x - 440.0,
+				"lane_x1": c.x + 440.0,
+			})
+			if phase2:
+				out.append({
+					"kind": "orb",
+					"pos": Vector2(c.x + dir_x * 330.0, lane_y + 44.0),
+					"vel": Vector2(-dir_x * 165.0, -28.0),
+					"radius": 6.5,
+					"life": 3.6,
+					"warm": 1.0,
+				})
+		BossType.TESSELLATED_HIVE:
+			# Sweeping hive lane beams with guaranteed open safe lane
+			for k: int in [-1, 1]:
+				var bx: float = c.x + float(k) * (104.0 + float((_attack_index * 37) % 85))
+				out.append({"kind": "beam", "pos": Vector2(bx, c.y), "vel": Vector2(float(k) * (42.0 if phase2 else 22.0), 0.0), "half_w": 9.0, "half_h": 210.0, "life": 0.78, "warm": 0.9})
+		BossType.PHASE_SHIFTER:
+			# Moving interference laser bars sweeping across the arena
+			for k: int in range(-2, 3, 2):
+				var sweep_x: float = c.x + float(k) * 116.0 + sin(_stepped_time * 1.4) * 28.0
+				var sweep_vx: float = (58.0 if _attack_index % 2 == 0 else -58.0) * (1.35 if phase2 else 1.0)
+				out.append({"kind": "beam", "pos": Vector2(sweep_x, c.y), "vel": Vector2(sweep_vx, 0.0), "half_w": 8.0, "half_h": 210.0, "life": 0.72, "warm": 0.8})
+		BossType.RECURSIVE_CANOPY:
+			for rk: int in range(3):
+				var rx: float = c.x + float(rk - 1) * 130.0 + sin(_stepped_time + float(rk)) * 28.0
+				out.append({"kind": "beam", "pos": Vector2(rx, c.y + 62.0), "half_w": 9.5, "half_h": 135.0, "life": 0.82, "warm": 0.75})
+	return out
+
+
+func _lock_telegraph_targets() -> void:
+	_telegraph_targets = _compute_preview_targets()
+	_telegraph_locked = true
 
 
 func _fire_procedural_attack() -> void:
-	var c: Vector2 = camera_center
-	var origin_top: Vector2 = get_boss_anchor()
+	if not _telegraph_locked or _telegraph_targets.is_empty():
+		_lock_telegraph_targets()
+	for spec: Dictionary in _telegraph_targets:
+		var h: Dictionary = spec.duplicate()
+		h["age"] = 0.0
+		active_hazards.append(h)
+		boss_attack_hazard.emit(h)
+
+
+## Choreographed non-linear upper-sky anchor (never tracks player jumps 1:1 or follows directly).
+func _get_choreo_offset() -> Vector2:
+	var t: float = _anim_time
+	var phase2_spd: float = 1.45 if (hp <= max_hp * 0.5 and max_hp > 0.0) else 1.0
 	match current_type:
 		BossType.GOLDEN_BLOOM:
-			# Expanding golden-spiral petal volley (fair spacing & readable velocity)
-			var petals: int = 7 + (arena_wave % 3)
-			var base_a: float = _stepped_time * 0.7
-			for i: int in range(petals):
-				var ang: float = base_a + TAU * float(i) / float(petals)
-				var h: Dictionary = {
-					"kind": "orb",
-					"pos": origin_top + Vector2(0.0, 18.0),
-					"vel": Vector2.from_angle(ang) * 70.0,
-					"radius": 5.0,
-					"life": 3.8,
-					"age": 0.0,
-					"warm": 0.65,
-				}
-				active_hazards.append(h)
-				boss_attack_hazard.emit(h)
+			return Vector2(sin(t * 0.95 * phase2_spd) * 145.0, sin(t * 1.9 * phase2_spd) * 22.0)
 		BossType.STRANGE_DRIFT:
-			# High-velocity horizontal sweep dash band at player altitude band
-			var lane_y: float = c.y + float((_attack_index % 3) - 1) * 44.0
-			var dir_x: float = 1.0 if (_attack_index % 2 == 0) else -1.0
-			var start_x: float = c.x - dir_x * 230.0
-			var h: Dictionary = {
-				"kind": "orb",
-				"pos": Vector2(start_x, lane_y),
-				"vel": Vector2(dir_x * 136.0, 0.0),
-				"radius": 8.0,
-				"life": 3.2,
-				"age": 0.0,
-				"warm": 1.0,
-			}
-			active_hazards.append(h)
-			boss_attack_hazard.emit(h)
+			var pocket: int = int(floor(t * 0.55 * phase2_spd)) % 4
+			var pockets: Array[Vector2] = [Vector2(-150.0, -10.0), Vector2(140.0, 14.0), Vector2(-60.0, 18.0), Vector2(165.0, -16.0)]
+			return pockets[pocket]
 		BossType.TESSELLATED_HIVE:
-			# Two vertical hexagonal lane pillars leaving safe middle gap
-			for k: int in [-1, 1]:
-				var bx: float = c.x + float(k) * (68.0 + float((_attack_index * 31) % 70))
-				var h: Dictionary = {
-					"kind": "beam",
-					"pos": Vector2(bx, c.y),
-					"half_w": 9.0,
-					"half_h": 140.0,
-					"life": 0.68,
-					"age": 0.0,
-					"warm": 0.9,
-				}
-				active_hazards.append(h)
-				boss_attack_hazard.emit(h)
+			var slot: int = int(floor(t * 0.42 * phase2_spd)) % 3 - 1
+			return Vector2(float(slot) * 135.0, sin(t * 1.2) * 10.0)
 		BossType.PHASE_SHIFTER:
-			# Moiré sweeping interference blade columns
-			for k: int in range(-2, 3, 2):
-				var sweep_x: float = c.x + float(k) * 82.0 + sin(_stepped_time * 1.4) * 24.0
-				var h: Dictionary = {
-					"kind": "beam",
-					"pos": Vector2(sweep_x, c.y),
-					"half_w": 8.0,
-					"half_h": 140.0,
-					"life": 0.64,
-					"age": 0.0,
-					"warm": 0.8,
-				}
-				active_hazards.append(h)
-				boss_attack_hazard.emit(h)
-		BossType.RECURSIVE_CANOPY:
-			# Upward fractal spikes rising through platform gaps
-			for k: int in range(3):
-				var rx: float = c.x + float(k - 1) * 95.0 + sin(_stepped_time + float(k)) * 22.0
-				var h: Dictionary = {
-					"kind": "beam",
-					"pos": Vector2(rx, c.y + 42.0),
-					"half_w": 9.5,
-					"half_h": 85.0,
-					"life": 0.80,
-					"age": 0.0,
-					"warm": 0.75,
-				}
-				active_hazards.append(h)
-				boss_attack_hazard.emit(h)
+			return Vector2(cos(t * 1.15 * phase2_spd) * 165.0, sin(t * 0.8) * 18.0)
+		_:
+			return Vector2(sin(t * 0.65 * phase2_spd) * 110.0, cos(t * 1.3) * 14.0)
 
 
-## Upper-sky backdrop anchor so bosses crown the horizon instead of blocking platforms.
 func get_boss_anchor() -> Vector2:
-	return camera_center + Vector2(0.0, -78.0)
+	var base_y: float = clampf(camera_center.y - 118.0, -40.0, 128.0)
+	return Vector2(camera_center.x, base_y) + _get_choreo_offset()
 
 
 ## Returns weakspot position where player attacks directly hurt the boss core.
 func get_core_world_pos() -> Vector2:
-	return camera_center + Vector2(0.0, -56.0)
+	return get_boss_anchor() + Vector2(0.0, 32.0)
 
 
 func _draw() -> void:
@@ -256,9 +290,20 @@ func _draw() -> void:
 	draw_arc(get_core_world_pos(), 14.0 + telegraph * 5.0, 0.0, TAU, 16, Color(1.0, 0.96, 0.72, 0.65), 1.5)
 	if telegraph > 0.05:
 		var pulse_a: float = 0.25 + telegraph * 0.65
-		if current_type == BossType.STRANGE_DRIFT:
-			var lane_y: float = camera_center.y + float((_attack_index % 3) - 1) * 44.0
-			draw_line(Vector2(camera_center.x - 320.0, lane_y), Vector2(camera_center.x + 320.0, lane_y), Color(1.0, 0.9, 0.6, pulse_a), 2.0)
+		var preview: Array[Dictionary] = _telegraph_targets if (_telegraph_locked and not _telegraph_targets.is_empty()) else _compute_preview_targets()
+		for spec: Dictionary in preview:
+			if current_type == BossType.GOLDEN_BLOOM:
+				var p0: Vector2 = spec["pos"] as Vector2
+				var dir_v: Vector2 = (spec["vel"] as Vector2).normalized()
+				draw_dashed_line(p0, p0 + dir_v * (26.0 + telegraph * 22.0), Color(1.0, 0.9, 0.55, pulse_a * 0.75), 1.4, 4.0)
+			elif current_type == BossType.STRANGE_DRIFT:
+				var hp_pos: Vector2 = spec["pos"] as Vector2
+				draw_line(Vector2(float(spec.get("lane_x0", camera_center.x - 320.0)), hp_pos.y), Vector2(float(spec.get("lane_x1", camera_center.x + 320.0)), hp_pos.y), Color(1.0, 0.9, 0.6, pulse_a), 2.0)
+			else:
+				var bp: Vector2 = spec["pos"] as Vector2
+				var bhh: float = float(spec.get("half_h", 140.0))
+				var col_t := Color(1.0, 0.85, 0.4, pulse_a) if current_type == BossType.TESSELLATED_HIVE else (Color(1.0, 0.65, 0.35, pulse_a) if current_type == BossType.PHASE_SHIFTER else Color(1.0, 0.55, 0.25, pulse_a))
+				draw_dashed_line(Vector2(bp.x, bp.y - bhh), Vector2(bp.x, bp.y + bhh), col_t, 2.0, 6.0)
 
 	for h: Dictionary in active_hazards:
 		var hp_pos: Vector2 = h["pos"] as Vector2

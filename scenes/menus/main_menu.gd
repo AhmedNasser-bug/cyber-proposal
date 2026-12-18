@@ -101,6 +101,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_on_exit_pressed()
 
 
+var _quick_lang_btn: Button = null
+
+
 func _apply_racing_painterly_theme() -> void:
 	theme = CyberTheme.get_theme()
 	var display_font: Font = CyberTheme.get_display_font()
@@ -113,6 +116,7 @@ func _apply_racing_painterly_theme() -> void:
 		album_badge_label.add_theme_font_override("font", mono_font)
 		horror_sub_label.add_theme_font_override("font", mono_font)
 		version_label.add_theme_font_override("font", mono_font)
+	version_label.text = "v%s  ·  [F11] FULLSCREEN" % GameState.APP_VERSION
 
 	sunlit_card.add_theme_stylebox_override("panel", CyberTheme.create_racing_panel_style(Color("f59e0b"), 0.91, 0.0))
 
@@ -132,12 +136,43 @@ func _apply_racing_painterly_theme() -> void:
 	CyberTheme.style_racing_button(exit_button, Color("fb7185"), false, 14)
 	CyberTheme.style_pill_button(quick_mute_button, Color("22d3ee"), 11)
 	CyberTheme.style_pill_button(quick_flash_button, Color("f59e0b"), 11)
+	if _quick_lang_btn == null and quick_flash_button.get_parent() != null:
+		_quick_lang_btn = Button.new()
+		_quick_lang_btn.name = "QuickLangButton"
+		_quick_lang_btn.focus_mode = Control.FOCUS_ALL
+		_quick_lang_btn.custom_minimum_size = Vector2(78, 28)
+		_quick_lang_btn.pressed.connect(func() -> void:
+			var sm_l: Node = _settings()
+			if sm_l != null and sm_l.has_method("set_language"):
+				sm_l.call("set_language", "en" if Loc.is_ar() else "ar")
+			else:
+				Loc.toggle_lang()
+			SfxSynth.play("ui_click", 1.15, -8.0)
+			_apply_lang_labels()
+		)
+		quick_flash_button.get_parent().add_child(_quick_lang_btn)
+	_apply_lang_labels()
+
+
+func _apply_lang_labels() -> void:
+	var ar: bool = Loc.is_ar()
+	title_label.text = Loc.bi("CYBER PROPOSAL", "خطوبة السايبر")
+	subtitle_label.text = Loc.bi("Earn EGP in the Cairo cyber café. Dress right. Face Farah's family.", "اجمع فلوس في السايبر، البس صح، وواجه أهل فرح!")
+	play_button.text = Loc.bi("01 // START PROPOSAL", "01 // ابدأ الخطوبة")
+	cozy_button.text = Loc.bi("02 // COZY ENDLESS ARCADE", "02 // أركيد رايق بلا وقت")
+	how_to_play_button.text = Loc.bi("03 // HOW TO PLAY", "03 // طريقة اللعب")
+	settings_button.text = Loc.bi("04 // SETTINGS", "04 // الإعدادات")
+	exit_button.text = Loc.bi("06 // EXIT GAME", "06 // خروج")
+	_refresh_verdict_labels()
+	if _quick_lang_btn != null:
+		_quick_lang_btn.text = Loc.bi("عربي", "EN")
+		CyberTheme.style_pill_button(_quick_lang_btn, Color("22c55e") if ar else Color("38bdf8"), 11)
 
 
 func _refresh_verdict_labels() -> void:
 	var count: int = GameState.get_unlocked_ending_count()
-	album_badge_label.text = "SALON VERDICTS // %d OF 9 UNLOCKED" % count
-	verdicts_button.text = "05 // SALON VERDICTS (%d / 9)" % count
+	album_badge_label.text = Loc.bi("SALON VERDICTS // %d OF 9 UNLOCKED", "نهايات الصالون // %d من 9 مفتوحة") % count
+	verdicts_button.text = Loc.bi("05 // SALON VERDICTS (%d / 9)", "05 // نهايات الصالون (%d / 9)") % count
 
 
 func _sync_quick_toggles() -> void:
@@ -286,10 +321,14 @@ func _settings() -> Node:
 
 class _SunlitSparkleOverlay extends Control:
 	var _t: float = 0.0
+	var _last_step: int = -1
 
 	func advance(t: float) -> void:
 		_t = t
-		queue_redraw()
+		var step: int = int(floor(t * 24.0))
+		if step != _last_step:
+			_last_step = step
+			queue_redraw()
 
 	func _draw() -> void:
 		if size.x <= 10.0:

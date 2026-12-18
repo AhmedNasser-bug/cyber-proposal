@@ -32,27 +32,37 @@ offset_top = 68.0
 offset_right = 876.0
 offset_bottom = 704.0
 
-[node name="BoutiqueSignLabel" type="Label" parent="ShopUI/SceneCanvas"]
+[node name="HeaderBanner" type="PanelContainer" parent="ShopUI/SceneCanvas"]
+unique_name_in_owner = true
 layout_mode = 0
-offset_left = 184.0
-offset_top = 6.0
-offset_right = 684.0
-offset_bottom = 50.0
-theme_override_colors/font_color = Color(0.988235, 0.827451, 0.301961, 1)
-theme_override_font_sizes/font_size = 19
-text = "EL-ANAQA BOUTIQUE · DOWNTOWN CAIRO"
-horizontal_alignment = 1
-vertical_alignment = 1
+offset_left = 14.0
+offset_top = 4.0
+offset_right = 846.0
+offset_bottom = 68.0
 
-[node name="ShopPrompt" type="Label" parent="ShopUI/SceneCanvas"]
-layout_mode = 0
-offset_left = 20.0
-offset_top = 56.0
-offset_right = 840.0
-offset_bottom = 84.0
-theme_override_colors/font_color = Color(0.992157, 0.901961, 0.541176, 1)
-theme_override_font_sizes/font_size = 14
-text = "Match the checklist silhouettes among Ammo Adel's cluttered racks & shelves! Click owned items on right to Equip/Swap or Refund."
+[node name="Margin" type="MarginContainer" parent="ShopUI/SceneCanvas/HeaderBanner"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 6
+
+[node name="VBox" type="VBoxContainer" parent="ShopUI/SceneCanvas/HeaderBanner/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="BoutiqueSignLabel" type="Label" parent="ShopUI/SceneCanvas/HeaderBanner/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.988235, 0.827451, 0.301961, 1)
+theme_override_font_sizes/font_size = 18
+text = "EL-ANAQA BOUTIQUE // DOWNTOWN CAIRO"
+horizontal_alignment = 1
+
+[node name="ShopPrompt" type="Label" parent="ShopUI/SceneCanvas/HeaderBanner/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.796078, 0.835294, 0.882353, 1)
+theme_override_font_sizes/font_size = 13
+text = "Match checklist silhouettes among Ammo Adel's shelves. Click owned items on right to Equip or Refund."
 horizontal_alignment = 1
 
 [node name="RightPanel" type="PanelContainer" parent="ShopUI"]
@@ -77,9 +87,13 @@ theme_override_constants/separation = 8
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="HeroPreview" type="Control" parent="ShopUI/RightPanel/Margin/VBox/PreviewRow"]
+[node name="PreviewFrame" type="PanelContainer" parent="ShopUI/RightPanel/Margin/VBox/PreviewRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(96, 102)
+custom_minimum_size = Vector2(102, 108)
+layout_mode = 2
+
+[node name="HeroPreview" type="Control" parent="ShopUI/RightPanel/Margin/VBox/PreviewRow/PreviewFrame"]
+unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("6_portrait")
 
@@ -121,13 +135,13 @@ text = "Sherlock Hint"
 [node name="BackButton" type="Button" parent="ShopUI/RightPanel/Margin/VBox/ButtonsRow"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "<- Street"
+text = "<- Boutique"
 
 [node name="CheckoutButton" type="Button" parent="ShopUI/RightPanel/Margin/VBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
-text = "Checkout & Propose!"
+text = "Wear & Step Outside"
 
 [node name="CutsceneLayer" type="CanvasLayer" parent="."]
 layer = 8

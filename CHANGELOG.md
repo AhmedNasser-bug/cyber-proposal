@@ -31,3 +31,23 @@ All notable changes to **Cyber Proposal** are documented in this file.
 ## [1.0.0] - 2026-12-12
 
 - Initial 6-SCAMPER minigame release (`v1.0.0`), superseded by `v2.0.0` overhaul.
+
+## [4.0.0] - 2026-12-18
+### Added
+- 9 unique 16:9 Ace Attorney x Cairo impasto ending CG illustrations (`assets/art/endings/ending_*.png`) wired into `FamilySalon3D`, `FamilyEnding`, and `EndingsGallery`.
+- Bilingual Arabic (`ar`) + English (`en`) localization (`autoload/loc.gd`), `Cairo-Bold.ttf` Arabic font fallback, and 1-click `EN / عربي` toggles across Main Menu, Pause, and Settings.
+- Ace Attorney dramatic cutscenes (`_AceAttorneyOverlay` speed-lines, shout bubbles, white flash, screen shake, `objection_slam` SFX) and 7 distinct procedural per-NPC voice blurp profiles.
+- Global `F11` / `Alt+Enter` borderless fullscreen support.
+- Toggleable `[T]` bilingual 3D Overworld Task List card in `SharedHUD`.
+- Hidden Back-Alley Plug NPC behind Cyber El-Sa3ada Net Café (`Suspicious Turkish Espresso`, `Mystery Alley Dice`, `Counterfeit "Designer" Sticker`).
+- Procedural Sky Archipelago Tiers (`y=156 / 72 / -18`), `EnemyKind.SKY_ARCHER`, Eastward + Vertical Sky escalation, and floating Brawlhalla temporary Weapon-Drop Pods (`blasters`, `sky_bow`, `rocket_lance`).
+
+### Changed
+- Replaced permanent auto-fire guns with pure Brawlhalla fighting + unarmed `[K]/RMB` Heavy Signature Blow and time/ammo-limited Weapon Drops.
+- Switched Pot Stat upgrades to exponential power and steep exponential costs (~5–10% of proposal time per tier).
+- Reworked all 5 Math-Art bosses with non-static choreographed movement and Phase 2 (`<50% HP`) patterns.
+
+### Fixed
+- Resolved critical and high-impact gameplay audit bugs across overworld, arcade, endings, audio, and UI (see `docs/PLAYTEST_REPORT.md` v4.0.0).
+- Fixed enemy wall/under-island stuck physics (removed phantom `GROUND_CLAMP_Y` air-floor, added 2-pass AABB island resolver + vault/gap-leap AI).
+- Fixed `OverworldTaskList` vertical overlap beneath Cairo Street wayfinder banner (`offset_top = 108.0`).

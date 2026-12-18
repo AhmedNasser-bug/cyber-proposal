@@ -1,14 +1,9 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scenes/endings/family_ending.gd" id="1_ending"]
 [ext_resource type="Script" path="res://core/visuals/scene_backdrop_25d.gd" id="2_bg"]
 [ext_resource type="PackedScene" path="res://ui/cutscene_box.tscn" id="3_cutscene"]
 [ext_resource type="Script" path="res://core/visuals/portrait_rig.gd" id="4_portrait"]
-[ext_resource type="Texture2D" path="res://assets/art/salon_backdrop.png" id="5_salon"]
-[ext_resource type="Texture2D" path="res://assets/art/portraits/portrait_youssef.png" id="6_youssef"]
-[ext_resource type="Texture2D" path="res://assets/art/portraits/portrait_baba.png" id="7_baba"]
-[ext_resource type="Texture2D" path="res://assets/art/portraits/portrait_mama.png" id="8_mama"]
-[ext_resource type="Texture2D" path="res://assets/art/portraits/portrait_farah.png" id="9_farah"]
 [ext_resource type="PackedScene" path="res://ui/pause_menu.tscn" id="10_pause"]
 [ext_resource type="PackedScene" path="res://ui/confirm_dialog.tscn" id="11_confirm"]
 [ext_resource type="PackedScene" path="res://ui/endings_gallery.tscn" id="12_gallery"]
@@ -23,31 +18,8 @@ grow_vertical = 2
 script = ExtResource("1_ending")
 
 [node name="Backdrop25D" type="Node2D" parent="."]
-visible = false
 script = ExtResource("2_bg")
 mode = 3
-
-[node name="SalonBackdropTex" type="TextureRect" parent="."]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-texture = ExtResource("5_salon")
-expand_mode = 1
-stretch_mode = 6
-
-[node name="SalonWarmVeil" type="ColorRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0.04, 0.03, 0.07, 0.34)
 
 [node name="SalonStage" type="Control" parent="."]
 unique_name_in_owner = true
@@ -57,52 +29,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-
-[node name="YoussefRig" type="Control" parent="SalonStage"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 0
-offset_left = 120.0
-offset_top = 190.0
-offset_right = 320.0
-offset_bottom = 420.0
-script = ExtResource("4_portrait")
-
-[node name="BabaRig" type="Control" parent="SalonStage"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 0
-offset_left = 440.0
-offset_top = 155.0
-offset_right = 640.0
-offset_bottom = 385.0
-script = ExtResource("4_portrait")
-character = 4
-mirror_x = true
-
-[node name="MamaRig" type="Control" parent="SalonStage"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 0
-offset_left = 655.0
-offset_top = 160.0
-offset_right = 855.0
-offset_bottom = 390.0
-script = ExtResource("4_portrait")
-character = 5
-mirror_x = true
-
-[node name="FarahRig" type="Control" parent="SalonStage"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 0
-offset_left = 930.0
-offset_top = 185.0
-offset_right = 1130.0
-offset_bottom = 415.0
-script = ExtResource("4_portrait")
-character = 1
-mirror_x = true
 
 [node name="CardsCenter" type="CenterContainer" parent="SalonStage"]
 layout_mode = 1
@@ -126,12 +52,11 @@ pivot_offset = Vector2(106, 124)
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="Tex" type="TextureRect" parent="SalonStage/CardsCenter/SalonCardsRow/YoussefCard/VBox"]
+[node name="YoussefRig" type="Control" parent="SalonStage/CardsCenter/SalonCardsRow/YoussefCard/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-texture = ExtResource("6_youssef")
-expand_mode = 1
-stretch_mode = 5
+script = ExtResource("4_portrait")
 
 [node name="NameBg" type="PanelContainer" parent="SalonStage/CardsCenter/SalonCardsRow/YoussefCard/VBox"]
 layout_mode = 2
@@ -153,12 +78,13 @@ pivot_offset = Vector2(106, 124)
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="Tex" type="TextureRect" parent="SalonStage/CardsCenter/SalonCardsRow/BabaCard/VBox"]
+[node name="BabaRig" type="Control" parent="SalonStage/CardsCenter/SalonCardsRow/BabaCard/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-texture = ExtResource("7_baba")
-expand_mode = 1
-stretch_mode = 5
+script = ExtResource("4_portrait")
+character = 4
+mirror_x = true
 
 [node name="NameBg" type="PanelContainer" parent="SalonStage/CardsCenter/SalonCardsRow/BabaCard/VBox"]
 layout_mode = 2
@@ -180,12 +106,13 @@ pivot_offset = Vector2(106, 124)
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="Tex" type="TextureRect" parent="SalonStage/CardsCenter/SalonCardsRow/MamaCard/VBox"]
+[node name="MamaRig" type="Control" parent="SalonStage/CardsCenter/SalonCardsRow/MamaCard/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-texture = ExtResource("8_mama")
-expand_mode = 1
-stretch_mode = 5
+script = ExtResource("4_portrait")
+character = 5
+mirror_x = true
 
 [node name="NameBg" type="PanelContainer" parent="SalonStage/CardsCenter/SalonCardsRow/MamaCard/VBox"]
 layout_mode = 2
@@ -207,12 +134,13 @@ pivot_offset = Vector2(106, 124)
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="Tex" type="TextureRect" parent="SalonStage/CardsCenter/SalonCardsRow/FarahCard/VBox"]
+[node name="FarahRig" type="Control" parent="SalonStage/CardsCenter/SalonCardsRow/FarahCard/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-texture = ExtResource("9_farah")
-expand_mode = 1
-stretch_mode = 5
+script = ExtResource("4_portrait")
+character = 1
+mirror_x = true
 
 [node name="NameBg" type="PanelContainer" parent="SalonStage/CardsCenter/SalonCardsRow/FarahCard/VBox"]
 layout_mode = 2

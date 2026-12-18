@@ -10,6 +10,7 @@ enum Character {
 	SHOPKEEPER,
 	BABA,
 	MAMA,
+	SHADY_DEALER,
 }
 
 enum Emotion {
@@ -44,6 +45,7 @@ enum Emotion {
 
 var _time: float = 0.0
 var _blink_timer: float = 2.6
+var _redraw_accum: float = 0.0
 
 
 func _ready() -> void:
@@ -56,7 +58,11 @@ func _process(delta: float) -> void:
 	_blink_timer -= delta
 	if _blink_timer <= -0.14:
 		_blink_timer = randf_range(2.2, 4.5)
-	queue_redraw()
+	_redraw_accum += delta
+	var interval: float = (1.0 / 24.0) if (is_talking or _blink_timer < 0.0 or emotion == Emotion.NERVOUS or emotion == Emotion.PANICKED) else 0.125
+	if _redraw_accum >= interval:
+		_redraw_accum = fmod(_redraw_accum, interval)
+		queue_redraw()
 
 
 func _draw() -> void:
@@ -336,6 +342,17 @@ func _draw_hair_and_accessories(head_center: Vector2, sc: float, hair_col: Color
 			var gw: float = maxf(1.2, 2.0 * sc)
 			draw_circle(Vector2(head_center.x - 15.0 * sc, head_center.y - 6.0 * sc), 9.0 * sc, Color("f59e0b") * dim, false, gw)
 			draw_circle(Vector2(head_center.x + 15.0 * sc, head_center.y - 6.0 * sc), 9.0 * sc, Color("f59e0b") * dim, false, gw)
+		Character.SHADY_DEALER:
+			# Mysterious purple fedora/hood + glowing neon shades + sly grin!
+			draw_arc(head_center, 46.0 * sc, PI * 0.92, TAU + 0.08, 22, Color("4c1d95") * dim, 14.0 * sc)
+			draw_rect(Rect2(head_center.x - 52.0 * sc, head_center.y - 34.0 * sc, 104.0 * sc, 10.0 * sc), Color("2e1065") * dim)
+			draw_rect(Rect2(head_center.x - 36.0 * sc, head_center.y - 54.0 * sc, 72.0 * sc, 24.0 * sc), Color("3b0764") * dim)
+			draw_rect(Rect2(head_center.x - 36.0 * sc, head_center.y - 38.0 * sc, 72.0 * sc, 5.0 * sc), Color("a855f7") * dim)
+			draw_rect(Rect2(head_center.x - 28.0 * sc, head_center.y - 14.0 * sc, 24.0 * sc, 13.0 * sc), Color("09090b"))
+			draw_rect(Rect2(head_center.x + 4.0 * sc, head_center.y - 14.0 * sc, 24.0 * sc, 13.0 * sc), Color("09090b"))
+			draw_line(Vector2(head_center.x - 25.0 * sc, head_center.y - 10.0 * sc), Vector2(head_center.x - 8.0 * sc, head_center.y - 10.0 * sc), Color("22d3ee"), maxf(1.5, 2.4 * sc))
+			draw_line(Vector2(head_center.x + 7.0 * sc, head_center.y - 10.0 * sc), Vector2(head_center.x + 24.0 * sc, head_center.y - 10.0 * sc), Color("c084fc"), maxf(1.5, 2.4 * sc))
+			draw_line(Vector2(head_center.x - 10.0 * sc, head_center.y + 18.0 * sc), Vector2(head_center.x + 12.0 * sc, head_center.y + 14.0 * sc), Color("1e1b4b"), maxf(1.5, 2.4 * sc))
 		_:
 			draw_arc(head_center, 43.0 * sc, PI * 0.95, TAU + 0.05, 20, hair_col, 12.0 * sc)
 			var tuft := PackedVector2Array([

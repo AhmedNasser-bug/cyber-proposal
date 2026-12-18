@@ -1,3 +1,4 @@
+class_name FamilyEnding
 extends Control
 ## Family Ending: 3x3 Alignment Cutscene & Verdict Card inside Farah's Family Salon.
 ## Combines Outfit Style (Lawful / Neutral / Chaotic) x EGP % (Good / Neutral / Evil)
@@ -157,31 +158,29 @@ func _ready() -> void:
 	_play_ending_sequence()
 
 
-func _play_ending_sequence() -> void:
+static func build_ending_package(record_unlock: bool = true) -> Dictionary:
 	var key: String = GameState.get_ending_key()
-	GameState.record_ending_unlocked(key)
+	if record_unlock:
+		GameState.record_ending_unlocked(key)
 	var data: Dictionary = ENDINGS.get(key, ENDINGS["neutral_neutral"])
-
-	baba_rig.emotion = data["baba_emo"]
-	mama_rig.emotion = data["mama_emo"]
-	farah_rig.emotion = data["farah_emo"]
-	youssef_rig.emotion = PortraitRig.Emotion.HAPPY if GameState.get_moral_axis() == GameState.MoralAxis.GOOD else PortraitRig.Emotion.NERVOUS
-	baba_rig.is_active = false
-	mama_rig.is_active = false
-	farah_rig.is_active = true
-	youssef_rig.is_active = true
-
-	SfxSynth.play("doorbell", 1.0, -6.0)
+	var youssef_emo: int = PortraitRig.Emotion.HAPPY if GameState.get_moral_axis() == GameState.MoralAxis.GOOD else PortraitRig.Emotion.NERVOUS
+	var art_path: String = "res://assets/art/endings/ending_%s.png" % key
 
 	var baba_line: String = str(data["baba"])
-	if GameState.best_wave_reached <= 1 and GameState.get_moral_axis() == GameState.MoralAxis.GOOD:
-		baba_line = "Clean look and fast winnings — though Ammo Sayed says that CRT rig barely got warmed up!"
-
-	var opening_line: String = "Assalamu alaikum, ya 'ammi! Straight from Cyber El-Sa3ada — I'm here to ask for Farah's hand!"
+	var opening_line: String = Loc.bi(
+		"Assalamu alaikum, ya 'ammi! Straight from Cyber El-Sa3ada — I'm here to ask for Farah's hand!",
+		"السلام عليكم يا عمي! جاي لك طوالي من سايبر السعادة عشان أطلب إيد فرح!"
+	)
 	if GameState.late_tier == GameState.LateTier.STOOD_UP:
-		opening_line = "Assalamu alaikum?! Please tell me there's still a spark left in the oven — the Math-Art Boss kept spawning!"
+		opening_line = Loc.bi(
+			"Assalamu alaikum?! Please tell me there's still a spark left in the oven — the Math-Art Boss kept spawning!",
+			"السلام عليكم؟! قولوا لي إن البسبوسة لسه دافية — البوس بتاع الماث أرت مش عايز يموت!"
+		)
 	elif GameState.late_tier == GameState.LateTier.BABA_FUMING:
-		opening_line = "Assalamu alaikum, ya 'ammi! Just ONE extra wave at the café took longer than expected!"
+		opening_line = Loc.bi(
+			"Assalamu alaikum, ya 'ammi! Just ONE extra wave at the café took longer than expected!",
+			"السلام عليكم يا عمي! جولة زيادة واحدة في السايبر طولت شوية غصب عني!"
+		)
 	elif GameState.arrived_late:
 		opening_line = "Assalamu alaikum! I know the proposal clock hit zero, please don't lock the salon door!"
 
@@ -190,7 +189,7 @@ func _play_ending_sequence() -> void:
 			"speaker": "Youssef",
 			"side": "left",
 			"char": PortraitRig.Character.YOUSSEF,
-			"emotion": youssef_rig.emotion,
+			"emotion": youssef_emo,
 			"left_char": PortraitRig.Character.YOUSSEF,
 			"right_char": PortraitRig.Character.FARAH,
 			"right_emotion": data["farah_emo"],
@@ -221,52 +220,126 @@ func _play_ending_sequence() -> void:
 	]
 
 	if GameState.late_tier == GameState.LateTier.STOOD_UP:
-		baba_rig.emotion = PortraitRig.Emotion.PANICKED
-		farah_rig.emotion = PortraitRig.Emotion.PANICKED
 		beats.insert(2, {
-			"speaker": "Baba (Standing by the Locked Gate)",
+			"speaker": Loc.bi("Baba (Standing by the Locked Gate)", "بابا (واقف عند الباب)"),
 			"side": "right",
 			"char": PortraitRig.Character.BABA,
 			"emotion": PortraitRig.Emotion.PANICKED,
-			"text": "STOOD US UP?! (+%.0fs OVERTIME!) Mama already put the basbousa in Tupperware while you gambled orbs in El-Sa3ada!!" % GameState.overtime_seconds,
+			"drama": "objection",
+			"callout": Loc.t("callout_objection"),
+			"text": Loc.bi("STOOD US UP?! (+%.0fs OVERTIME!) Mama already put the basbousa in Tupperware while you gambled orbs in El-Sa3ada!!", "سبتنا نستنى كل ده؟! (+%.0f ثانية تأخير!) ماما شالت البسبوسة في العلب وأنت بتضرب في السايبر!!") % GameState.overtime_seconds,
 		})
 	elif GameState.late_tier == GameState.LateTier.BABA_FUMING:
 		beats.insert(2, {
-			"speaker": "Baba (Fuming at the Wall Clock)",
+			"speaker": Loc.bi("Baba (Fuming at the Wall Clock)", "بابا (بيبص للساعة بغضب)"),
 			"side": "right",
 			"char": PortraitRig.Character.BABA,
 			"emotion": PortraitRig.Emotion.SHOCKED,
-			"text": "Farah called you THREE TIMES!! Never keep a Cairo salon waiting over an arcade streak (+%.0fs LATE)!" % GameState.overtime_seconds,
+			"drama": "objection",
+			"callout": Loc.t("callout_objection"),
+			"text": Loc.bi("Farah called you THREE TIMES!! Never keep a Cairo salon waiting over an arcade streak (+%.0fs LATE)!", "فرح كلمتك تلات مرات!! مينفعش تخلي صالون مصري يستنى عشان ستريك أركيد (+%.0f ثانية)!") % GameState.overtime_seconds,
 		})
 	elif GameState.arrived_late:
 		beats.insert(2, {
-			"speaker": "Baba (Tapping His Watch)",
+			"speaker": Loc.bi("Baba (Tapping His Watch)", "بابا (بيخبط على ساعته)"),
 			"side": "right",
 			"char": PortraitRig.Character.BABA,
 			"emotion": PortraitRig.Emotion.SKEPTICAL,
-			"text": "And look at the wall clock — past curfew! Even the basbousa cooled down waiting for you!",
+			"drama": "hold_it",
+			"callout": Loc.t("callout_hold_it"),
+			"text": Loc.bi("And look at the wall clock — past curfew! Even the basbousa cooled down waiting for you!", "وبص على الساعة — اتأخرت! حتى البسبوسة بردت وهي مستنياك!"),
+		})
+
+	if GameState.dealer_fake_label_owned:
+		beats.append({
+			"speaker": Loc.bi("Baba (Squinting at Your Collar Tag)", "بابا (بيدقق في التيكيت)"),
+			"side": "right",
+			"char": PortraitRig.Character.BABA,
+			"emotion": PortraitRig.Emotion.SKEPTICAL,
+			"drama": "hold_it",
+			"callout": Loc.t("callout_hold_it"),
+			"text": Loc.bi("Wait... is that Italian brand label taped on with duct tape from the back alley behind El-Sa3ada?!", "استنى كده... هو التيكيت الإيطالي ده ملزوق بلزق كهربا من الزقاق اللي ورا السايبر؟!"),
 		})
 
 	if GameState.egp_burned_on_merges > 0:
 		beats.append({
-			"speaker": "Farah (Checking His Receipt)",
+			"speaker": Loc.bi("Farah (Checking His Receipt)", "فرح (بتشوف الفاتورة)"),
 			"side": "right",
 			"char": PortraitRig.Character.FARAH,
 			"emotion": PortraitRig.Emotion.SHOCKED,
-			"text": "Wait... did you seriously BURN %d EGP of your suit money fusing corrupted arcade cards?!" % GameState.egp_burned_on_merges,
+			"drama": "shock",
+			"callout": Loc.t("callout_ya_sater"),
+			"text": Loc.bi("Wait... did you seriously BURN %d EGP of your suit money fusing corrupted arcade cards?!", "استنى... إنت حرقت بجد %d ج من فلوس البدلة عشان تدمج كروت أركيد؟!") % GameState.egp_burned_on_merges,
 		})
 
 	if GameState.has_sweets_box:
 		beats.append({
-			"speaker": "Mama (Bonus: El-Abd Gateau Box!)",
+			"speaker": Loc.bi("Mama (Bonus: El-Abd Gateau Box!)", "ماما (مفاجأة: علبة العبد!)"),
 			"side": "right",
 			"char": PortraitRig.Character.MAMA,
 			"emotion": PortraitRig.Emotion.EXCITED,
+			"drama": "take_that",
+			"callout": Loc.t("callout_take_that"),
 			"sfx": "victory",
-			"text": "Wait — an El-Abd Gateau & Oriental Sweets box with the red ribbon?! Okay, Baba, add ten extra points immediately!",
+			"text": Loc.bi("Wait — an El-Abd Gateau & Oriental Sweets box with the red ribbon?! Okay, Baba, add ten extra points immediately!", "إيه ده — علبة حلويات العبد بالشريط الأحمر؟! خلاص يا بابا، زوده عشر درجات فوراً!"),
 		})
 
-	cutscene_box.play_beats(beats)
+	var title_txt: String = str(data["title"])
+	if GameState.late_tier == GameState.LateTier.STOOD_UP:
+		title_txt = "%s — STOOD THEM UP AT THE ARCADE!" % title_txt
+	elif GameState.late_tier == GameState.LateTier.BABA_FUMING:
+		title_txt = "%s — BABA IS FUMING!" % title_txt
+
+	var pct: float = GameState.get_egp_percentage()
+	var pace_tag: String = GameState.get_late_tier_label() if not GameState.arrived_late else GameState.get_overtime_display()
+	var stats_txt: String = "Alignment: %s (%s) · Earned: %d EGP (%.1f%%) · Best Wave: %d · Bosses: %d · Merged EGP Burned: %d · Sweets: %s" % [
+		key.replace("_", " / ").to_upper(),
+		pace_tag,
+		GameState.total_egp_earned,
+		pct,
+		GameState.best_wave_reached,
+		GameState.bosses_defeated,
+		GameState.egp_burned_on_merges,
+		"Included!" if GameState.has_sweets_box else "None",
+	]
+
+	var stamps: Array[String] = []
+	for al: Dictionary in ALIGNMENT_LABELS:
+		var ak: String = str(al["key"])
+		var short_code: String = str(al["short"])
+		stamps.append("[%s ✓]" % short_code if GameState.unlocked_endings.has(ak) else "[ %s ]" % short_code)
+	var album_txt: String = "Salon Verdict Album (%d / 9):  %s" % [GameState.get_unlocked_ending_count(), "  ".join(stamps)]
+
+	return {
+		"key": key,
+		"art_path": art_path,
+		"data": data,
+		"youssef_emo": youssef_emo,
+		"beats": beats,
+		"title": title_txt,
+		"stats": stats_txt,
+		"album": album_txt,
+	}
+
+
+func _play_ending_sequence() -> void:
+	var pkg: Dictionary = build_ending_package()
+	var data: Dictionary = pkg["data"] as Dictionary
+
+	baba_rig.emotion = data["baba_emo"]
+	mama_rig.emotion = data["mama_emo"]
+	farah_rig.emotion = data["farah_emo"]
+	youssef_rig.emotion = int(pkg["youssef_emo"])
+	baba_rig.is_active = false
+	mama_rig.is_active = false
+	farah_rig.is_active = true
+	youssef_rig.is_active = true
+	if GameState.late_tier == GameState.LateTier.STOOD_UP:
+		baba_rig.emotion = PortraitRig.Emotion.PANICKED
+		farah_rig.emotion = PortraitRig.Emotion.PANICKED
+
+	SfxSynth.play("doorbell", 1.0, -6.0)
+	cutscene_box.play_beats(pkg["beats"] as Array[Dictionary])
 
 
 func _on_beat_shown(beat: Dictionary) -> void:
@@ -299,36 +372,49 @@ func _on_ending_cutscene_finished() -> void:
 		card.add_theme_stylebox_override("panel", CyberTheme.create_racing_panel_style(Color("22d3ee"), 0.94, 0.0))
 		card.scale = Vector2.ONE
 		card.modulate = Color.WHITE
-	var key: String = GameState.get_ending_key()
-	var data: Dictionary = ENDINGS.get(key, ENDINGS["neutral_neutral"])
-	var pct: float = GameState.get_egp_percentage()
-
-	ending_label.text = str(data["title"])
-	if GameState.late_tier == GameState.LateTier.STOOD_UP:
-		ending_label.text = "%s — STOOD THEM UP AT THE ARCADE!" % str(data["title"])
-	elif GameState.late_tier == GameState.LateTier.BABA_FUMING:
-		ending_label.text = "%s — BABA IS FUMING!" % str(data["title"])
-	var pace_tag: String = GameState.get_late_tier_label() if not GameState.arrived_late else GameState.get_overtime_display()
-	stats_label.text = "Alignment: %s (%s) · Earned: %d EGP (%.1f%%) · Best Wave: %d · Bosses: %d · Merged EGP Burned: %d · Sweets: %s" % [
-		key.replace("_", " / ").to_upper(),
-		pace_tag,
-		GameState.total_egp_earned,
-		pct,
-		GameState.best_wave_reached,
-		GameState.bosses_defeated,
-		GameState.egp_burned_on_merges,
-		"Included!" if GameState.has_sweets_box else "None",
-	]
-	_refresh_album_label()
+	var pkg: Dictionary = build_ending_package(false)
+	ending_label.text = str(pkg["title"])
+	stats_label.text = str(pkg["stats"])
+	if album_grid_label != null:
+		album_grid_label.text = str(pkg["album"])
+	_inject_ending_cg_in_card(summary_card, str(pkg.get("art_path", "")))
 	summary_card.visible = true
 	play_again_button.grab_focus()
 
 
 func _refresh_album_label() -> void:
 	if album_grid_label != null:
-		var stamps: Array[String] = []
-		for al: Dictionary in ALIGNMENT_LABELS:
-			var ak: String = str(al["key"])
-			var short_code: String = str(al["short"])
-			stamps.append("[%s ✓]" % short_code if GameState.unlocked_endings.has(ak) else "[ %s ]" % short_code)
-		album_grid_label.text = "Salon Verdict Album (%d / 9):  %s" % [GameState.get_unlocked_ending_count(), "  ".join(stamps)]
+		var pkg: Dictionary = build_ending_package(false)
+		album_grid_label.text = str(pkg["album"])
+
+
+static func _inject_ending_cg_in_card(card: PanelContainer, art_path: String) -> void:
+	if card == null or art_path.is_empty() or not ResourceLoader.exists(art_path):
+		return
+	var vbox: VBoxContainer = card.get_node_or_null("Margin/VBox") as VBoxContainer
+	if vbox == null:
+		return
+	var frame: PanelContainer = vbox.get_node_or_null("EndingCGFrame") as PanelContainer
+	var tex_rect: TextureRect = null
+	if frame == null:
+		frame = PanelContainer.new()
+		frame.name = "EndingCGFrame"
+		frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var f_sb := StyleBoxFlat.new()
+		f_sb.bg_color = Color("090b10")
+		f_sb.border_color = Color("facc15")
+		f_sb.set_border_width_all(3)
+		f_sb.set_content_margin_all(4)
+		frame.add_theme_stylebox_override("panel", f_sb)
+		tex_rect = TextureRect.new()
+		tex_rect.name = "EndingCGTex"
+		tex_rect.custom_minimum_size = Vector2(448, 252)
+		tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		frame.add_child(tex_rect)
+		vbox.add_child(frame)
+		vbox.move_child(frame, mini(1, vbox.get_child_count() - 1))
+	else:
+		tex_rect = frame.get_node_or_null("EndingCGTex") as TextureRect
+	if tex_rect != null:
+		tex_rect.texture = ResourceLoader.load(art_path) as Texture2D

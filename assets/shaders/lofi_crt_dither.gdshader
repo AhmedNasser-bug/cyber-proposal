@@ -14,12 +14,14 @@ uniform vec4 col_bright : source_color = vec4(1.0, 0.96, 0.90, 1.0);
 uniform bool enable_pixel_snap = false;
 uniform bool preserve_semantic_hues = false;
 uniform vec2 pixel_resolution = vec2(640.0, 360.0);
-uniform float crt_curvature : hint_range(0.0, 0.25) = 0.0;
-uniform float dither_strength : hint_range(0.0, 1.0) = 0.18;
-uniform float aberration_amount : hint_range(0.0, 0.02) = 0.0014;
-uniform float bloom_strength : hint_range(0.0, 1.5) = 0.34;
-uniform float scanline_strength : hint_range(0.0, 0.5) = 0.14;
-uniform float glitch_intensity : hint_range(0.0, 1.0) = 0.025;
+uniform float crt_enabled : hint_range(0.0, 1.0) = 1.0;
+uniform float crt_curvature : hint_range(0.0, 0.25) = 0.012;
+uniform float dither_strength : hint_range(0.0, 1.0) = 0.045;
+uniform float aberration_amount : hint_range(0.0, 0.02) = 0.0004;
+uniform float bloom_strength : hint_range(0.0, 1.5) = 0.12;
+uniform float scanline_strength : hint_range(0.0, 0.5) = 0.05;
+uniform float vignette_strength : hint_range(0.0, 0.5) = 0.08;
+uniform float glitch_intensity : hint_range(0.0, 1.0) = 0.0;
 uniform float flash_mix : hint_range(0.0, 1.0) = 1.0;
 
 float bayer4x4(vec2 p) {
@@ -65,12 +67,12 @@ vec3 quantize_duotone(float luma, vec2 pix_coord) {
 }
 
 vec3 quantize_semantic(vec3 rgb, float luma, vec2 pix_coord) {
-	if (luma < 0.055) {
+	if (luma < 0.025) {
 		return col_void.rgb;
 	}
-	float d = bayer4x4(pix_coord) * (dither_strength * 0.65);
-	// Crisp 5-step per-channel Bayer quantization preserves cyan/red/gold/green distinction
-	vec3 stepped = floor(clamp(rgb + vec3(d), 0.0, 1.0) * 5.0 + 0.5) / 5.0;
+	float d = bayer4x4(pix_coord) * (dither_strength * 0.55);
+	// Soft 12-step Bayer quantization keeps deep slate skies smooth & hues high-contrast
+	vec3 stepped = floor(clamp(rgb + vec3(d), 0.0, 1.0) * 12.0 + 0.5) / 12.0;
 	return stepped;
 }
 
@@ -106,7 +108,9 @@ void fragment() {
 		vec2 pix_coord = floor(uv * pixel_resolution);
 
 		vec3 quantized;
-		if (preserve_semantic_hues) {
+		if (crt_enabled < 0.5 && preserve_semantic_hues) {
+			quantized = rgb;
+		} else if (preserve_semantic_hues) {
 			quantized = quantize_semantic(rgb, luma, pix_coord);
 		} else {
 			quantized = quantize_duotone(luma, pix_coord);
@@ -114,27 +118,29 @@ void fragment() {
 			quantized = mix(quantized, col_bright.rgb, warm_bias * 0.25);
 		}
 
-		// Lean cardinal phosphor halation bloom preserving object color
-		vec2 tex_off = 1.5 / pixel_resolution;
-		vec3 n1 = texture(TEXTURE, clamp(uv + vec2(tex_off.x, 0.0), vec2(0.0), vec2(1.0))).rgb;
-		vec3 n2 = texture(TEXTURE, clamp(uv - vec2(tex_off.x, 0.0), vec2(0.0), vec2(1.0))).rgb;
-		vec3 n3 = texture(TEXTURE, clamp(uv + vec2(0.0, tex_off.y), vec2(0.0), vec2(1.0))).rgb;
-		vec3 n4 = texture(TEXTURE, clamp(uv - vec2(0.0, tex_off.y), vec2(0.0), vec2(1.0))).rgb;
-		vec3 n_avg = (n1 + n2 + n3 + n4) * 0.25;
-		float halo = smoothstep(0.62, 1.0, dot(n_avg, vec3(0.3, 0.59, 0.11)));
-		if (preserve_semantic_hues) {
-			quantized += n_avg * halo * bloom_strength;
-		} else {
-			quantized += col_mid.rgb * halo * bloom_strength;
+		// Lean 2-tap diagonal halation bloom gated cleanly when enabled
+		if (bloom_strength > 0.01) {
+			vec2 tex_off = 1.6 / pixel_resolution;
+			vec3 n1 = texture(TEXTURE, clamp(uv + tex_off, vec2(0.0), vec2(1.0))).rgb;
+			vec3 n2 = texture(TEXTURE, clamp(uv - tex_off, vec2(0.0), vec2(1.0))).rgb;
+			vec3 n_avg = (n1 + n2) * 0.5;
+			float halo = smoothstep(0.62, 1.0, dot(n_avg, vec3(0.3, 0.59, 0.11)));
+			if (preserve_semantic_hues) {
+				quantized += n_avg * halo * bloom_strength;
+			} else {
+				quantized += col_mid.rgb * halo * bloom_strength;
+			}
 		}
 
 		// Subtle CRT scanlines + glass tube edge reflection + vignette
-		float scan = sin(uv.y * pixel_resolution.y * 3.14159) * 0.5 + 0.5;
-		quantized *= 1.0 - scanline_strength * (1.0 - scan);
+		if (crt_enabled >= 0.5) {
+			float scan = sin(uv.y * pixel_resolution.y * 3.14159) * 0.5 + 0.5;
+			quantized *= 1.0 - scanline_strength * (1.0 - scan);
+		}
 
 		vec2 centered = raw_uv * 2.0 - 1.0;
 		float edge_dist = max(abs(centered.x), abs(centered.y));
-		float vig = clamp(1.0 - dot(centered, centered) * 0.16, 0.65, 1.0);
+		float vig = clamp(1.0 - dot(centered, centered) * vignette_strength * crt_enabled * 2.0, 0.72, 1.0);
 		quantized *= vig;
 
 		// Faint curved glass rim highlight near CRT perimeter

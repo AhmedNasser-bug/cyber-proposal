@@ -28,6 +28,7 @@ func _ready() -> void:
 		title_label.add_theme_font_override("font", display_font)
 	if mono_font != null:
 		version_label.add_theme_font_override("font", mono_font)
+	version_label.text = "v%s" % GameState.APP_VERSION
 
 	CyberTheme.style_racing_button(close_button, Color("f59e0b"), true, 15)
 	close_button.pressed.connect(close)
@@ -108,8 +109,8 @@ func _rebuild_contents() -> void:
 	))
 	loop_vbox.add_child(_make_info_card(
 		"CREDITS & ASSETS",
-		"Cyber Proposal v2.1.0 · Built in Godot 4.7.2 for CS310 HCI.\n"
-		+ "3D Models, 1-Bit Sprites & OGG SFX: Kenney.nl (CC0 Public Domain). Custom gouache & CRT shaders.",
+		"Cyber Proposal v%s · Built in Godot 4.7.2 for CS310 HCI.\n" % GameState.APP_VERSION
+		+ "3D Models, 1-Bit Sprites & OGG SFX: Kenney.nl (CC0 Public Domain). Custom gouache, CRT shaders & 9 Ending CGs.",
 		Color("64748b")
 	))
 
@@ -118,15 +119,16 @@ func _rebuild_contents() -> void:
 		{"keys": move_keys, "desc": "Walk along Cairo Dusk Street & inside Café"},
 		{"keys": k_jmp, "desc": "Jump (coyote-time assisted)"},
 		{"keys": k_dsh, "desc": "Sprint Dash with FOV burst"},
-		{"keys": "RMB Drag / " + k_bmb, "desc": "Orbit third-person 3D camera"},
-		{"keys": k_int, "desc": "Talk to Ammo Sayed / Enter CRT Arcade / Enter Boutique"},
+		{"keys": "RMB Drag / Arrow Keys", "desc": "Orbit third-person 3D camera"},
+		{"keys": k_int, "desc": "Enter Café / Boutique / Salon or talk to NPCs"},
 		{"keys": k_pse, "desc": "Open Pause Menu"},
 	], Color("22d3ee")))
 	overworld_vbox.add_child(_make_info_card(
 		"OVERWORLD LANDMARKS",
-		"• CYBER EL-SA3ADA CAFÉ (Center-Back): Walk through the neon doorway to the glowing orange CRT Arcade Rig.\n"
-		+ "• AMMO SAYED (Front-Left Counter): Chat for live status tips based on your clock and wallet.\n"
-		+ "• EL-ANAQA BOUTIQUE (East Sidewalk): Head over once you have enough EGP in your Clothes Wallet (disabled in Cozy Endless).",
+		"• CYBER EL-SA3ADA CAFÉ (West / Left Door): Enter and walk to the glowing orange CRT Arcade Rig.\n"
+		+ "• AMMO SAYED (Inside Café Counter): Chat for live status tips based on your clock and wallet.\n"
+		+ "• EL-ANAQA BOUTIQUE (East / Right Door): Browse outfits (Wild 90 / Casual 250 / Formal 440) + El-Abd Sweets (60 EGP).\n"
+		+ "• FARAH'S FAMILY BUILDING (North End): Arrive here once your outfit is ready (disabled in Cozy Endless).",
 		Color("f59e0b")
 	))
 
@@ -136,20 +138,20 @@ func _rebuild_contents() -> void:
 		{"keys": k_dn, "desc": "Drop through teal one-way platforms"},
 		{"keys": k_jmp, "desc": "Jump & Wall-Jump (hold for full arc)"},
 		{"keys": k_dsh, "desc": "Invulnerable Dash through hazards"},
-		{"keys": "%s / LMB" % k_mel, "desc": "4-Way Melee Slash (2x damage to Crystal Towers + ring-outs)"},
-		{"keys": "%s / RMB" % k_sht, "desc": "Firearm Shot (Smart Auto-Aim or hold RMB to manual-aim)"},
-		{"keys": "%s / L" % k_bmb, "desc": "Throw arcing Void Bomb (heavy AoE)"},
-		{"keys": "Tab", "desc": "Toggle Smart Auto-Aim ON / MANUAL"},
-		{"keys": k_csh, "desc": "Cash Out Run Pot safely back to Cairo Street"},
-		{"keys": "1..5 / F", "desc": "Pick Wave Upgrade Card / Open Blood Forge (between waves)"},
+		{"keys": "%s / LMB" % k_mel, "desc": "Brawlhalla Combos (2x Tower DMG, Guard-Break & Domino Bowling)"},
+		{"keys": "%s / RMB" % k_sht, "desc": "Heavy Signature Blow (or fires limited Weapon Drop when equipped!)"},
+		{"keys": "%s / L" % k_bmb, "desc": "Throw Held Weapon (high stun) or arcing Void Bomb"},
+		{"keys": "T", "desc": "Toggle 3D Overworld Task List"},
+		{"keys": "F11 / Alt+Enter", "desc": "Toggle Borderless Fullscreen"},
+		{"keys": k_csh, "desc": "Cash Out Run Pot safely back inside Cyber El-Sa3ada Café"},
+		{"keys": "1..5 / Z X V B / F", "desc": "Pick Card / Pot Stats (40% Rebate) / Blood Forge (between waves)"},
 		{"keys": k_pse, "desc": "Pause Arcade & Clock"},
 	], Color("ff551a")))
 	arcade_vbox.add_child(_make_info_card(
-		"ORBS, TOWERS, BOSSES & BLOOD FORGE",
-		"• CARRYING ORBS: Slain enemies drop gold orbs into limited carrying slots. When full, shatter a Crystal Tower to bank them into your Run Pot!\n"
-		+ "• RESONANCE SHOCKWAVE: Shattering a Crystal Tower blasts active upper-sky Math-Art Bosses for 30% max HP.\n"
-		+ "• WIPE PENALTY vs CASH OUT: Cashing out banks 100% of Run Pot + staged orbs. Wiping salvages only 45% of Run Pot (55% + staged orbs lost).\n"
-		+ "• BLOOD FORGE: Between waves, burn permanent Clothes Wallet EGP to fuse 2 cards into a boosted CORRUPTED Tier-II card (+30% EGP).",
+		"CONTINUOUS HORDE, SCORE WAVES & BLOOD FORGE",
+		"• BRAWLHALLA COMBOS: Melee [J/LMB] deals 2x Crystal Tower damage, GUARD-BREAKS Shield Wardens, triggers WALL-SPLATS + DOMINO STRIKES, and scores 1.45x RING-OUT orbs!\n"
+		+ "• CONTINUOUS SCORE WAVES: Enemies spawn non-stop across the spacious archipelago — every KO, Strike, Orb & Shatter builds SCORE to trigger the next Draft Wave!\n"
+		+ "• CARRYING ORBS & [Z/X/V/B] POT STATS: Shatter a Crystal Tower to bank staged orbs + blast Bosses for 30% max HP. Pot Stats give a 40% Cash Out rebate; Blood Forge [F] fuses 2 cards with Wallet EGP.",
 		Color("fde047")
 	))
 

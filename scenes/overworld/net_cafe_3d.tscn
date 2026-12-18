@@ -1,0 +1,106 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scenes/overworld/net_cafe_3d.gd" id="1_cafe"]
+[ext_resource type="PackedScene" path="res://ui/shared_hud.tscn" id="2_hud"]
+[ext_resource type="PackedScene" path="res://ui/pause_menu.tscn" id="3_pause"]
+[ext_resource type="PackedScene" path="res://ui/cutscene_box.tscn" id="4_cutscene"]
+
+[sub_resource type="Environment" id="Environment_cafe"]
+background_mode = 1
+background_color = Color(0.04, 0.05, 0.09, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.65, 0.78, 0.96, 1)
+ambient_light_energy = 0.24
+tonemap_mode = 2
+tonemap_white = 1.15
+glow_enabled = true
+glow_levels/1 = 0.28
+glow_levels/2 = 0.45
+glow_levels/3 = 0.0
+glow_intensity = 0.55
+glow_strength = 0.80
+glow_bloom = 0.10
+glow_hdr_threshold = 1.30
+fog_enabled = false
+
+[node name="NetCafe3D" type="Node3D"]
+script = ExtResource("1_cafe")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_cafe")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 10, 8)
+light_color = Color(0.78, 0.88, 1.0, 1)
+light_energy = 0.0
+shadow_enabled = false
+
+[node name="PropsRoot" type="Node3D" parent="."]
+
+[node name="OverlayUI" type="CanvasLayer" parent="."]
+layer = 6
+
+[node name="PromptBanner" type="PanelContainer" parent="OverlayUI"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -280.0
+offset_top = -84.0
+offset_right = 280.0
+offset_bottom = -22.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Margin" type="MarginContainer" parent="OverlayUI/PromptBanner"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 10
+
+[node name="PromptLabel" type="Label" parent="OverlayUI/PromptBanner/Margin"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.992157, 0.878431, 0.278431, 1)
+theme_override_font_sizes/font_size = 18
+text = "[E] JACK INTO CAFÉ ARCADE"
+horizontal_alignment = 1
+
+[node name="ControlsHint" type="PanelContainer" parent="OverlayUI"]
+unique_name_in_owner = true
+anchors_preset = 0
+offset_left = 18.0
+offset_top = 64.0
+offset_right = 670.0
+offset_bottom = 98.0
+
+[node name="Margin" type="MarginContainer" parent="OverlayUI/ControlsHint"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 6
+
+[node name="ControlsLabel" type="Label" parent="OverlayUI/ControlsHint/Margin"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "[WASD] Walk Café  |  [RMB/Arrows] Look Around  |  [E] Jack Into CRT / Talk / Exit"
+
+[node name="SharedHUD" parent="." instance=ExtResource("2_hud")]
+unique_name_in_owner = true
+
+[node name="CutsceneLayer" type="CanvasLayer" parent="."]
+layer = 8
+
+[node name="CutsceneBox" parent="CutsceneLayer" instance=ExtResource("4_cutscene")]
+unique_name_in_owner = true
+
+[node name="PauseMenu" parent="." instance=ExtResource("3_pause")]
+unique_name_in_owner = true
+context_help_tab = 1

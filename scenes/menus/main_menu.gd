@@ -53,6 +53,18 @@ func _ready() -> void:
 	sunlit_art.add_child(_sparkles)
 
 	play_button.pressed.connect(_on_play_pressed)
+	if play_button.get_parent() != null:
+		var qs_btn := Button.new()
+		qs_btn.name = "QuickStartButton"
+		qs_btn.text = Loc.bi("SKIP INTRO -> CALL FARAH", "تخطي المقدمة -> كلم فرح")
+		qs_btn.custom_minimum_size = Vector2(0, 32)
+		CyberTheme.style_pill_button(qs_btn, Color("4ade80"), 11)
+		qs_btn.pressed.connect(func() -> void:
+			SfxSynth.play("ui_confirm")
+			SceneRouter.go_to("phone_call")
+		)
+		play_button.get_parent().add_child(qs_btn)
+		play_button.get_parent().move_child(qs_btn, play_button.get_index() + 1)
 	cozy_button.pressed.connect(_on_cozy_pressed)
 	how_to_play_button.pressed.connect(_on_how_to_play_pressed)
 	settings_button.pressed.connect(_on_settings_pressed)
@@ -258,7 +270,7 @@ func set_horror_flash_state(active: bool) -> void:
 
 func _on_play_pressed() -> void:
 	SfxSynth.play("ui_confirm")
-	SceneRouter.go_to("phone_call")
+	SceneRouter.go_to("intro_bento")
 
 
 func _on_cozy_pressed() -> void:

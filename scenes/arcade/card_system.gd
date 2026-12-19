@@ -374,6 +374,9 @@ func compute_build() -> Dictionary:
 	var esp_dmg: float = 1.25 if espresso_on else 1.0
 	if espresso_on:
 		b["move_speed_mult"] = float(b["move_speed_mult"]) * 1.15
+	if gs_e != null and gs_e.has_method("get_drug_cooldown") and float(gs_e.call("get_drug_cooldown", "herbal_smoke")) > 0.0:
+		b["magnet_radius"] = float(b.get("magnet_radius", 80.0)) * 1.45
+		b["crit_chance"] = minf(0.85, float(b.get("crit_chance", 0.05)) + 0.10)
 	b["melee_damage_mult"] = punch_stat_mult * (1.0 + card_melee_add) * rate_overflow_mult * esp_dmg
 	b["firearm_damage_mult"] = (gun_stat_mult * (1.0 + card_gun_add) + float(overflow_stacks) * 0.12) * rate_overflow_mult
 	b["pending_heal"] = heal_total

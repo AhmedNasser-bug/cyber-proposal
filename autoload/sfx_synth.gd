@@ -15,8 +15,9 @@ const OGG_MAP: Dictionary[String, String] = {
 	"slot_warn": "res://assets/audio/sfx/ui/error_004.ogg",
 	"orb_pickup": "res://assets/audio/sfx/ui/select_002.ogg",
 	"shoot": "res://assets/audio/sfx/scifi/laserSmall_001.ogg",
-	"melee_swing": "res://assets/audio/sfx/scifi/laserRetro_002.ogg",
-	"melee_hit": "res://assets/audio/sfx/scifi/impactMetal_001.ogg",
+	"melee_hit": "res://assets/audio/sfx/impact/impactPunch_medium_000.ogg",
+	"melee_hit_heavy": "res://assets/audio/sfx/impact/impactPunch_heavy_000.ogg",
+	"melee_thud": "res://assets/audio/sfx/impact/impactSoft_heavy_000.ogg",
 	"throwable": "res://assets/audio/sfx/scifi/thrusterFire_000.ogg",
 	"explosion": "res://assets/audio/sfx/scifi/explosionCrunch_001.ogg",
 	"tower_break": "res://assets/audio/sfx/impact/impactGlass_heavy_001.ogg",
@@ -51,6 +52,8 @@ const UI_CUES: Array[String] = [
 ]
 
 var _streams: Dictionary[String, AudioStream] = {}
+var _variant_pools: Dictionary[String, Array] = {}
+var _last_variant_idx: Dictionary[String, int] = {}
 var _pool: Array[AudioStreamPlayer] = []
 var _pool_cursor: int = 0
 var _pulse_player: AudioStreamPlayer = null
@@ -59,7 +62,7 @@ var _pulse_mode: String = "off"
 var muted: bool = false
 var _last_cue_msec: Dictionary = {}
 var _last_voice_msec: int = 0
-const THROTTLED_CUES: Array[String] = ["melee_hit", "shoot", "orb_pickup", "chain_boom", "explosion", "ui_click"]
+const THROTTLED_CUES: Array[String] = ["melee_swing", "melee_hit", "melee_hit_heavy", "melee_thud", "shoot", "orb_pickup", "chain_boom", "explosion", "ui_click"]
 const VOICE_CUE_MAP: Array[String] = [
 	"voice_youssef",
 	"voice_farah",
@@ -203,7 +206,8 @@ func _play_now(sfx_name: String, pitch_scale: float, volume_db: float) -> void:
 		return
 	if THROTTLED_CUES.has(sfx_name):
 		var now_ms: int = Time.get_ticks_msec()
-		if now_ms - int(_last_cue_msec.get(sfx_name, 0)) < 40:
+		var min_gap: int = 62 if (sfx_name == "melee_hit" or sfx_name == "melee_hit_heavy") else (55 if sfx_name == "melee_swing" else 40)
+		if now_ms - int(_last_cue_msec.get(sfx_name, 0)) < min_gap:
 			return
 		_last_cue_msec[sfx_name] = now_ms
 	var category_vol: float = 1.0
@@ -214,10 +218,24 @@ func _play_now(sfx_name: String, pitch_scale: float, volume_db: float) -> void:
 		category_vol = float(sm.get("ui_volume")) if UI_CUES.has(sfx_name) else float(sm.get("sfx_volume"))
 	if category_vol <= 0.001:
 		return
+	var chosen_stream: AudioStream = _streams[sfx_name]
+	var chosen_pitch: float = pitch_scale
+	if _variant_pools.has(sfx_name):
+		var pool_arr: Array = _variant_pools[sfx_name]
+		if pool_arr.size() > 1:
+			var prev_idx: int = int(_last_variant_idx.get(sfx_name, -1))
+			var pick_idx: int = randi() % pool_arr.size()
+			if pick_idx == prev_idx:
+				pick_idx = (pick_idx + 1 + randi() % (pool_arr.size() - 1)) % pool_arr.size()
+			_last_variant_idx[sfx_name] = pick_idx
+			chosen_stream = pool_arr[pick_idx] as AudioStream
+		chosen_pitch *= randf_range(0.93, 1.07)
+	elif sfx_name == "melee_swing":
+		chosen_pitch *= randf_range(0.92, 1.09)
 	var player: AudioStreamPlayer = _pool[_pool_cursor]
 	_pool_cursor = (_pool_cursor + 1) % _pool.size()
-	player.stream = _streams[sfx_name]
-	player.pitch_scale = pitch_scale
+	player.stream = chosen_stream
+	player.pitch_scale = clampf(chosen_pitch, 0.55, 1.65)
 	player.volume_db = volume_db + linear_to_db(category_vol)
 	player.play()
 
@@ -230,7 +248,13 @@ func _build_all_streams() -> void:
 			if loaded is AudioStream:
 				_streams[key] = loaded as AudioStream
 
+	# Multi-variant real Kenney punch & soft thud pools so combos never sound repetitive or metallic
+	_load_variant_pool("melee_hit", "res://assets/audio/sfx/impact/impactPunch_medium_%03d.ogg", 5)
+	_load_variant_pool("melee_hit_heavy", "res://assets/audio/sfx/impact/impactPunch_heavy_%03d.ogg", 5)
+	_load_variant_pool("melee_thud", "res://assets/audio/sfx/impact/impactSoft_heavy_%03d.ogg", 5)
+
 	# Lightweight synthesized cues & fallbacks for every semantic alias
+	_streams["melee_swing"] = _make_whoosh(0.11, 0.25)
 	_streams["coin_pickup"] = _make_arpeggio([880.0, 1174.66, 1567.98], 0.048, "sine", 0.34)
 	_streams["jump"] = _make_sweep(260.0, 580.0, 0.075, "square", 0.25)
 	_streams["wall_jump"] = _make_sweep(340.0, 760.0, 0.085, "triangle", 0.30)
@@ -301,6 +325,43 @@ func _make_sweep(f_start: float, f_end: float, duration: float, wave_type: Strin
 		phase += TAU * freq / float(SAMPLE_RATE)
 		var env: float = (1.0 - t) * minf(1.0, t * 18.0)
 		samples[i] = _osc_sample(wave_type, phase) * env * gain
+	return _pack_wav(samples)
+
+
+func _load_variant_pool(cue_name: String, fmt_path: String, count: int) -> void:
+	var arr: Array = []
+	for i: int in range(count):
+		var p: String = fmt_path % i
+		if ResourceLoader.exists(p):
+			var r: Resource = ResourceLoader.load(p)
+			if r is AudioStream:
+				arr.append(r)
+	if not arr.is_empty():
+		_variant_pools[cue_name] = arr
+		_streams[cue_name] = arr[0] as AudioStream
+
+
+## Soft filtered air-whoosh for melee swings (replaces harsh retro laser zap).
+func _make_whoosh(duration: float, gain: float) -> AudioStreamWAV:
+	var count: int = maxi(1, int(duration * SAMPLE_RATE))
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1337
+	var lp: float = 0.0
+	var hp_prev: float = 0.0
+	for i: int in range(count):
+		var t: float = float(i) / float(count)
+		# Smooth breathy bell envelope: fast rise, silky tail
+		var env: float = sin(t * PI) * pow(1.0 - t, 0.65)
+		var raw: float = rng.randf_range(-1.0, 1.0)
+		# Sweeping low-pass cutoff (bright mid-whoosh -> warm low air tail)
+		var cutoff: float = lerpf(0.32, 0.08, pow(t, 0.7))
+		lp = lp + cutoff * (raw - lp)
+		# Subtle high-pass to remove muddy DC rumble
+		var hp: float = lp - hp_prev
+		hp_prev = hp_prev * 0.96 + lp * 0.04
+		samples[i] = clampf(hp * 1.4, -1.0, 1.0) * env * gain
 	return _pack_wav(samples)
 
 

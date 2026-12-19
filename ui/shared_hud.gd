@@ -11,10 +11,16 @@ var _chat_badge: Label = null
 var _chat_label: Label = null
 var _chat_timer: float = 0.0
 var _task_panel: PanelContainer = null
+var _task_toggle_btn: Button = null
 var _task_title: Label = null
+var _task_next_lbl: Label = null
 var _task_body: Label = null
+var _task_steps_box: VBoxContainer = null
+var _task_segs: Array[ColorRect] = []
+var _drug_badge_panel: PanelContainer = null
+var _drug_badge_lbl: Label = null
 var _task_list_enabled: bool = false
-var _task_collapsed: bool = false
+var _task_collapsed: bool = true
 var _task_refresh_accum: float = 0.0
 
 @onready var bar_panel: PanelContainer = %BarPanel
@@ -129,6 +135,9 @@ func _process(delta: float) -> void:
 			if _chat_timer <= 0.0:
 				_chat_panel.visible = false
 	if _task_list_enabled and _task_panel != null and _task_panel.visible:
+		var chat_vis: bool = _chat_panel != null and _chat_panel.visible
+		var target_top: float = (_chat_panel.offset_top + maxf(_chat_panel.size.y, 48.0) + 10.0) if chat_vis else 66.0
+		_task_panel.offset_top = lerpf(_task_panel.offset_top, target_top, minf(1.0, delta * 12.0))
 		_task_refresh_accum += delta
 		if _task_refresh_accum >= 0.4:
 			_task_refresh_accum = 0.0
@@ -139,11 +148,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _task_list_enabled and event is InputEventKey:
 		var ke := event as InputEventKey
 		if ke.pressed and not ke.echo and ke.keycode == KEY_T:
-			_task_collapsed = not _task_collapsed
-			if _task_body != null:
-				_task_body.visible = not _task_collapsed
-			_refresh_task_list()
-			SfxSynth.play("ui_click", 1.1, -10.0)
+			_toggle_task_list()
+
+
+func _toggle_task_list() -> void:
+	_task_collapsed = not _task_collapsed
+	_refresh_task_list()
+	SfxSynth.play("ui_click", 1.1, -10.0)
 
 
 func set_task_list_visible(is_vis: bool) -> void:
@@ -151,6 +162,8 @@ func set_task_list_visible(is_vis: bool) -> void:
 	if _task_panel != null:
 		_task_panel.visible = is_vis
 		if is_vis:
+			var chat_vis: bool = _chat_panel != null and _chat_panel.visible
+			_task_panel.offset_top = (_chat_panel.offset_top + maxf(_chat_panel.size.y, 48.0) + 10.0) if chat_vis else 66.0
 			_refresh_task_list()
 
 
@@ -165,51 +178,195 @@ func _build_task_list_card() -> void:
 	_task_panel = PanelContainer.new()
 	_task_panel.name = "OverworldTaskList"
 	_task_panel.visible = false
-	_task_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_task_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_task_panel.offset_left = 14.0
-	_task_panel.offset_top = 108.0
-	_task_panel.offset_right = 310.0
-	var sb: StyleBoxFlat = CyberTheme.create_racing_panel_style(Color("22d3ee"), 0.88, 0.0)
+	_task_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	# Anchor TOP-RIGHT (zero overlap with left ControlsHint & WayfinderBanner!)
+	_task_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_task_panel.offset_right = -18.0
+	_task_panel.offset_left = -316.0
+	_task_panel.offset_top = 66.0
+	_task_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.035, 0.055, 0.095, 0.95)
+	sb.border_color = Color("22d3ee")
 	sb.border_width_left = 4
-	sb.set_content_margin_all(8)
+	sb.border_width_top = 1
+	sb.border_width_right = 1
+	sb.border_width_bottom = 1
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 9
 	_task_panel.add_theme_stylebox_override("panel", sb)
 
 	var vbox := VBoxContainer.new()
-	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_theme_constant_override("separation", 3)
+	vbox.add_theme_constant_override("separation", 6)
 	_task_panel.add_child(vbox)
 
-	_task_title = Label.new()
-	_task_title.text = Loc.t("tasks_title")
-	_task_title.add_theme_color_override("font_color", Color("22d3ee"))
-	_task_title.add_theme_font_size_override("font_size", 11)
-	vbox.add_child(_task_title)
+	# Clickable header row (mouse-accessible + [T] key shortcut!)
+	var hdr_row := HBoxContainer.new()
+	hdr_row.add_theme_constant_override("separation", 8)
+	vbox.add_child(hdr_row)
 
+	_task_title = Label.new()
+	_task_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_task_title.add_theme_color_override("font_color", Color("38bdf8"))
+	_task_title.add_theme_font_size_override("font_size", 11)
+	hdr_row.add_child(_task_title)
+
+	_task_toggle_btn = Button.new()
+	_task_toggle_btn.flat = true
+	_task_toggle_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_task_toggle_btn.focus_mode = Control.FOCUS_NONE
+	_task_toggle_btn.add_theme_font_size_override("font_size", 11)
+	_task_toggle_btn.add_theme_color_override("font_color", Color("94a3b8"))
+	_task_toggle_btn.add_theme_color_override("font_hover_color", Color("f8fafc"))
+	_task_toggle_btn.pressed.connect(_toggle_task_list)
+	hdr_row.add_child(_task_toggle_btn)
+
+	# Simple 4-segment visual progress bar
+	var seg_row := HBoxContainer.new()
+	seg_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	seg_row.add_theme_constant_override("separation", 4)
+	vbox.add_child(seg_row)
+	_task_segs.clear()
+	for _i: int in range(4):
+		var seg := ColorRect.new()
+		seg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		seg.custom_minimum_size = Vector2(0, 4)
+		seg.color = Color("1e293b")
+		seg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		seg_row.add_child(seg)
+		_task_segs.append(seg)
+
+	# Primary readable single active objective (always visible!)
+	_task_next_lbl = Label.new()
+	_task_next_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_task_next_lbl.add_theme_color_override("font_color", Color("f8fafc"))
+	_task_next_lbl.add_theme_font_size_override("font_size", 13)
+	_task_next_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(_task_next_lbl)
+
+	# Expandable clean step list (shown when toggled open via click or [T])
+	_task_steps_box = VBoxContainer.new()
+	_task_steps_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_task_steps_box.add_theme_constant_override("separation", 4)
+	vbox.add_child(_task_steps_box)
+
+	# Live neon cooldown pill right inside the Task Card whenever Back-Alley effects are still ticking!
+	_drug_badge_panel = PanelContainer.new()
+	_drug_badge_panel.name = "DrugCooldownBadge"
+	_drug_badge_panel.visible = false
+	_drug_badge_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var dsb := StyleBoxFlat.new()
+	dsb.bg_color = Color(0.18, 0.04, 0.24, 0.94)
+	dsb.border_color = Color("d946ef")
+	dsb.set_border_width_all(1)
+	dsb.set_corner_radius_all(3)
+	dsb.content_margin_left = 7
+	dsb.content_margin_right = 7
+	dsb.content_margin_top = 3
+	dsb.content_margin_bottom = 3
+	_drug_badge_panel.add_theme_stylebox_override("panel", dsb)
+	_drug_badge_lbl = Label.new()
+	_drug_badge_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_drug_badge_lbl.add_theme_font_size_override("font_size", 11)
+	_drug_badge_lbl.add_theme_color_override("font_color", Color("f0abfc"))
+	_drug_badge_panel.add_child(_drug_badge_lbl)
+	vbox.add_child(_drug_badge_panel)
+
+	# Legacy hidden text ref kept empty for compatibility
 	_task_body = Label.new()
-	_task_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_task_body.add_theme_color_override("font_color", Color("e2e8f0"))
-	_task_body.add_theme_font_size_override("font_size", 11)
+	_task_body.visible = false
 	vbox.add_child(_task_body)
+
 	add_child(_task_panel)
 
 
 func _refresh_task_list() -> void:
-	if _task_title == null or _task_body == null:
+	if _task_title == null or _task_next_lbl == null or _task_steps_box == null:
 		return
-	_task_title.text = Loc.t("tasks_title")
+	var text_scale: float = 1.0
+	var sm: Node = _settings()
+	if sm != null and sm.has_method("get_ui_text_scale"):
+		text_scale = float(sm.call("get_ui_text_scale"))
+	var rtl_dir: int = Control.TEXT_DIRECTION_RTL if Loc.is_ar() else Control.TEXT_DIRECTION_AUTO
+
 	var done_cafe: bool = GameState.arcade_runs_played > 0 or GameState.net_cafe_visited
 	var has_cash: bool = GameState.egp_balance >= 90 or not GameState.owned_outfit_pieces.is_empty()
 	var has_outfit: bool = not GameState.owned_outfit_pieces.is_empty()
-	var lines: Array[String] = [
-		"%s %s" % ["[✓]" if done_cafe else "[▶]", Loc.t("task_cafe")],
-		"%s %s" % ["[✓]" if has_cash else "[·]", Loc.t("task_earn", [GameState.egp_balance, 190])],
-		"%s %s" % ["[✓]" if has_outfit else "[·]", Loc.t("task_boutique")],
-		"%s %s" % ["[▶]" if has_outfit and not GameState.is_cozy_mode() else "[·]", Loc.t("task_propose")],
-		"%s %s" % ["[★]" if GameState.discovered_alley_dealer else "[?]", Loc.t("task_dealer_done" if GameState.discovered_alley_dealer else "task_dealer_hidden")],
+	var steps: Array[Dictionary] = [
+		{"done": done_cafe, "text": Loc.t("task_cafe")},
+		{"done": has_cash, "text": Loc.t("task_earn", [GameState.egp_balance, 190])},
+		{"done": has_outfit, "text": Loc.t("task_boutique")},
+		{"done": false, "text": Loc.t("task_propose")},
 	]
-	_task_body.text = "\n".join(lines)
-	_task_body.text_direction = Control.TEXT_DIRECTION_RTL if Loc.is_ar() else Control.TEXT_DIRECTION_AUTO
+
+	var done_count: int = 0
+	var active_idx: int = -1
+	for i: int in range(steps.size()):
+		if bool(steps[i]["done"]):
+			done_count += 1
+		elif active_idx == -1:
+			active_idx = i
+	if active_idx == -1:
+		active_idx = 3
+
+	for s_i: int in range(mini(steps.size(), _task_segs.size())):
+		if bool(steps[s_i]["done"]):
+			_task_segs[s_i].color = Color("34d399")
+		elif s_i == active_idx:
+			_task_segs[s_i].color = Color("22d3ee")
+		else:
+			_task_segs[s_i].color = Color("1e293b")
+
+	_task_title.text = Loc.bi("NEXT  ·  %d/%d" % [mini(done_count + 1, 4), 4], "التالي  ·  %d/%d" % [mini(done_count + 1, 4), 4])
+	_task_title.text_direction = rtl_dir
+	_task_title.add_theme_font_size_override("font_size", int(round(11.0 * text_scale)))
+	if _task_toggle_btn != null:
+		_task_toggle_btn.text = ("[T] " + (Loc.bi("List", "القائمة") if _task_collapsed else Loc.bi("Hide", "إخفاء")))
+
+	_task_next_lbl.visible = _task_collapsed
+	_task_next_lbl.text = str(steps[active_idx]["text"])
+	_task_next_lbl.text_direction = rtl_dir
+	_task_next_lbl.add_theme_font_size_override("font_size", int(round(13.0 * text_scale)))
+
+	_task_steps_box.visible = not _task_collapsed
+	if not _task_collapsed:
+		for ch: Node in _task_steps_box.get_children():
+			ch.queue_free()
+		for i: int in range(steps.size()):
+			var is_done: bool = bool(steps[i]["done"])
+			var is_cur: bool = (i == active_idx) and not is_done
+			var row_l := Label.new()
+			row_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			row_l.text_direction = rtl_dir
+			var glyph: String = "✓ " if is_done else ("● " if is_cur else "○ ")
+			row_l.text = glyph + str(steps[i]["text"])
+			row_l.add_theme_font_size_override("font_size", int(round(12.5 * text_scale)))
+			row_l.add_theme_color_override("font_color", Color("34d399") if is_done else (Color("f8fafc") if is_cur else Color("64748b")))
+			_task_steps_box.add_child(row_l)
+		var sep := ColorRect.new()
+		sep.custom_minimum_size = Vector2(0, 1)
+		sep.color = Color(0.20, 0.28, 0.40, 0.65)
+		_task_steps_box.add_child(sep)
+		var sec_l := Label.new()
+		sec_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sec_l.text_direction = rtl_dir
+		var found_plug: bool = GameState.discovered_alley_dealer
+		sec_l.text = ("★ " if found_plug else "") + Loc.t("task_dealer_done" if found_plug else "task_dealer_hidden")
+		sec_l.add_theme_font_size_override("font_size", int(round(11.5 * text_scale)))
+		sec_l.add_theme_color_override("font_color", Color("c084fc") if found_plug else Color("94a3b8"))
+		_task_steps_box.add_child(sec_l)
+
+	if _drug_badge_panel != null and _drug_badge_lbl != null:
+		var high_now: bool = GameState.is_on_drugs()
+		_drug_badge_panel.visible = high_now
+		if high_now:
+			var sum_txt: String = GameState.get_active_drug_summary(Loc.is_ar())
+			_drug_badge_lbl.text = Loc.bi("⚠ COOKED IF HOME: %s", "⚠ هتتفضح لو دخلت: %s") % sum_txt
+			_drug_badge_lbl.text_direction = rtl_dir
+			_drug_badge_lbl.add_theme_font_size_override("font_size", int(round(11.0 * text_scale)))
 
 
 func _build_farah_chat_pill() -> void:

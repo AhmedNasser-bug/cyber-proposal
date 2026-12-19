@@ -35,6 +35,7 @@ var _dealer_beacon_pos := Vector3(-7.6, 0.0, -7.8)
 var _dealer_panel: PanelContainer = null
 var _dealer_status_lbl: Label = null
 var _dealer_btn_espresso: Button = null
+var _dealer_btn_shisha: Button = null
 var _dealer_btn_dice: Button = null
 var _dealer_btn_sticker: Button = null
 var _last_wf_accent: Color = Color.TRANSPARENT
@@ -373,10 +374,10 @@ func _build_dealer_shop_ui() -> void:
 	_dealer_panel.visible = false
 	_dealer_panel.theme = CyberTheme.get_theme()
 	_dealer_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_dealer_panel.offset_left = -260.0
-	_dealer_panel.offset_top = -170.0
-	_dealer_panel.offset_right = 260.0
-	_dealer_panel.offset_bottom = 170.0
+	_dealer_panel.offset_left = -280.0
+	_dealer_panel.offset_top = -205.0
+	_dealer_panel.offset_right = 280.0
+	_dealer_panel.offset_bottom = 205.0
 	var sb: StyleBoxFlat = CyberTheme.create_racing_panel_style(Color("a855f7"), 0.96, 0.0)
 	sb.border_width_left = 6
 	sb.set_content_margin_all(18)
@@ -405,6 +406,11 @@ func _build_dealer_shop_ui() -> void:
 	_dealer_btn_espresso.pressed.connect(_buy_dealer_espresso)
 	vbox.add_child(_dealer_btn_espresso)
 
+	_dealer_btn_shisha = Button.new()
+	_dealer_btn_shisha.custom_minimum_size = Vector2(0, 44)
+	_dealer_btn_shisha.pressed.connect(_buy_dealer_shisha)
+	vbox.add_child(_dealer_btn_shisha)
+
 	_dealer_btn_dice = Button.new()
 	_dealer_btn_dice.custom_minimum_size = Vector2(0, 44)
 	_dealer_btn_dice.pressed.connect(_play_dealer_dice)
@@ -430,9 +436,14 @@ func _build_dealer_shop_ui() -> void:
 func _refresh_dealer_shop_ui(note: String = "") -> void:
 	if _dealer_panel == null:
 		return
-	_dealer_status_lbl.text = note if not note.is_empty() else (Loc.bi("Wallet: %d EGP  ·  Strictly confidential.", "المحفظة: %d ج  ·  كله في السر.") % GameState.egp_balance)
-	_dealer_btn_espresso.text = ("%s — %s" % [Loc.t("dealer_espresso"), Loc.t("dealer_espresso_desc")]) if not GameState.dealer_espresso_buff else Loc.bi("Turkish Espresso [ACTIVE!]", "قهوة تركي مشبوهة [شغالة!]")
-	_dealer_btn_espresso.disabled = GameState.dealer_espresso_buff or GameState.egp_balance < 50
+	_dealer_status_lbl.text = note if not note.is_empty() else (Loc.bi("Wallet: %d EGP  ·  Wait out cooldowns before visiting Farah!", "المحفظة: %d ج  ·  استنى المفعول يروح قبل ما تروح لفرح!") % GameState.egp_balance)
+	var esp_cd: float = GameState.get_drug_cooldown("espresso")
+	_dealer_btn_espresso.text = (Loc.bi("Sketchy Espresso (50 EGP) — +25% Brawl, 90s cooldown", "قهوة تركي مشبوهة (50 ج) — +25% خناق، مفعول 90ث")) if esp_cd <= 0.0 else (Loc.bi("Espresso BUZZ [COOLING: %ds]", "القهوة شغالة [باقي: %dث]") % int(ceil(esp_cd)))
+	_dealer_btn_espresso.disabled = esp_cd > 0.0 or GameState.egp_balance < 50
+	if _dealer_btn_shisha != null:
+		var sh_cd: float = GameState.get_drug_cooldown("herbal_smoke")
+		_dealer_btn_shisha.text = (Loc.bi("Mint-Shisha Mix (70 EGP) — +45% Magnet & Crit, 120s cooldown", "خلطة نعناع (70 ج) — +45% مغناطيس وكريت، مفعول 120ث")) if sh_cd <= 0.0 else (Loc.bi("Mint-Shisha HAZE [COOLING: %ds]", "دماغ النعناع شغال [باقي: %dث]") % int(ceil(sh_cd)))
+		_dealer_btn_shisha.disabled = sh_cd > 0.0 or GameState.egp_balance < 70
 	_dealer_btn_dice.text = ("%s — %s" % [Loc.t("dealer_dice"), Loc.t("dealer_dice_desc")]) if not GameState.dealer_dice_played else Loc.bi("Mystery Dice [ROLLED]", "زهر الزقاق [اتلعب]")
 	_dealer_btn_dice.disabled = GameState.dealer_dice_played or GameState.egp_balance < 60
 	_dealer_btn_sticker.text = ("%s — %s" % [Loc.t("dealer_sticker"), Loc.t("dealer_sticker_desc")]) if not GameState.dealer_fake_label_owned else Loc.bi("Fake Brand Sticker [OWNED]", "ستيكر البراند [معاك]")
@@ -449,12 +460,21 @@ func _open_dealer_shop() -> void:
 
 
 func _buy_dealer_espresso() -> void:
-	if GameState.dealer_espresso_buff or GameState.egp_balance < 50:
+	if GameState.get_drug_cooldown("espresso") > 0.0 or GameState.egp_balance < 50:
 		return
 	GameState.spend_egp(50)
-	GameState.dealer_espresso_buff = true
+	GameState.activate_drug_effect("espresso", 90.0)
 	SfxSynth.play("ui_confirm", 1.2, -6.0)
-	_refresh_dealer_shop_ui(Loc.bi("BOOST ARMED! +25% Brawl power & +15% speed next run.", "تمام! +25% قوة خناق و+15% سرعة في الجولة الجاية."))
+	_refresh_dealer_shop_ui(Loc.bi("BUZZED (90s)! Don't walk into Farah's home until it fades... unless?", "شغال 90ث! اوعى تدخل بيت فرح والمفعول لسه شغال... ولا تدخل؟"))
+
+
+func _buy_dealer_shisha() -> void:
+	if GameState.get_drug_cooldown("herbal_smoke") > 0.0 or GameState.egp_balance < 70:
+		return
+	GameState.spend_egp(70)
+	GameState.activate_drug_effect("herbal_smoke", 120.0)
+	SfxSynth.play("ui_confirm", 0.9, -6.0)
+	_refresh_dealer_shop_ui(Loc.bi("FLOATING (120s)! +45% Magnet & +10% Crit. Wait it out or get COOKED!", "طاير 120ث! +45% مغناطيس وكريت. استنى يروح وإلا هتتفضح!"))
 
 
 func _play_dealer_dice() -> void:
@@ -494,6 +514,14 @@ func _process(delta: float) -> void:
 				wayfinder_banner.offset_bottom = 98.0
 	else:
 		_clock_grace = maxf(0.0, _clock_grace - delta)
+
+	if _dealer_panel != null and _dealer_panel.visible:
+		var esp_cd_live: float = GameState.get_drug_cooldown("espresso")
+		var sh_cd_live: float = GameState.get_drug_cooldown("herbal_smoke")
+		if _dealer_btn_espresso != null and esp_cd_live > 0.0:
+			_dealer_btn_espresso.text = Loc.bi("Espresso BUZZ [COOLING: %ds]", "القهوة شغالة [باقي: %dث]") % int(ceil(esp_cd_live))
+		if _dealer_btn_shisha != null and sh_cd_live > 0.0:
+			_dealer_btn_shisha.text = Loc.bi("Mint-Shisha HAZE [COOLING: %ds]", "دماغ النعناع شغال [باقي: %dث]") % int(ceil(sh_cd_live))
 
 	if _clock_grace <= 0.0 and not cutscene_box.visible and not confirm_dialog.visible and not GameState.is_cozy_mode():
 		GameState.tick_global_clock(delta)
@@ -538,6 +566,8 @@ func _process(delta: float) -> void:
 		var pid: String = str(_active_zone.get("id", ""))
 		if pid == "enter_boutique":
 			prompt_label.text = "[E] Enter El-Anaqa Boutique (%d EGP in Clothes Wallet)" % GameState.egp_balance
+		elif pid == "enter_villa" and GameState.is_on_drugs():
+			prompt_label.text = Loc.bi("[E] Farah's Building  ⚠ STILL BUZZED (%ds — ENTER = COOKED!)", "[E] بيت فرح  ⚠ لسه شغال (%dث — هتتفضح!)") % int(ceil(GameState.get_max_drug_cooldown()))
 		else:
 			prompt_label.text = str(_active_zone.get("prompt", "[E] Interact"))
 

@@ -86,6 +86,15 @@ const ENDINGS: Dictionary[String, Dictionary] = {
 		"mama": "Youssef!! Not even a miracle lint roller could save tonight — head back to the café and try again tomorrow!",
 		"farah": "(Hands him his coffee cup and whispers) I put three spoons of salt in that ahwa. Run!!",
 	},
+	"secret_high": {
+		"title": "COOKED IN THE SALON (Secret Ending)",
+		"baba_emo": PortraitRig.Emotion.PANICKED,
+		"mama_emo": PortraitRig.Emotion.SHOCKED,
+		"farah_emo": PortraitRig.Emotion.PANICKED,
+		"baba": "OBJECTION!! Why are your pupils spinning like ceiling fans, son?! Did you visit the purple alley before knocking on my door?!",
+		"mama": "Ya sater!! He just offered an empty glass to the chandelier and told it 'mabrouk'! Get the cold water, Farah!",
+		"farah": "(Buries face in both hands) Youssef!! I told you to WAIT for the buzz cooldown to expire before coming upstairs!!",
+	},
 }
 
 const ALIGNMENT_LABELS: Array[Dictionary] = [
@@ -116,6 +125,20 @@ const ALIGNMENT_LABELS: Array[Dictionary] = [
 @onready var endings_gallery: EndingsGallery = %EndingsGallery
 @onready var confirm_dialog: ConfirmDialog = %ConfirmDialog
 
+var _was_new_unlock: bool = false
+var _current_ending_key: String = "neutral_neutral"
+var _ending_ui_layer: CanvasLayer = null
+var _bento_root: Control = null
+var _bento_stage: Control = null
+var _bento_cards: Array[Control] = []
+var _insert_overlay: EndingInsertOverlay = null
+var _bento_continue_btn: Button = null
+var _bento_play_again_btn: Button = null
+var _bento_album_btn: Button = null
+var _bento_quit_btn: Button = null
+var _bento_lang_btn: Button = null
+var _bento_pkg: Dictionary = {}
+
 
 func _ready() -> void:
 	theme = CyberTheme.get_theme()
@@ -140,22 +163,54 @@ func _ready() -> void:
 		SfxSynth.play("ui_confirm")
 		SceneRouter.go_to("phone_call")
 	)
-	main_menu_button.pressed.connect(func() -> void:
-		SfxSynth.play("ui_click")
-		SceneRouter.go_to("main_menu")
-	)
+	main_menu_button.pressed.connect(_trigger_insert_and_menu)
 	album_button.pressed.connect(func() -> void: endings_gallery.open())
 	quit_button.pressed.connect(func() -> void:
 		confirm_dialog.open("Exit Game?", "Are you sure you want to close Cyber Proposal?", "Exit")
 	)
-	endings_gallery.closed.connect(func() -> void: album_button.grab_focus())
+	endings_gallery.closed.connect(func() -> void:
+		if _bento_album_btn != null and _bento_root != null and _bento_root.visible:
+			_bento_album_btn.grab_focus()
+		else:
+			album_button.grab_focus()
+	)
 	endings_gallery.album_reset.connect(_refresh_album_label)
 	confirm_dialog.confirmed.connect(func() -> void: get_tree().quit())
-	confirm_dialog.cancelled.connect(func() -> void: quit_button.grab_focus())
+	confirm_dialog.cancelled.connect(func() -> void:
+		if _bento_quit_btn != null and _bento_root != null and _bento_root.visible:
+			_bento_quit_btn.grab_focus()
+		else:
+			quit_button.grab_focus()
+	)
 	cutscene_box.cutscene_finished.connect(_on_ending_cutscene_finished)
 	cutscene_box.beat_shown.connect(_on_beat_shown)
 
+	var loc_n: Node = get_tree().root.get_node_or_null("Loc")
+	if loc_n != null and loc_n.has_signal("language_changed"):
+		loc_n.connect("language_changed", Callable(self, "_on_lang_changed"))
+
+	_ending_ui_layer = CanvasLayer.new()
+	_ending_ui_layer.name = "EndingUILayer"
+	_ending_ui_layer.layer = 8 # Above CutsceneBox (0) & Vignette (6), below PauseMenu (10) & Gallery (12)
+	add_child(_ending_ui_layer)
+
+	_insert_overlay = EndingInsertOverlay.new()
+	_insert_overlay.name = "EndingInsertOverlay"
+	_insert_overlay.visible = false
+	_ending_ui_layer.add_child(_insert_overlay)
+
 	_play_ending_sequence()
+
+
+func _exit_tree() -> void:
+	var loc_n: Node = get_tree().root.get_node_or_null("Loc") if get_tree() != null else null
+	if loc_n != null and loc_n.has_signal("language_changed") and loc_n.is_connected("language_changed", Callable(self, "_on_lang_changed")):
+		loc_n.disconnect("language_changed", Callable(self, "_on_lang_changed"))
+
+
+func _on_lang_changed(_lang: String) -> void:
+	if _bento_root != null and _bento_root.visible and not _bento_pkg.is_empty():
+		_show_bento_verdict(_bento_pkg, false)
 
 
 static func build_ending_package(record_unlock: bool = true) -> Dictionary:
@@ -171,7 +226,12 @@ static func build_ending_package(record_unlock: bool = true) -> Dictionary:
 		"Assalamu alaikum, ya 'ammi! Straight from Cyber El-Sa3ada — I'm here to ask for Farah's hand!",
 		"السلام عليكم يا عمي! جاي لك طوالي من سايبر السعادة عشان أطلب إيد فرح!"
 	)
-	if GameState.late_tier == GameState.LateTier.STOOD_UP:
+	if key == GameState.SECRET_ENDING_KEY:
+		opening_line = Loc.bi(
+			"Assalamu... whoaaa, ya 'ammi! Your living room chandelier is rendering at 144 FPS!!",
+			"السلام... وااااو يا عمي! النجفة بتاعتكم شغالة 144 فريم في الثانية!!"
+		)
+	elif GameState.late_tier == GameState.LateTier.STOOD_UP:
 		opening_line = Loc.bi(
 			"Assalamu alaikum?! Please tell me there's still a spark left in the oven — the Math-Art Boss kept spawning!",
 			"السلام عليكم؟! قولوا لي إن البسبوسة لسه دافية — البوس بتاع الماث أرت مش عايز يموت!"
@@ -219,7 +279,17 @@ static func build_ending_package(record_unlock: bool = true) -> Dictionary:
 		},
 	]
 
-	if GameState.late_tier == GameState.LateTier.STOOD_UP:
+	if key == GameState.SECRET_ENDING_KEY:
+		beats.insert(1, {
+			"speaker": Loc.bi("Baba (Slamming the Table)", "بابا (بيخبط على الترابيزة)"),
+			"side": "right",
+			"char": PortraitRig.Character.BABA,
+			"emotion": PortraitRig.Emotion.PANICKED,
+			"drama": "objection",
+			"callout": Loc.t("callout_objection"),
+			"text": Loc.bi("HOLD EVERYTHING!! He didn't even wait for the Back-Alley Plug's cooldown to expire before proposing (%s)!", "استنى عندك!! ده داخل يتقدم ومفعول الزقاق لسه شغال في دمه (%s)!") % GameState.get_active_drug_summary(Loc.is_ar()),
+		})
+	elif GameState.late_tier == GameState.LateTier.STOOD_UP:
 		beats.insert(2, {
 			"speaker": Loc.bi("Baba (Standing by the Locked Gate)", "بابا (واقف عند الباب)"),
 			"side": "right",
@@ -323,7 +393,9 @@ static func build_ending_package(record_unlock: bool = true) -> Dictionary:
 
 
 func _play_ending_sequence() -> void:
-	var pkg: Dictionary = build_ending_package()
+	_current_ending_key = GameState.get_ending_key()
+	_was_new_unlock = (not GameState.secret_high_unlocked) if _current_ending_key == GameState.SECRET_ENDING_KEY else (not GameState.unlocked_endings.has(_current_ending_key))
+	var pkg: Dictionary = build_ending_package(true)
 	var data: Dictionary = pkg["data"] as Dictionary
 
 	baba_rig.emotion = data["baba_emo"]
@@ -373,19 +445,530 @@ func _on_ending_cutscene_finished() -> void:
 		card.scale = Vector2.ONE
 		card.modulate = Color.WHITE
 	var pkg: Dictionary = build_ending_package(false)
+	_current_ending_key = str(pkg.get("key", GameState.get_ending_key()))
+	_bento_pkg = pkg
 	ending_label.text = str(pkg["title"])
 	stats_label.text = str(pkg["stats"])
 	if album_grid_label != null:
 		album_grid_label.text = str(pkg["album"])
-	_inject_ending_cg_in_card(summary_card, str(pkg.get("art_path", "")))
-	summary_card.visible = true
-	play_again_button.grab_focus()
+	# Keep legacy card hidden so the new Bento Verdict owns the stage cleanly (text stays synced for QA).
+	summary_card.visible = false
+	_show_bento_verdict(pkg, true)
 
 
 func _refresh_album_label() -> void:
+	var pkg: Dictionary = build_ending_package(false)
+	_bento_pkg = pkg
 	if album_grid_label != null:
-		var pkg: Dictionary = build_ending_package(false)
 		album_grid_label.text = str(pkg["album"])
+	if _bento_root != null and _bento_root.visible:
+		_show_bento_verdict(pkg, false)
+
+
+func _trigger_insert_and_menu() -> void:
+	if _insert_overlay == null:
+		SceneRouter.go_to("main_menu")
+		return
+	SfxSynth.play("ui_confirm", 1.08, -6.0)
+	if cutscene_box != null:
+		cutscene_box.visible = false
+	if salon_stage != null:
+		salon_stage.visible = false
+	if _bento_root != null:
+		_bento_root.visible = false
+	var unlocked_copy: Array[String] = []
+	for s: String in GameState.unlocked_endings:
+		unlocked_copy.append(s)
+	_insert_overlay.setup(_current_ending_key, unlocked_copy, _was_new_unlock)
+
+
+func _show_bento_verdict(pkg: Dictionary, animate: bool) -> void:
+	if cutscene_box != null:
+		cutscene_box.visible = false
+	if salon_stage != null:
+		salon_stage.visible = false
+	if _bento_root != null:
+		_bento_root.queue_free()
+	_bento_cards.clear()
+
+	var key: String = str(pkg.get("key", "neutral_neutral"))
+	var data: Dictionary = pkg.get("data", {}) as Dictionary
+	var accent: Color = EndingInsertOverlay.ACCENTS.get(key, Color("facc15"))
+	var rtl_dir: int = Control.TEXT_DIRECTION_RTL if Loc.is_ar() else Control.TEXT_DIRECTION_AUTO
+	var disp: Font = CyberTheme.get_display_font()
+	var mono: Font = CyberTheme.get_mono_font()
+
+	_bento_root = Control.new()
+	_bento_root.name = "EndingBentoVerdict"
+	_bento_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_bento_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	_ending_ui_layer.add_child(_bento_root)
+	# Keep insert overlay above BentoVerdict inside layer 8
+	if _insert_overlay != null and _insert_overlay.get_parent() == _ending_ui_layer:
+		_ending_ui_layer.move_child(_insert_overlay, _ending_ui_layer.get_child_count() - 1)
+
+	var bg := ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.03, 0.04, 0.08, 0.94)
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	_bento_root.add_child(bg)
+
+	var top_bar := ColorRect.new()
+	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top_bar.offset_bottom = 4.0
+	top_bar.color = accent
+	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bento_root.add_child(top_bar)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_theme_constant_override("margin_left", 36)
+	margin.add_theme_constant_override("margin_top", 20)
+	margin.add_theme_constant_override("margin_right", 36)
+	margin.add_theme_constant_override("margin_bottom", 20)
+	_bento_root.add_child(margin)
+
+	var main_vbox := VBoxContainer.new()
+	main_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	main_vbox.add_theme_constant_override("separation", 12)
+	margin.add_child(main_vbox)
+
+	# --- HEADER ---
+	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 14)
+	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	main_vbox.add_child(hdr)
+
+	var tbox := VBoxContainer.new()
+	tbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tbox.add_theme_constant_override("separation", 2)
+	hdr.add_child(tbox)
+
+	var meta: Dictionary = _find_ending_meta(key)
+	var short_code: String = str(meta.get("short", "??"))
+	var tag_lbl := Label.new()
+	tag_lbl.text_direction = rtl_dir
+	var new_str: String = Loc.bi("  ·  ★ NEW UNLOCK!", "  ·  ★ نهاية جديدة!") if _was_new_unlock else ""
+	if key == GameState.SECRET_ENDING_KEY:
+		tag_lbl.text = Loc.bi("★ SECRET ENDING // YOU'RE COOKED!%s", "★ نهاية سرية // اتطبخت في الصالون!%s") % new_str
+	else:
+		tag_lbl.text = Loc.bi("FINAL VERDICT // %s%s", "القرار النهائي // %s%s") % [key.replace("_", " ").to_upper(), new_str]
+	tag_lbl.add_theme_font_size_override("font_size", 11)
+	tag_lbl.add_theme_color_override("font_color", accent)
+	if mono != null:
+		tag_lbl.add_theme_font_override("font", mono)
+	tbox.add_child(tag_lbl)
+
+	var title_lbl := Label.new()
+	title_lbl.text_direction = rtl_dir
+	title_lbl.text = str(meta.get("title_ar", pkg["title"])) if Loc.is_ar() else str(pkg["title"])
+	title_lbl.add_theme_font_size_override("font_size", 26)
+	title_lbl.add_theme_color_override("font_color", Color("f8fafc"))
+	title_lbl.clip_text = true
+	if disp != null:
+		title_lbl.add_theme_font_override("font", disp)
+	tbox.add_child(title_lbl)
+
+	var hdr_btns := HBoxContainer.new()
+	hdr_btns.alignment = BoxContainer.ALIGNMENT_END
+	hdr_btns.add_theme_constant_override("separation", 8)
+	hdr.add_child(hdr_btns)
+
+	_bento_lang_btn = Button.new()
+	_bento_lang_btn.text = Loc.bi("عربي", "EN")
+	_bento_lang_btn.custom_minimum_size = Vector2(72, 32)
+	CyberTheme.style_pill_button(_bento_lang_btn, Color("38bdf8"), 11)
+	_bento_lang_btn.pressed.connect(func() -> void:
+		var sm: Node = get_tree().root.get_node_or_null("SettingsManager")
+		if sm != null and sm.has_method("set_language"):
+			sm.call("set_language", "en" if Loc.is_ar() else "ar")
+		else:
+			Loc.toggle_lang()
+		SfxSynth.play("ui_click", 1.12, -8.0)
+	)
+	hdr_btns.add_child(_bento_lang_btn)
+
+	var unlock_pill := PanelContainer.new()
+	var upsb := StyleBoxFlat.new()
+	upsb.bg_color = Color(0.06, 0.09, 0.16, 0.95)
+	upsb.border_color = accent
+	upsb.set_border_width_all(2)
+	upsb.set_corner_radius_all(3)
+	upsb.content_margin_left = 12
+	upsb.content_margin_right = 12
+	upsb.content_margin_top = 4
+	upsb.content_margin_bottom = 4
+	unlock_pill.add_theme_stylebox_override("panel", upsb)
+	var u_lbl := Label.new()
+	u_lbl.text = "%d / 9" % GameState.get_unlocked_ending_count()
+	u_lbl.add_theme_font_size_override("font_size", 14)
+	u_lbl.add_theme_color_override("font_color", accent)
+	if disp != null:
+		u_lbl.add_theme_font_override("font", disp)
+	unlock_pill.add_child(u_lbl)
+	hdr_btns.add_child(unlock_pill)
+
+	# --- BENTO STAGE (locked plain Panels so zero height blowout!) ---
+	_bento_stage = Control.new()
+	_bento_stage.name = "VerdictBentoStage"
+	_bento_stage.clip_contents = true
+	_bento_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_bento_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bento_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bento_stage.resized.connect(_layout_bento_verdict_tiles)
+	main_vbox.add_child(_bento_stage)
+
+	# Tile 1: Left Hero Ending CG (0.58 x 1.0)
+	var hero_card := _make_verdict_panel(accent, 4)
+	_bento_stage.add_child(hero_card)
+	_bento_cards.append(hero_card)
+
+	var hero_vb := VBoxContainer.new()
+	hero_vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hero_vb.offset_left = 4.0
+	hero_vb.offset_top = 2.0
+	hero_vb.offset_right = -2.0
+	hero_vb.offset_bottom = -2.0
+	hero_vb.add_theme_constant_override("separation", 0)
+	hero_card.add_child(hero_vb)
+
+	var art_holder := Control.new()
+	art_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	art_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	art_holder.clip_contents = true
+	hero_vb.add_child(art_holder)
+
+	var art_path: String = str(pkg.get("art_path", ""))
+	if not art_path.is_empty() and ResourceLoader.exists(art_path):
+		var cg_tex := TextureRect.new()
+		cg_tex.set_anchors_preset(Control.PRESET_FULL_RECT)
+		cg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		cg_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		cg_tex.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		cg_tex.texture = ResourceLoader.load(art_path) as Texture2D
+		art_holder.add_child(cg_tex)
+
+	var badge := Label.new()
+	badge.text = (" %s  ·  NEW! " % short_code) if _was_new_unlock else (" %s " % short_code)
+	badge.position = Vector2(12, 10)
+	badge.add_theme_font_size_override("font_size", 11)
+	badge.add_theme_color_override("font_color", Color("090d16"))
+	var bsb := StyleBoxFlat.new()
+	bsb.bg_color = accent
+	bsb.set_corner_radius_all(3)
+	bsb.content_margin_left = 6
+	bsb.content_margin_right = 6
+	bsb.content_margin_top = 2
+	bsb.content_margin_bottom = 2
+	badge.add_theme_stylebox_override("normal", bsb)
+	art_holder.add_child(badge)
+
+	var hero_cap := PanelContainer.new()
+	var hcsb := StyleBoxFlat.new()
+	hcsb.bg_color = Color(0.03, 0.05, 0.09, 0.98)
+	hcsb.border_color = Color(accent.r, accent.g, accent.b, 0.40)
+	hcsb.border_width_top = 1
+	hcsb.content_margin_left = 14
+	hcsb.content_margin_right = 14
+	hcsb.content_margin_top = 8
+	hcsb.content_margin_bottom = 9
+	hero_cap.add_theme_stylebox_override("panel", hcsb)
+	hero_vb.add_child(hero_cap)
+
+	var farah_vb := VBoxContainer.new()
+	farah_vb.add_theme_constant_override("separation", 2)
+	hero_cap.add_child(farah_vb)
+	var f_who := Label.new()
+	f_who.text_direction = rtl_dir
+	f_who.text = Loc.bi("FARAH'S REACTION", "رد فعل فرح")
+	f_who.add_theme_font_size_override("font_size", 10)
+	f_who.add_theme_color_override("font_color", Color("f472b6"))
+	if mono != null:
+		f_who.add_theme_font_override("font", mono)
+	farah_vb.add_child(f_who)
+	var f_line := Label.new()
+	f_line.text_direction = Control.TEXT_DIRECTION_LTR
+	f_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	f_line.text = str(data.get("farah", ""))
+	f_line.add_theme_font_size_override("font_size", 12)
+	f_line.add_theme_color_override("font_color", Color("f1f5f9"))
+	farah_vb.add_child(f_line)
+
+	# Tile 2: Top-Right — Baba & Mama Verdict Summary (0.40 x 0.36)
+	var verdict_card := _make_verdict_panel(Color("fb7185"), 3)
+	_bento_stage.add_child(verdict_card)
+	_bento_cards.append(verdict_card)
+	var v_vb := _make_card_vbox(verdict_card, 14, 10)
+	_add_kicker(v_vb, Loc.bi("FAMILY VERDICT", "رأي الأهل"), Color("fb7185"), mono, rtl_dir)
+	var baba_q := Label.new()
+	baba_q.text_direction = Control.TEXT_DIRECTION_LTR
+	baba_q.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	baba_q.text = "BABA: %s" % str(data.get("baba", ""))
+	baba_q.add_theme_font_size_override("font_size", 11)
+	baba_q.add_theme_color_override("font_color", Color("fde68a"))
+	v_vb.add_child(baba_q)
+	var mama_q := Label.new()
+	mama_q.text_direction = Control.TEXT_DIRECTION_LTR
+	mama_q.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mama_q.text = "MAMA: %s" % str(data.get("mama", ""))
+	mama_q.add_theme_font_size_override("font_size", 11)
+	mama_q.add_theme_color_override("font_color", Color("e2e8f0"))
+	v_vb.add_child(mama_q)
+
+	var chip_row := HFlowContainer.new()
+	chip_row.add_theme_constant_override("h_separation", 6)
+	chip_row.add_theme_constant_override("v_separation", 4)
+	v_vb.add_child(chip_row)
+	if GameState.has_sweets_box:
+		_add_chip(chip_row, Loc.bi("EL-ABD SWEETS +10", "حلويات العبد +10"), Color("34d399"))
+	if key == GameState.SECRET_ENDING_KEY:
+		_add_chip(chip_row, Loc.bi("COOKED / STILL HIGH!", "مطبوخ / لسه شارب!"), Color("d946ef"))
+	if GameState.arrived_late:
+		_add_chip(chip_row, GameState.get_late_tier_label(), Color("ef4444"))
+	else:
+		_add_chip(chip_row, Loc.bi("ON TIME", "في الميعاد"), Color("38bdf8"))
+	if GameState.dealer_fake_label_owned:
+		_add_chip(chip_row, Loc.bi("ALLEY TAG", "تيكيت الزقاق"), Color("c084fc"))
+
+	# Tile 3: Mid-Right — Run Ledger (0.40 x 0.35)
+	var ledger_card := _make_verdict_panel(Color("f59e0b"), 3)
+	_bento_stage.add_child(ledger_card)
+	_bento_cards.append(ledger_card)
+	var l_vb := _make_card_vbox(ledger_card, 14, 10)
+	_add_kicker(l_vb, Loc.bi("RUN LEDGER // EGP & COMBAT", "حساب الجولة // الجنيه والقتال"), Color("f59e0b"), mono, rtl_dir)
+
+	var egp_big := Label.new()
+	egp_big.text = "%d EGP  (%.0f%%)" % [GameState.total_egp_earned, GameState.get_egp_percentage()]
+	egp_big.add_theme_font_size_override("font_size", 24)
+	egp_big.add_theme_color_override("font_color", Color("fde047"))
+	if disp != null:
+		egp_big.add_theme_font_override("font", disp)
+	l_vb.add_child(egp_big)
+
+	var stat_grid := GridContainer.new()
+	stat_grid.columns = 2
+	stat_grid.add_theme_constant_override("h_separation", 18)
+	stat_grid.add_theme_constant_override("v_separation", 4)
+	l_vb.add_child(stat_grid)
+	var stats_pairs: Array[Array] = [
+		[Loc.bi("BEST WAVE", "أعلى موجة"), str(GameState.best_wave_reached)],
+		[Loc.bi("BOSSES SLAIN", "البوسات"), str(GameState.bosses_defeated)],
+		[Loc.bi("MERGE BURN", "فلوس الدمج"), "%d EGP" % GameState.egp_burned_on_merges],
+		[Loc.bi("STYLE AXIS", "أسلوب اللبس"), str(meta.get("order_label", ""))],
+	]
+	for sp: Array in stats_pairs:
+		var sl := Label.new()
+		sl.text = "%s: %s" % [str(sp[0]), str(sp[1])]
+		sl.add_theme_font_size_override("font_size", 11)
+		sl.add_theme_color_override("font_color", Color("cbd5e1"))
+		if mono != null:
+			sl.add_theme_font_override("font", mono)
+		stat_grid.add_child(sl)
+
+	# Tile 4: Bottom-Right — Mini 3x3 Matrix Preview (0.40 x 0.25)
+	var map_card := _make_verdict_panel(Color("22d3ee"), 3)
+	_bento_stage.add_child(map_card)
+	_bento_cards.append(map_card)
+	var m_row := HBoxContainer.new()
+	m_row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	m_row.offset_left = 14.0
+	m_row.offset_top = 8.0
+	m_row.offset_right = -14.0
+	m_row.offset_bottom = -8.0
+	m_row.add_theme_constant_override("separation", 14)
+	map_card.add_child(m_row)
+
+	var mini_grid := GridContainer.new()
+	mini_grid.columns = 3
+	mini_grid.add_theme_constant_override("h_separation", 4)
+	mini_grid.add_theme_constant_override("v_separation", 4)
+	mini_grid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	m_row.add_child(mini_grid)
+	for entry_v: Variant in GameState.ENDING_ALBUM_META:
+		var em := entry_v as Dictionary
+		var ek: String = str(em.get("key", ""))
+		var found: bool = GameState.unlocked_endings.has(ek)
+		var is_cur: bool = ek == key
+		var cell_c := ColorRect.new()
+		cell_c.custom_minimum_size = Vector2(36, 22)
+		var col_e: Color = EndingInsertOverlay.ACCENTS.get(ek, Color("facc15"))
+		cell_c.color = col_e if is_cur else (Color(col_e.r, col_e.g, col_e.b, 0.55) if found else Color("111827"))
+		var cl := Label.new()
+		cl.set_anchors_preset(Control.PRESET_FULL_RECT)
+		cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		cl.text = str(em.get("short", "?")) if found else "?"
+		cl.add_theme_font_size_override("font_size", 9)
+		cl.add_theme_color_override("font_color", Color("090d16") if found else Color("475569"))
+		cell_c.add_child(cl)
+		mini_grid.add_child(cell_c)
+
+	var m_txt_vb := VBoxContainer.new()
+	m_txt_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	m_txt_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	m_txt_vb.add_theme_constant_override("separation", 2)
+	m_row.add_child(m_txt_vb)
+	_add_kicker(m_txt_vb, Loc.bi("3x3 SALON ARCHIVE", "أرشيف 3×3"), Color("22d3ee"), mono, rtl_dir)
+	var m_desc := Label.new()
+	m_desc.text_direction = rtl_dir
+	m_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	m_desc.text = Loc.bi("Click Continue to slot this ending into your 3x3 collection!", "اضغط متابعة عشان تحط النهاية دي في شبكة الـ3×3!")
+	m_desc.add_theme_font_size_override("font_size", 11)
+	m_desc.add_theme_color_override("font_color", Color("cbd5e1"))
+	m_txt_vb.add_child(m_desc)
+
+	# --- FOOTER ---
+	var ftr := HBoxContainer.new()
+	ftr.add_theme_constant_override("separation", 10)
+	main_vbox.add_child(ftr)
+
+	_bento_quit_btn = Button.new()
+	_bento_quit_btn.text = Loc.bi("Quit", "خروج")
+	_bento_quit_btn.custom_minimum_size = Vector2(96, 42)
+	CyberTheme.style_racing_button(_bento_quit_btn, Color("fb7185"), false, 14)
+	_bento_quit_btn.pressed.connect(func() -> void:
+		confirm_dialog.open(Loc.bi("Exit Game?", "تخرج من اللعبة؟"), Loc.bi("Close Cyber Proposal?", "تقفل Cyber Proposal؟"), Loc.bi("Exit", "خروج"))
+	)
+	ftr.add_child(_bento_quit_btn)
+
+	_bento_album_btn = Button.new()
+	_bento_album_btn.text = Loc.bi("Album (%d/9)", "الألبوم (%d/9)") % GameState.get_unlocked_ending_count()
+	_bento_album_btn.custom_minimum_size = Vector2(148, 42)
+	CyberTheme.style_racing_button(_bento_album_btn, Color("a78bfa"), false, 14)
+	_bento_album_btn.pressed.connect(func() -> void: endings_gallery.open())
+	ftr.add_child(_bento_album_btn)
+
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ftr.add_child(spacer)
+
+	_bento_play_again_btn = Button.new()
+	_bento_play_again_btn.text = Loc.bi("Play Again", "العب تاني")
+	_bento_play_again_btn.custom_minimum_size = Vector2(150, 42)
+	CyberTheme.style_racing_button(_bento_play_again_btn, Color("22d3ee"), false, 14)
+	_bento_play_again_btn.pressed.connect(func() -> void:
+		SfxSynth.play("ui_confirm")
+		SceneRouter.go_to("phone_call")
+	)
+	ftr.add_child(_bento_play_again_btn)
+
+	_bento_continue_btn = Button.new()
+	_bento_continue_btn.name = "ContinueToMenuButton"
+	_bento_continue_btn.text = Loc.bi("Continue to Menu >>", "متابعة للقائمة >>")
+	_bento_continue_btn.custom_minimum_size = Vector2(236, 44)
+	CyberTheme.style_racing_button(_bento_continue_btn, accent, true, 15)
+	_bento_continue_btn.pressed.connect(_trigger_insert_and_menu)
+	ftr.add_child(_bento_continue_btn)
+
+	_layout_bento_verdict_tiles()
+	_bento_continue_btn.grab_focus()
+
+	if animate and not _is_reduce_flashes():
+		for i: int in range(_bento_cards.size()):
+			var c: Control = _bento_cards[i]
+			c.modulate.a = 0.0
+			c.scale = Vector2(0.93, 0.93)
+			var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_property(c, "modulate:a", 1.0, 0.20).set_delay(float(i) * 0.08)
+			tw.tween_property(c, "scale", Vector2.ONE, 0.26).set_delay(float(i) * 0.08)
+
+
+func _layout_bento_verdict_tiles() -> void:
+	if _bento_stage == null or _bento_cards.size() < 4:
+		return
+	var sz: Vector2 = _bento_stage.size
+	if sz.x < 40.0 or sz.y < 40.0:
+		sz = Vector2(1208.0, 520.0)
+	var rects: Array[Rect2] = [
+		Rect2(0.0, 0.0, 0.56, 1.0),
+		Rect2(0.58, 0.0, 0.42, 0.37),
+		Rect2(0.58, 0.40, 0.42, 0.33),
+		Rect2(0.58, 0.76, 0.42, 0.24),
+	]
+	for i: int in range(4):
+		var c: Control = _bento_cards[i]
+		var rr: Rect2 = rects[i]
+		c.position = Vector2(rr.position.x * sz.x, rr.position.y * sz.y)
+		c.size = Vector2(rr.size.x * sz.x, rr.size.y * sz.y)
+		c.pivot_offset = c.size * 0.5
+
+
+func _make_verdict_panel(accent: Color, left_w: int) -> Panel:
+	var p := Panel.new()
+	p.clip_contents = true
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.04, 0.06, 0.11, 0.98)
+	sb.border_color = accent
+	sb.border_width_left = left_w
+	sb.border_width_top = 2
+	sb.border_width_right = 2
+	sb.border_width_bottom = 2
+	sb.set_corner_radius_all(4)
+	p.add_theme_stylebox_override("panel", sb)
+	return p
+
+
+func _make_card_vbox(parent_panel: Panel, pad_x: int, pad_y: int) -> VBoxContainer:
+	var vb := VBoxContainer.new()
+	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vb.offset_left = float(pad_x)
+	vb.offset_top = float(pad_y)
+	vb.offset_right = -float(pad_x)
+	vb.offset_bottom = -float(pad_y)
+	vb.add_theme_constant_override("separation", 5)
+	parent_panel.add_child(vb)
+	return vb
+
+
+func _add_kicker(vb: VBoxContainer, txt: String, col: Color, mono: Font, rtl_dir: int) -> void:
+	var l := Label.new()
+	l.text_direction = rtl_dir
+	l.text = txt
+	l.add_theme_font_size_override("font_size", 10)
+	l.add_theme_color_override("font_color", col)
+	if mono != null:
+		l.add_theme_font_override("font", mono)
+	vb.add_child(l)
+
+
+func _add_chip(parent: HFlowContainer, txt: String, col: Color) -> void:
+	var lbl := Label.new()
+	lbl.text = " %s " % txt
+	lbl.add_theme_font_size_override("font_size", 10)
+	lbl.add_theme_color_override("font_color", Color("090d16"))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = col
+	sb.set_corner_radius_all(2)
+	sb.content_margin_left = 5
+	sb.content_margin_right = 5
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 2
+	lbl.add_theme_stylebox_override("normal", sb)
+	parent.add_child(lbl)
+
+
+func _find_ending_meta(key: String) -> Dictionary:
+	if key == GameState.SECRET_ENDING_KEY:
+		return {
+			"key": GameState.SECRET_ENDING_KEY,
+			"short": "★",
+			"order_label": "SECRET",
+			"moral_label": "COOKED",
+			"title": "COOKED IN THE SALON",
+			"title_ar": "مطبوخ في الصالون",
+			"art": "res://assets/art/endings/ending_secret_high.png",
+		}
+	for entry_v: Variant in GameState.ENDING_ALBUM_META:
+		if entry_v is Dictionary and str((entry_v as Dictionary).get("key", "")) == key:
+			return entry_v as Dictionary
+	return {}
+
+
+func _is_reduce_flashes() -> bool:
+	var sm: Node = get_tree().root.get_node_or_null("SettingsManager")
+	return bool(sm.get("reduce_flashes")) if sm != null else false
 
 
 static func _inject_ending_cg_in_card(card: PanelContainer, art_path: String) -> void:

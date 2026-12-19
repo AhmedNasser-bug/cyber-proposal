@@ -150,7 +150,7 @@ func start_wave(wave_num: int, arena: ArenaGenerator, build: Dictionary, focus_x
 	tutorial_lock_spawns = false
 	_wave_clear_emitted = false
 	_tower_respawn_timer = 9.0
-	_wave_spawn_timer = 0.65 if current_wave == 1 else 0.42
+	_wave_spawn_timer = 1.55 if current_wave == 1 else 0.42
 	enemy_projectiles.clear()
 
 	# Sort all active anchors by distance to player so towers sit on nearby spacious decks
@@ -219,7 +219,7 @@ func _append_tower_from_anchor(a: Dictionary, idx_hint: int = 0) -> void:
 		"vault_timer": 18.0 if t_col == TowerColor.GOLD_JACKPOT else 0.0,
 		"vault_max": 18.0,
 		"chunk": int(a.get("chunk", 0)),
-		"spawn_cd": 5.2 if current_wave == 1 else maxf(2.6, 4.4 - float(current_wave) * 0.25),
+		"spawn_cd": 8.0 if current_wave == 1 else maxf(2.6, 4.4 - float(current_wave) * 0.25),
 		"flash": 0.0,
 	})
 
@@ -390,7 +390,8 @@ func get_streak_multiplier(build: Dictionary) -> float:
 func _pick_enemy_kind_for_wave() -> EnemyKind:
 	var roll: float = randf()
 	if current_wave == 1:
-		return EnemyKind.LEAPER if roll > 0.62 else EnemyKind.SWARMER
+		# Calm onboarding: single readable melee threat type in Wave 1
+		return EnemyKind.SWARMER
 	elif current_wave == 2:
 		if roll > 0.80:
 			return EnemyKind.SNIPER_DRONE
@@ -650,7 +651,7 @@ func _damage_enemy(e: Dictionary, base_dmg: float, impulse: Vector2, build: Dict
 		var dmg_col: Color = Color("fde047") if is_crit else Color("f8fafc")
 		var dmg_txt: String = "CRIT %d!" % int(round(final_dmg)) if is_crit else "%d" % int(round(final_dmg))
 		_spawn_popup((e["pos"] as Vector2) + Vector2(randf_range(-8.0, 8.0), -14.0), dmg_txt, dmg_col)
-		_play_sfx("melee_hit", 0.78 if is_crit else randf_range(0.95, 1.18), -9.0 if is_crit else -12.0)
+		_play_sfx("melee_hit_heavy" if is_crit else "melee_hit", 0.92 if is_crit else 1.0, -5.5 if is_crit else -8.0)
 		_spawn_sparks(e["pos"] as Vector2, Color("fde047") if is_crit else Color("ffffff"), 4 if is_crit else 2)
 
 
@@ -662,7 +663,7 @@ func _damage_tower(t: Dictionary, dmg: float, _arena: ArenaGenerator, player: Ar
 	_spawn_sparks(t["pos"] as Vector2, Color("fde047"), 5)
 	_spawn_popup((t["pos"] as Vector2) + Vector2(randf_range(-6.0, 6.0), -28.0), "%d" % int(round(dmg)), Color("fde047"))
 	if float(t["hp"]) > 0.0:
-		_play_sfx("melee_hit", 1.38, -10.0)
+		_play_sfx("melee_hit", 1.24, -8.5)
 		return
 
 	_play_sfx("tower_break", randf_range(0.92, 1.08), -5.0)
@@ -726,7 +727,7 @@ func step_entities(delta: float, arena: ArenaGenerator, player: ArcadePlayer, bo
 	var player_pos: Vector2 = player.global_position
 	_wave_spawn_timer -= delta
 	if not tutorial_lock_spawns and _wave_spawn_timer <= 0.0:
-		_wave_spawn_timer = maxf(0.42, (1.05 if current_wave == 1 else 0.80) - float(current_wave) * 0.05)
+		_wave_spawn_timer = maxf(0.42, (1.65 if current_wave == 1 else 0.80) - float(current_wave) * 0.05)
 		var spawns: Array[Vector2] = arena.get_all_enemy_spawns()
 		var far_spawns: Array[Vector2] = []
 		var near_spawns: Array[Vector2] = []
@@ -894,7 +895,7 @@ func step_entities(delta: float, arena: ArenaGenerator, player: ArcadePlayer, bo
 				ep.y = floor_y - half_sz.y
 				vel.y = -vel.y * 0.56
 				_spawn_sparks(ep, Color("fde047"), 5)
-				_play_sfx("melee_hit", 0.85, -11.0)
+				_play_sfx("melee_thud", 0.95, -9.5)
 			# Strictly into-wall guarded Brawlhalla Wall-Splat!
 			var wall_hit: int = arena.check_wall_hit(ep, 9.0)
 			var into_wall: bool = (wall_hit == -1 and vel.x > 165.0) or (wall_hit == 1 and vel.x < -165.0)
@@ -1366,7 +1367,7 @@ func _on_enemy_killed(e: Dictionary, ring_out: bool, ko_label: String, _arena: A
 		combat_impact.emit(5.2, 0.046)
 	else:
 		_spawn_sparks(pos, Color("ff3b5c"), 5)
-		_play_sfx("melee_hit", 0.72 + minf(0.55, float(_multi_kill_count) * 0.08), -7.0)
+		_play_sfx("melee_hit_heavy", 0.88 + minf(0.32, float(_multi_kill_count) * 0.06), -5.0)
 
 	var multi_bonus: int = 0
 	var multi_score: int = 0

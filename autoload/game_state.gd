@@ -48,10 +48,10 @@ const DIFFICULTY_CONFIG: Dictionary = {
 		"label": "Easy — Give me a few hours",
 		"reply": "Give me a few hours, I'm on my way later.",
 		"arrival_time": "9 PM",
-		"global_seconds": 420.0,
+		"global_seconds": 480.0,
 		"egp_multiplier": 1.0,
-		"enemy_aggro": 0.85,
-		"tower_rate_mult": 0.85,
+		"enemy_aggro": 0.72,
+		"tower_rate_mult": 0.75,
 		"hint_cooldown": 8.0,
 		"max_possible_egp": 900,
 		"has_clock": true,
@@ -60,10 +60,10 @@ const DIFFICULTY_CONFIG: Dictionary = {
 		"label": "Medium — This afternoon",
 		"reply": "I'll be there this afternoon.",
 		"arrival_time": "7 PM",
-		"global_seconds": 270.0,
+		"global_seconds": 390.0,
 		"egp_multiplier": 1.5,
-		"enemy_aggro": 1.0,
-		"tower_rate_mult": 1.0,
+		"enemy_aggro": 0.85,
+		"tower_rate_mult": 0.85,
 		"hint_cooldown": 12.0,
 		"max_possible_egp": 1200,
 		"has_clock": true,
@@ -173,6 +173,23 @@ const OUTFIT_CATALOG: Array[Dictionary] = [
 
 const APP_VERSION: String = "4.0.0"
 const ENDINGS_SAVE_PATH: String = "user://endings.cfg"
+const SECRET_ENDING_KEY: String = "secret_high"
+
+## Consumable Back-Alley Plug drug effects. Entering Farah's home while ANY cooldown > 0 triggers the Secret Ending!
+const DRUG_EFFECT_DEFS: Dictionary = {
+	"espresso": {
+		"duration": 90.0,
+		"label_en": "Espresso Buzz",
+		"label_ar": "تأثير القهوة",
+		"color": Color("c084fc"),
+	},
+	"herbal_smoke": {
+		"duration": 120.0,
+		"label_en": "Mint-Shisha Haze",
+		"label_ar": "دماغ النعناع",
+		"color": Color("a3e635"),
+	},
+}
 
 const ENDING_ALBUM_META: Array[Dictionary] = [
 	{
@@ -299,10 +316,12 @@ var arrived_late: bool = false
 var _deadline_fired: bool = false
 var shown_farah_chats: Array[String] = []
 var unlocked_endings: Array[String] = []
+var secret_high_unlocked: bool = false
 var discovered_alley_dealer: bool = false
 var dealer_espresso_buff: bool = false
 var dealer_fake_label_owned: bool = false
 var dealer_dice_played: bool = false
+var active_drug_cooldowns: Dictionary = {}
 
 
 func _ready() -> void:
@@ -340,6 +359,7 @@ func reset_run(chosen_difficulty: Difficulty = Difficulty.MEDIUM) -> void:
 	dealer_espresso_buff = false
 	dealer_fake_label_owned = false
 	dealer_dice_played = false
+	active_drug_cooldowns.clear()
 	_deadline_fired = false
 	shown_farah_chats.clear()
 	current_zone_label = "Cozy Raincheck · Endless" if is_cozy_mode() else "Cairo Dusk Street"
@@ -660,7 +680,67 @@ func get_order_axis() -> OrderAxis:
 			return OrderAxis.NEUTRAL
 
 
+func _process(delta: float) -> void:
+	if delta <= 0.0 or active_drug_cooldowns.is_empty():
+		return
+	if get_tree() != null and get_tree().paused:
+		return
+	var expired_keys: Array[String] = []
+	for k: Variant in active_drug_cooldowns.keys():
+		var ks: String = str(k)
+		var rem: float = float(active_drug_cooldowns[ks]) - delta
+		if rem <= 0.0:
+			expired_keys.append(ks)
+		else:
+			active_drug_cooldowns[ks] = rem
+	for ek: String in expired_keys:
+		active_drug_cooldowns.erase(ek)
+		if ek == "espresso":
+			dealer_espresso_buff = false
+
+
+func activate_drug_effect(drug_key: String, duration_override: float = -1.0) -> void:
+	var def: Dictionary = DRUG_EFFECT_DEFS.get(drug_key, {}) as Dictionary
+	var dur: float = duration_override if duration_override > 0.0 else float(def.get("duration", 90.0))
+	active_drug_cooldowns[drug_key] = dur
+	if drug_key == "espresso":
+		dealer_espresso_buff = true
+
+
+func get_drug_cooldown(drug_key: String) -> float:
+	return maxf(0.0, float(active_drug_cooldowns.get(drug_key, 0.0)))
+
+
+func is_on_drugs() -> bool:
+	for v: Variant in active_drug_cooldowns.values():
+		if float(v) > 0.0:
+			return true
+	return false
+
+
+func get_max_drug_cooldown() -> float:
+	var m: float = 0.0
+	for v: Variant in active_drug_cooldowns.values():
+		m = maxf(m, float(v))
+	return m
+
+
+func get_active_drug_summary(use_ar: bool = false) -> String:
+	var parts: Array[String] = []
+	for k: Variant in active_drug_cooldowns.keys():
+		var ks: String = str(k)
+		var rem: float = float(active_drug_cooldowns[ks])
+		if rem <= 0.0:
+			continue
+		var def: Dictionary = DRUG_EFFECT_DEFS.get(ks, {}) as Dictionary
+		var lbl: String = str(def.get("label_ar" if use_ar else "label_en", ks))
+		parts.append("%s %ds" % [lbl, int(ceil(rem))])
+	return " · ".join(parts)
+
+
 func get_ending_key() -> String:
+	if is_on_drugs():
+		return SECRET_ENDING_KEY
 	var order_names: Dictionary[int, String] = {
 		OrderAxis.LAWFUL: "lawful",
 		OrderAxis.NEUTRAL: "neutral",
@@ -725,6 +805,11 @@ func get_next_outfit_milestone(projected_egp: int) -> Dictionary:
 func record_ending_unlocked(ending_key: String) -> void:
 	if ending_key.is_empty():
 		return
+	if ending_key == SECRET_ENDING_KEY:
+		if not secret_high_unlocked:
+			secret_high_unlocked = true
+			_save_persistent_profile()
+		return
 	if not unlocked_endings.has(ending_key):
 		unlocked_endings.append(ending_key)
 		_save_persistent_profile()
@@ -736,12 +821,14 @@ func get_unlocked_ending_count() -> int:
 
 func reset_unlocked_endings() -> void:
 	unlocked_endings.clear()
+	secret_high_unlocked = false
 	_save_persistent_profile()
 
 
 func _save_persistent_profile() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("endings", "unlocked", unlocked_endings)
+	cfg.set_value("secret", "high_unlocked", secret_high_unlocked)
 	cfg.set_value("arcade_records", "best_wave", best_wave_record)
 	cfg.set_value("arcade_records", "best_pot", best_pot_record)
 	cfg.set_value("arcade_records", "best_streak", best_streak_record)
@@ -750,6 +837,7 @@ func _save_persistent_profile() -> void:
 
 func _load_unlocked_endings() -> void:
 	unlocked_endings.clear()
+	secret_high_unlocked = false
 	best_wave_record = 0
 	best_pot_record = 0
 	best_streak_record = 0
@@ -761,6 +849,7 @@ func _load_unlocked_endings() -> void:
 				var s: String = str(item)
 				if not s.is_empty() and not unlocked_endings.has(s):
 					unlocked_endings.append(s)
+		secret_high_unlocked = bool(cfg.get_value("secret", "high_unlocked", false))
 		best_wave_record = int(cfg.get_value("arcade_records", "best_wave", 0))
 		best_pot_record = int(cfg.get_value("arcade_records", "best_pot", 0))
 		best_streak_record = int(cfg.get_value("arcade_records", "best_streak", 0))

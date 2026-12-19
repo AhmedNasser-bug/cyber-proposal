@@ -3,6 +3,7 @@ extends Node
 
 const SCENES: Dictionary[String, String] = {
 	"main_menu": "res://scenes/menus/main_menu.tscn",
+	"intro_bento": "res://scenes/menus/intro_bento.tscn",
 	"phone_call": "res://scenes/menus/phone_call.tscn",
 	"overworld_3d": "res://scenes/overworld/cairo_street_3d.tscn",
 	"net_cafe_3d": "res://scenes/overworld/net_cafe_3d.tscn",

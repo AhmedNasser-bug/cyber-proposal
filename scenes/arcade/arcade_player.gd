@@ -250,7 +250,8 @@ func sample_action_buffers(delta: float) -> void:
 		_melee_buffer = 0.14
 	if Input.is_action_just_pressed("dash"):
 		_dash_buffer = 0.14
-	if Input.is_action_just_pressed("jump") or (Input.is_action_just_pressed("move_up") and not Input.is_action_pressed("melee") and _melee_buffer <= 0.0):
+	var up_just: bool = Input.is_action_just_pressed("move_up") or Input.is_action_just_pressed("ui_up")
+	if Input.is_action_just_pressed("jump") or (up_just and not Input.is_action_pressed("melee") and _melee_buffer <= 0.0):
 		_jump_buffer = JUMP_BUFFER_MAX
 
 
@@ -295,8 +296,9 @@ func step_player(delta: float, arena: ArenaGenerator) -> void:
 			_warn_hum_timer = 1.4
 			_play_sfx("slot_warn", 1.25, -13.0)
 
-	# Drop cleanly through sky-teal one-way ledges when pressing or holding Down
-	if is_on_floor() and (Input.is_action_just_pressed("move_down") or Input.is_action_pressed("move_down")):
+	# Drop cleanly through sky-teal one-way ledges when pressing or holding Down (S or Arrow Down)
+	var down_held: bool = Input.is_action_just_pressed("move_down") or Input.is_action_pressed("move_down") or Input.is_action_pressed("ui_down")
+	if is_on_floor() and down_held:
 		var has_one_way: bool = false
 		var has_solid: bool = false
 		for ci: int in range(get_slide_collision_count()):
@@ -310,6 +312,9 @@ func step_player(delta: float, arena: ArenaGenerator) -> void:
 			global_position.y += 9.5
 
 	var move_x: float = Input.get_axis("move_left", "move_right")
+	var arrow_x: float = Input.get_axis("ui_left", "ui_right")
+	if absf(arrow_x) > absf(move_x):
+		move_x = arrow_x
 	if absf(move_x) > 0.1 and _wall_jump_lock <= 0.0:
 		facing = signf(move_x)
 
@@ -421,7 +426,7 @@ func step_player(delta: float, arena: ArenaGenerator) -> void:
 		if not equipped_weapon.is_empty():
 			var w_dir := Vector2(facing, -0.15).normalized()
 			fired_shot.emit(global_position + w_dir * 10.0, w_dir, 46.0 * float(build_stats.get("melee_damage_mult", 1.0)), 3, 1, 4, true)
-			_play_sfx("melee_swing", 0.72, -6.0)
+			_play_sfx("melee_swing", 0.78, -10.5)
 			throw_cooldown = 0.65
 			clear_temp_weapon()
 		else:
@@ -527,8 +532,8 @@ func _perform_melee() -> void:
 		velocity.x = facing * (135.0 if move_kind == "haymaker" else 92.0)
 	var dmg: float = 32.0 * float(build_stats.get("melee_damage_mult", 1.0)) * _vitality_power_mult() * dmg_mult
 	var kb: float = 225.0 * float(build_stats.get("knockback_mult", 1.0)) * kb_mult
-	var pitch: float = 1.18 if move_kind == "jab" else (1.02 if move_kind == "hook" else 0.82)
-	_play_sfx("melee_swing", pitch, -8.0)
+	var pitch: float = 1.15 if move_kind == "jab" else (1.0 if move_kind == "hook" else 0.84)
+	_play_sfx("melee_swing", pitch, -12.0)
 	melee_struck.emit(global_position + aim * (22.0 * reach_mult), radius, aim, dmg, kb, move_kind)
 
 
@@ -543,7 +548,7 @@ func _perform_heavy_sig() -> void:
 		velocity.x = facing * 175.0
 	var dmg: float = 48.0 * float(build_stats.get("melee_damage_mult", 1.0)) * _vitality_power_mult()
 	var kb: float = 340.0 * float(build_stats.get("knockback_mult", 1.0))
-	_play_sfx("melee_swing", 0.70, -6.0)
+	_play_sfx("melee_swing", 0.76, -10.0)
 	melee_struck.emit(global_position + aim * (28.0 * reach_mult), 42.0 * reach_mult, aim, dmg, kb, "haymaker")
 
 

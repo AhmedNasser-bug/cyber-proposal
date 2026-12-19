@@ -68,6 +68,25 @@ func _test_modes_and_voluntary_overtime() -> void:
 func _test_dual_menu_and_phone_call() -> void:
 	var menu_packed: PackedScene = load("res://scenes/menus/main_menu.tscn") as PackedScene
 	_assert_true(menu_packed != null, "Failed to load main_menu.tscn")
+
+	# Verify interactive Bento Grid Pre-Run Introduction (3 slides x 4 click-to-reveal tiles)
+	var intro_packed: PackedScene = load("res://scenes/menus/intro_bento.tscn") as PackedScene
+	_assert_true(intro_packed != null, "Failed to load intro_bento.tscn")
+	var intro_sc: Node = intro_packed.instantiate()
+	root.add_child(intro_sc)
+	await process_frame
+	_assert_true(int(intro_sc.get("_slide_idx")) == 0 and int(intro_sc.get("_revealed_count")) == 1, "IntroBento must start on Slide 0 with Tile 1 revealed")
+	intro_sc.call("reveal_next")
+	intro_sc.call("reveal_next")
+	intro_sc.call("reveal_next")
+	_assert_true(int(intro_sc.get("_slide_idx")) == 0 and int(intro_sc.get("_revealed_count")) == 4, "3 clicks must fill Slide 0 bento grid (4/4)")
+	intro_sc.call("reveal_next")
+	_assert_true(int(intro_sc.get("_slide_idx")) == 1 and int(intro_sc.get("_revealed_count")) == 1, "Clicking full Slide 0 must advance to Slide 1 with Tile 1 revealed")
+	for _c: int in range(4):
+		intro_sc.call("reveal_next")
+	_assert_true(int(intro_sc.get("_slide_idx")) == 2, "Filling Slide 1 and clicking must advance to Slide 2 (Family)")
+	intro_sc.queue_free()
+	await process_frame
 	var menu: Node = menu_packed.instantiate()
 	root.add_child(menu)
 	await process_frame
@@ -595,10 +614,36 @@ func _test_outfit_hunt_and_overtime_ending() -> void:
 	_assert_true(ending.backdrop != null and ending.backdrop.visible, "FamilyEnding must restore stylized 2D Backdrop25D salon")
 	_assert_true(ending.youssef_rig is PortraitRig and ending.baba_rig is PortraitRig and ending.mama_rig is PortraitRig and ending.farah_rig is PortraitRig, "FamilyEnding must render animated 2D PortraitRig family members")
 	ending._on_ending_cutscene_finished()
+	await process_frame
 	_assert_true("STOOD THEM UP" in ending.ending_label.text, "Overtime STOOD_UP banner missing from ending title")
 	_assert_true("Merged EGP Burned: 40" in ending.stats_label.text, "Forge burn stat missing from ending stats")
+	_assert_true(ending._bento_root != null and ending._bento_root.visible and ending._bento_cards.size() == 4, "FamilyEnding must render 4-tile Bento Verdict screen")
+	ending._trigger_insert_and_menu()
+	await process_frame
+	_assert_true(ending._insert_overlay != null and ending._insert_overlay.visible and ending._insert_overlay._cells.size() >= 9, "EndingInsertOverlay must render all 9 alignment cells")
+	ending._insert_overlay.snap_to_complete()
+	var tk_chk: String = ending._current_ending_key
+	var shroud_chk: ColorRect = ending._insert_overlay._cell_dim_overlays.get(tk_chk)
+	_assert_true(shroud_chk != null and not shroud_chk.visible, "Earned ending cell must be lit (not darkened) after 3x3 insertion")
 	ending.queue_free()
 	await process_frame
+
+	# Secret ending cooldown gate: entering while ANY drug effect cools down -> "secret_high"!
+	var gs_d: Node = root.get_node("GameState")
+	var prev_sec: bool = bool(gs_d.get("secret_high_unlocked"))
+	gs_d.activate_drug_effect("espresso", 90.0)
+	gs_d.activate_drug_effect("herbal_smoke", 120.0)
+	_assert_true(gs_d.is_on_drugs() and gs_d.get_ending_key() == "secret_high", "Active drug cooldown must override ending to secret_high")
+	gs_d._process(95.0)
+	_assert_true(gs_d.get_drug_cooldown("espresso") <= 0.0 and gs_d.get_drug_cooldown("herbal_smoke") > 0.0 and gs_d.is_on_drugs(), "Espresso must expire at 90s while Mint-Shisha remains active at 95s")
+	var fe_s: GDScript = load("res://scenes/endings/family_ending.gd") as GDScript
+	var pkg_s: Dictionary = fe_s.call("build_ending_package", true)
+	_assert_true(str(pkg_s.get("key", "")) == "secret_high" and bool(gs_d.get("secret_high_unlocked")) and not gs_d.unlocked_endings.has("secret_high"), "secret_high must unlock separately from the 9-grid count")
+	_assert_true(ResourceLoader.exists(str(pkg_s.get("art_path", ""))), "ending_secret_high.png must exist and be loadable")
+	gs_d._process(30.0)
+	_assert_true(not gs_d.is_on_drugs() and gs_d.get_ending_key() != "secret_high", "Once all drug cooldowns expire, normal alignment ending must restore")
+	gs_d.set("secret_high_unlocked", prev_sec)
+	gs_d._save_persistent_profile()
 
 	print("Suite 6 OK: OutfitHunt & FamilyEnding Overtime / Merge-Burn Integration")
 	_suites_passed += 1
@@ -693,6 +738,7 @@ func _test_menu_usability_and_settings() -> void:
 
 	# 3. PauseMenu coverage across all gameplay/call/ending scenes & no stale Z Undo hint
 	for scene_path: String in [
+		"res://scenes/menus/intro_bento.tscn",
 		"res://scenes/menus/phone_call.tscn",
 		"res://scenes/overworld/cairo_street_3d.tscn",
 		"res://scenes/overworld/net_cafe_3d.tscn",

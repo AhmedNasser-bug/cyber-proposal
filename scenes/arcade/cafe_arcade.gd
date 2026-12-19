@@ -98,6 +98,9 @@ var _wipe_stats_label: Label = null
 var _wipe_retry_btn: Button = null
 var _wipe_exit_btn: Button = null
 var _radar_strip: _SectorRadarStrip = null
+var _obj_beacon_panel: PanelContainer = null
+var _obj_beacon_lbl: Label = null
+var _obj_beacon_accum: float = 0.0
 var _stat_upgrade_row: HBoxContainer = null
 var _stat_upgrade_panel: PanelContainer = null
 var _stat_hint_lbl: Label = null
@@ -176,6 +179,7 @@ func _ready() -> void:
 	_apply_retro_ui_styling()
 	_build_v33_hud_elements()
 	_build_tutorial_banner()
+	_build_objective_beacon()
 	_build_sector_radar_strip()
 	_build_stat_upgrade_strip()
 	_build_wipe_summary_overlay()
@@ -580,6 +584,82 @@ func _show_wave_banner(wave_num: int) -> void:
 
 func _refresh_cached_build() -> void:
 	_cached_build = card_system.compute_build()
+
+
+func _build_objective_beacon() -> void:
+	_obj_beacon_panel = PanelContainer.new()
+	_obj_beacon_panel.name = "ObjectiveBeacon"
+	_obj_beacon_panel.visible = false
+	_obj_beacon_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_obj_beacon_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_obj_beacon_panel.offset_left = -155.0
+	_obj_beacon_panel.offset_right = 155.0
+	_obj_beacon_panel.offset_top = 60.0
+	_obj_beacon_panel.offset_bottom = 88.0
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.03, 0.05, 0.10, 0.88)
+	sb.border_color = Color("22d3ee")
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 3
+	_obj_beacon_panel.add_theme_stylebox_override("panel", sb)
+	_obj_beacon_lbl = Label.new()
+	_obj_beacon_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_obj_beacon_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_obj_beacon_lbl.add_theme_font_size_override("font_size", 12)
+	_obj_beacon_lbl.add_theme_color_override("font_color", Color("e0f2fe"))
+	_obj_beacon_panel.add_child(_obj_beacon_lbl)
+	if retro_hud != null:
+		retro_hud.add_child(_obj_beacon_panel)
+	else:
+		add_child(_obj_beacon_panel)
+
+
+func _update_objective_beacon() -> void:
+	if _obj_beacon_panel == null or _obj_beacon_lbl == null:
+		return
+	if draft_active or tutorial_active or player == null or entities == null:
+		_obj_beacon_panel.visible = false
+		return
+	var staged: int = player.staged_orbs.size()
+	var cap: int = maxi(1, int(player.build_stats.get("orb_slots", 6)))
+	var nearly_full: bool = staged >= maxi(3, int(ceil(float(cap) * 0.7)))
+	var nearest_t: Vector2 = Vector2.ZERO
+	var has_tower: bool = false
+	var best_d2: float = INF
+	for t: Dictionary in entities.towers:
+		if float(t.get("hp", 0.0)) <= 0.0:
+			continue
+		var tp: Vector2 = t.get("pos", Vector2.ZERO) as Vector2
+		var d2: float = player.global_position.distance_squared_to(tp)
+		if d2 < best_d2:
+			best_d2 = d2
+			nearest_t = tp
+			has_tower = true
+	var dir_arrow: String = ""
+	if has_tower:
+		var delta_v: Vector2 = nearest_t - player.global_position
+		if absf(delta_v.x) > absf(delta_v.y) * 1.15:
+			dir_arrow = "-> " if delta_v.x >= 0.0 else "<- "
+		else:
+			dir_arrow = "UP " if delta_v.y < 0.0 else "DN "
+	var accent: Color = Color("fde047") if nearly_full else (Color("22d3ee") if has_tower else Color("4ade80"))
+	var sb: StyleBoxFlat = _obj_beacon_panel.get_theme_stylebox("panel") as StyleBoxFlat
+	if sb != null:
+		sb.border_color = accent
+	_obj_beacon_lbl.add_theme_color_override("font_color", accent)
+	if nearly_full and has_tower:
+		_obj_beacon_lbl.text = "%sBANK ORBS (%d/%d) -> TOWER!" % [dir_arrow, staged, cap]
+	elif has_tower:
+		_obj_beacon_lbl.text = "%sBREAK CRYSTAL TOWER" % dir_arrow
+	elif run_pot_egp >= 120:
+		_obj_beacon_lbl.text = "SAFE POT: %d EGP  ·  [C] CASH OUT" % run_pot_egp
+	else:
+		_obj_beacon_lbl.text = "KO ENEMIES TO CHARGE WAVE"
+	_obj_beacon_panel.visible = true
 
 
 func _build_sector_radar_strip() -> void:
@@ -1062,6 +1142,10 @@ func _process(delta: float) -> void:
 		controls_strip_label.visible = not show_radar
 	if _radar_strip != null:
 		_radar_strip.visible = show_radar
+	_obj_beacon_accum += delta
+	if _obj_beacon_accum >= 0.12:
+		_obj_beacon_accum = 0.0
+		_update_objective_beacon()
 
 	if draft_active:
 		if _last_pulse_mode != "draft":
